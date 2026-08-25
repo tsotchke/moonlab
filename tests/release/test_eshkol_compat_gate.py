@@ -42,6 +42,7 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
     def test_build_is_cpu_only_and_uses_clean_source_override(self) -> None:
         for flag in (
             "-DESHKOL_QUANTUM_ENABLED=ON",
+            "-DESHKOL_BUILD_AGENT_FFI=OFF",
             "-DESHKOL_GPU_ENABLED=OFF",
             "-DQSIM_ENABLE_METAL=OFF",
             "-DQSIM_ENABLE_CUDA=OFF",
