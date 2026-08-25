@@ -142,6 +142,12 @@ trap on_exit EXIT
 [ -f "$SOURCE_IDENTITY_SCRIPT" ] || fail "missing Moonlab source identity helper"
 source_is_clean || fail "Moonlab source worktree is not clean"
 BUILD_BASE="$(valid_build_base "$BUILD_BASE")" || fail "invalid compatibility build directory"
+FETCHCONTENT_BASE_DIR="$BUILD_BASE/fetchcontent-cache"
+case "$FETCHCONTENT_BASE_DIR" in
+  "$BUILD_BASE"/*) ;;
+  *) fail "invalid FetchContent cache path: $FETCHCONTENT_BASE_DIR" ;;
+esac
+mkdir -p "$FETCHCONTENT_BASE_DIR" || fail "unable to create FetchContent cache"
 case "$JOBS" in ''|*[!0-9]*) fail "jobs must be an integer in the range 1..4";; esac
 if [ "$JOBS" -lt 1 ]; then JOBS=1; elif [ "$JOBS" -gt 4 ]; then JOBS=4; fi
 
@@ -183,7 +189,7 @@ run_logged() {
 
 run_logged "$LOG_DIR/configure.log" cmake -S "$ESH_SOURCE" -B "$ESH_BUILD" \
   -DESHKOL_QUANTUM_ENABLED=ON \
-  -DESHKOL_BUILD_AGENT_FFI=OFF \
+  -DFETCHCONTENT_BASE_DIR="$FETCHCONTENT_BASE_DIR" \
   -DFETCHCONTENT_SOURCE_DIR_MOONLAB="$REPO_ROOT" \
   -DESHKOL_GPU_ENABLED=OFF \
   -DQSIM_ENABLE_METAL=OFF \

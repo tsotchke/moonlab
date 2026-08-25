@@ -42,7 +42,6 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
     def test_build_is_cpu_only_and_uses_clean_source_override(self) -> None:
         for flag in (
             "-DESHKOL_QUANTUM_ENABLED=ON",
-            "-DESHKOL_BUILD_AGENT_FFI=OFF",
             "-DESHKOL_GPU_ENABLED=OFF",
             "-DQSIM_ENABLE_METAL=OFF",
             "-DQSIM_ENABLE_CUDA=OFF",
@@ -51,8 +50,13 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
             "-DQSIM_ENABLE_VULKAN=OFF",
             "-DQSIM_ENABLE_WEBGPU=OFF",
             '-DFETCHCONTENT_SOURCE_DIR_MOONLAB="$REPO_ROOT"',
+            '-DFETCHCONTENT_BASE_DIR="$FETCHCONTENT_BASE_DIR"',
         ):
             self.assertIn(flag, self.source)
+        self.assertNotIn("-DESHKOL_BUILD_AGENT_FFI=OFF", self.source)
+        self.assertIn('FETCHCONTENT_BASE_DIR="$BUILD_BASE/fetchcontent-cache"', self.source)
+        self.assertNotIn("/tmp", self.source)
+        self.assertNotIn("/private/tmp", self.source)
         self.assertIn('git -C "$ESH_REPO" archive', self.source)
         self.assertNotIn("cmake -S \"$ESH_REPO\"", self.source)
 
