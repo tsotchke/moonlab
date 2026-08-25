@@ -17,8 +17,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from moonlab_arena import (  # noqa: E402
     ArenaError,
-    VerificationRejected,
+    circuit_depth,
     default_challenge,
+    grid_points,
+    haldane_d,
+    lower_state_from_d,
     load_json,
     sha256,
     validate_challenge,
@@ -100,7 +103,7 @@ class ArenaTests(unittest.TestCase):
         second = verify(self.challenge, self.proposal)
         self.assertTrue(first["accepted"])
         self.assertEqual(first, second)
-        self.assertEqual(first["metrics"]["chern"], 1)
+        self.assertEqual(first["metrics"]["chern"], -1)
         self.assertEqual(first["metrics"]["measured_gate_count"], 2)
         self.assertLess(first["metrics"]["max_energy_residual"], 1e-7)
 
@@ -149,6 +152,63 @@ class ArenaTests(unittest.TestCase):
         with self.assertRaises(ArenaError):
             validate_proposal(over_budget, self.challenge)
 
+    def test_all_allowed_gate_shapes_validate_and_angle_contract_is_strict(self) -> None:
+        nonparameterized = {"h", "x", "y", "z", "s", "sdg"}
+        for gate in nonparameterized:
+            proposal = json.loads(json.dumps(self.proposal))
+            proposal["ansatz"]["operations"] = [{"gate": gate, "targets": [0]}]
+            self.assertEqual(validate_proposal(proposal, self.challenge)["ansatz"]["operations"][0]["gate"], gate)
+        for gate in {"rx", "ry", "rz", "phase"}:
+            proposal = json.loads(json.dumps(self.proposal))
+            proposal["ansatz"]["operations"] = [{"gate": gate, "targets": [0]}]
+            with self.assertRaises(ArenaError):
+                validate_proposal(proposal, self.challenge)
+            proposal["ansatz"]["operations"][0]["angle"] = const(0.0)
+            validate_proposal(proposal, self.challenge)
+        proposal = json.loads(json.dumps(self.proposal))
+        proposal["ansatz"]["operations"] = [{"gate": "h", "targets": [0], "angle": const(0.0)}]
+        with self.assertRaises(ArenaError):
+            validate_proposal(proposal, self.challenge)
+        for gate in {"cnot", "cz", "swap"}:
+            proposal = json.loads(json.dumps(self.proposal))
+            proposal["ansatz"]["operations"] = [{"gate": gate, "targets": [0, 0]}]
+            with self.assertRaisesRegex(ArenaError, "distinct"):
+                validate_proposal(proposal, self.challenge)
+
+    def test_one_qubit_and_depth_contracts(self) -> None:
+        bad = json.loads(json.dumps(self.challenge))
+        bad["limits"]["qubits"] = 2
+        with self.assertRaises(ArenaError):
+            validate_challenge(bad)
+        self.assertEqual(circuit_depth([{"targets": [0]}, {"targets": [1]}]), 1)
+        self.assertEqual(circuit_depth([{"targets": [0, 1]}, {"targets": [0]}]), 2)
+        self.assertEqual(len(grid_points(16)), 256)
+        self.assertAlmostEqual(grid_points(16)[0][0], math.pi / 16)
+
+    def test_haldane_source_formula_and_poles(self) -> None:
+        model = self.challenge["model"]
+        kx, ky = 0.37, 1.11
+        dx, dy, dz, identity = haldane_d(kx, ky, model)
+        self.assertAlmostEqual(dx, math.cos(kx) + math.cos(kx - ky) + math.cos(ky), places=14)
+        self.assertAlmostEqual(dy, math.sin(kx) + math.sin(kx - ky) + math.sin(ky), places=14)
+        self.assertAlmostEqual(dz, 0.2 - 0.6 * math.sin(ky) * (1 + 2 * math.cos(kx)), places=14)
+        self.assertAlmostEqual(identity, 0.0, places=14)
+        north = lower_state_from_d(0.0, 0.0, 1.0)
+        south = lower_state_from_d(0.0, 0.0, -1.0)
+        self.assertAlmostEqual(abs(north[0]), 0.0, places=14)
+        self.assertAlmostEqual(abs(north[1]), 1.0, places=14)
+        self.assertAlmostEqual(abs(south[0]), 1.0, places=14)
+        self.assertAlmostEqual(abs(south[1]), 0.0, places=14)
+        self.assertAlmostEqual(north[2], -1.0, places=14)
+        self.assertAlmostEqual(south[2], -1.0, places=14)
+
+    def test_physics_threshold_domains_reject_impossible_challenges(self) -> None:
+        for key, value in (("fidelity_min", -0.1), ("fidelity_min", 1.1), ("overlap_min", -0.1), ("overlap_min", 1.1), ("energy_residual_max", 0.0)):
+            bad = json.loads(json.dumps(self.challenge))
+            bad["target"][key] = value
+            with self.assertRaises(ArenaError):
+                validate_challenge(bad)
+
     def test_tampered_challenge_hash_and_chern_target_fail_before_score(self) -> None:
         tampered = json.loads(json.dumps(self.proposal))
         tampered["challenge_sha256"] = "0" * 64
@@ -159,7 +219,7 @@ class ArenaTests(unittest.TestCase):
         wrong_target["target"]["chern"] = 0
         wrong_target_proposal = json.loads(json.dumps(self.proposal))
         wrong_target_proposal["challenge_sha256"] = sha256(wrong_target)
-        with self.assertRaises(VerificationRejected):
+        with self.assertRaises(ArenaError):
             verify(wrong_target, wrong_target_proposal)
 
     def test_challenge_rejects_unknown_keys_and_bad_limits(self) -> None:

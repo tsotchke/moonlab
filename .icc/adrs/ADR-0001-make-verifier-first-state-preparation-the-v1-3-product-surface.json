@@ -1,0 +1,38 @@
+{
+  "consequences": "This creates a product boundary rather than another optimizer API. It requires a new threat model, challenge/proposal schemas, strict resource accounting, independent replay, anti-cheat evidence, and later sandbox/signing infrastructure. Hardware adapters and enterprise challenge packs become monetizable extensions. It also prevents unfinished accelerator or hardware support from contaminating the v1.2.1 claim.",
+  "context": "Moonlab already has a broad simulation engine, exact VQE/QGT/topological models, distributed execution, and release evidence machinery. Direct VQE optimization is becoming commoditized, while a sealed objective/verifier plus agent-driven ansatz search turns those capabilities into a reproducible auto-research product. Pierre-Luc Dallaire-Demers suggested an ecdsa.fail-style loop for optimized ground-state preparation and topological systems, with a path to PINQ2 hardware experiments and enterprise/hardware-vendor packaging.",
+  "created_at": "2026-08-25T06:01:10Z",
+  "decision": "Keep v1.2.1 frozen as the certified engine release. Develop v1.3 as a State Preparation Arena: versioned sealed challenges, canonical declarative proposals, deterministic CPU-authoritative physics verification, scalar resource-aware scoring, replay bundles, and eventually a sandboxed agent loop and signed leaderboard. Use Haldane lower-band preparation as the first challenge. Treat TPU, full WebGPU, D-Wave and live hardware as execution/adaptation tracks whose results never override the authoritative verifier.",
+  "id": "ADR-0001",
+  "links": {
+    "audit_policy_refs": [],
+    "graph_nodes": [
+      "ChallengeSpec",
+      "DeterministicVerifier",
+      "ProposalIR",
+      "ReplayBundle",
+      "StatePreparationArena"
+    ],
+    "release_streams": [
+      "v1.3"
+    ],
+    "tasks": [
+      "moonlab-v130-dwave-platform-compat",
+      "moonlab-v130-full-tpu",
+      "moonlab-v130-full-webgpu",
+      "moonlab-v130-state-preparation-arena"
+    ]
+  },
+  "schema_version": "1.0",
+  "status": "proposed",
+  "tags": [
+    "autoresearch",
+    "ground-state",
+    "pinq2",
+    "product",
+    "topology",
+    "verifier-first"
+  ],
+  "title": "Make verifier-first state preparation the v1.3 product surface",
+  "updated_at": "2026-08-25T06:01:10Z"
+}

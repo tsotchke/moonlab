@@ -15,8 +15,10 @@ Generate the default challenge with:
 python3 scripts/moonlab_arena.py challenge --output /tmp/haldane-challenge.json
 ```
 
-The challenge fixes a gapped Haldane model and an 8×8 Brillouin-zone grid. A
-proposal prepares one lower-band state at every grid point. The CPU verifier
+The challenge fixes a gapped Haldane model and a 16×16 Brillouin-zone grid. A
+proposal prepares one lower-band state at every grid point. Grid coordinates
+use cell centers, `k = (i + 1/2) * 2π/N`, matching Moonlab's
+`qgt_berry_grid` convention and avoiding high-symmetry seams. The CPU verifier
 checks finite normalization, lower-band energy residual, lower-band fidelity,
 gauge-invariant neighbor overlaps, and the FHS Chern target. It also measures
 operation count and depth against the declared limits. A failed physics,

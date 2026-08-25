@@ -39,6 +39,8 @@ EXPR_FIELDS = {
     "atan2": {"op", "y", "x"},
 }
 MAX_EXPR_DEPTH = 32
+MAX_JSON_BYTES = 4 * 1024 * 1024
+PARAMETERIZED_GATES = {"rx", "ry", "rz", "phase"}
 
 
 class ArenaError(ValueError):
@@ -60,7 +62,11 @@ def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def load_json(path: Path) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicate_keys)
+        info = path.stat()
+        if not path.is_file() or info.st_size <= 0 or info.st_size > MAX_JSON_BYTES:
+            raise ArenaError(f"JSON file must be a bounded nonempty regular file: {path}")
+        data = path.read_bytes()
+        value = json.loads(data.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ArenaError(f"invalid JSON {path}: {exc}") from exc
     if not isinstance(value, dict):
@@ -94,8 +100,8 @@ def default_challenge() -> dict[str, Any]:
         "version": 1,
         "challenge_id": CHALLENGE_ID,
         "model": {"name": "haldane", "t1": 1.0, "t2": 0.3, "phi": math.pi / 2.0, "m_stagger": 0.2},
-        "grid": {"size": 8},
-        "target": {"chern": 1, "energy_residual_max": 1e-7, "fidelity_min": 1.0 - 1e-7, "overlap_min": 1e-8},
+        "grid": {"size": 16},
+        "target": {"chern": -1, "energy_residual_max": 1e-7, "fidelity_min": 1.0 - 1e-7, "overlap_min": 1e-8},
         "limits": {"qubits": 1, "parameters": 8, "operations": 8, "expression_depth": MAX_EXPR_DEPTH},
         "weights": {"energy": 0.45, "fidelity": 0.35, "overlap": 0.10, "chern": 0.05, "operations": 0.03, "depth": 0.02},
         "seed": 1301,
@@ -117,18 +123,29 @@ def validate_challenge(document: dict[str, Any]) -> dict[str, Any]:
     target = exact(document["target"], {"chern", "energy_residual_max", "fidelity_min", "overlap_min"}, "challenge target")
     if target["chern"] not in {-1, 0, 1}:
         raise ArenaError("target.chern must be -1, 0, or 1")
-    for key in ("energy_residual_max", "fidelity_min", "overlap_min"):
-        finite(target[key], f"target.{key}")
+    if finite(target["energy_residual_max"], "target.energy_residual_max") <= 0:
+        raise ArenaError("target.energy_residual_max must be positive")
+    for key in ("fidelity_min", "overlap_min"):
+        value = finite(target[key], f"target.{key}")
+        if not 0.0 <= value <= 1.0:
+            raise ArenaError(f"target.{key} must be in [0,1]")
     limits = exact(document["limits"], {"qubits", "parameters", "operations", "expression_depth"}, "challenge limits")
     if any(isinstance(limits[key], bool) or not isinstance(limits[key], int) or limits[key] <= 0 for key in limits):
         raise ArenaError("challenge limits must be positive integers")
-    if limits["qubits"] > 8 or limits["parameters"] > 64 or limits["operations"] > 256 or limits["expression_depth"] > MAX_EXPR_DEPTH:
+    if limits["qubits"] != 1:
+        raise ArenaError("haldane-lower-band-v1 requires exactly one qubit")
+    if limits["parameters"] > 64 or limits["operations"] > 256 or limits["expression_depth"] > MAX_EXPR_DEPTH:
         raise ArenaError("challenge limits exceed arena maxima")
     weights = exact(document["weights"], {"energy", "fidelity", "overlap", "chern", "operations", "depth"}, "challenge weights")
     if any(finite(weights[key], f"weights.{key}") < 0 for key in weights) or sum(float(v) for v in weights.values()) <= 0:
         raise ArenaError("challenge weights must be non-negative with positive total")
     if isinstance(document["seed"], bool) or not isinstance(document["seed"], int) or document["seed"] < 0:
         raise ArenaError("challenge.seed must be a non-negative integer")
+    gap, canonical_chern = canonical_grid_metrics(document)
+    if gap <= 1e-9:
+        raise ArenaError("challenge model is not gapped on its configured grid")
+    if target["chern"] == 0 or canonical_chern != target["chern"]:
+        raise ArenaError("challenge model/target is not a gapped topological phase")
     return document
 
 
@@ -214,7 +231,7 @@ def validate_proposal(document: dict[str, Any], challenge: dict[str, Any]) -> di
         raise ArenaError("proposal operation count is outside the challenge limit")
     normalized_ops = []
     for operation in operations:
-        gate = exact(operation, {"gate", "targets", "angle"} if isinstance(operation, dict) and operation.get("gate") in {"rx", "ry", "rz", "phase"} else {"gate", "targets"}, "proposal operation")
+        gate = exact(operation, {"gate", "targets", "angle"} if isinstance(operation, dict) and operation.get("gate") in PARAMETERIZED_GATES else {"gate", "targets"}, "proposal operation")
         if gate["gate"] not in ALLOWED_GATES:
             raise ArenaError(f"unknown gate {gate['gate']!r}")
         targets = gate["targets"]
@@ -223,7 +240,7 @@ def validate_proposal(document: dict[str, Any], challenge: dict[str, Any]) -> di
             raise ArenaError("operation targets are invalid")
         if len(set(targets)) != len(targets):
             raise ArenaError("operation targets must be distinct")
-        if gate["gate"] in SINGLE_GATES:
+        if gate["gate"] in PARAMETERIZED_GATES:
             _validate_expr(gate["angle"], 1, limits)
         normalized_ops.append(gate)
     return {**document, "parameters": parameters, "ansatz": {**ansatz, "operations": normalized_ops}}
@@ -240,19 +257,66 @@ def haldane_d(kx: float, ky: float, model: dict[str, float]) -> tuple[float, flo
     return dx, dy, dz, identity
 
 
-def lower_state(kx: float, ky: float, model: dict[str, float]) -> tuple[complex, complex, float]:
-    dx, dy, dz, identity = haldane_d(kx, ky, model)
+def lower_state_from_d(dx: float, dy: float, dz: float, identity: float = 0.0) -> tuple[complex, complex, float]:
     radius = math.sqrt(dx * dx + dy * dy + dz * dz)
     if radius < 1e-12:
         raise VerificationRejected("Haldane grid touches a band crossing")
-    # A stable lower-band eigenvector of d.sigma, with a deterministic gauge.
-    if radius + dz > 1e-10:
-        a = -complex(dx, -dy) / math.sqrt(2.0 * radius * (radius + dz))
-        b = math.sqrt((radius + dz) / (2.0 * radius))
+    # Match qgt.c's source convention: select the larger-norm lower-band
+    # formula to avoid its complementary pole singularity.
+    a_a, b_a = complex(dx, -dy), complex(-(dz + radius))
+    a_b, b_b = complex(dz - radius), complex(dx, dy)
+    norm_a = abs(a_a) ** 2 + abs(b_a) ** 2
+    norm_b = abs(a_b) ** 2 + abs(b_b) ** 2
+    if max(norm_a, norm_b) < 1e-24:
+        raise VerificationRejected("Haldane lower-band eigenvector is undefined")
+    if norm_a >= norm_b:
+        a, b, norm = a_a, b_a, math.sqrt(norm_a)
     else:
-        a = complex(0.0)
-        b = complex(1.0)
+        # At the south pole d=(0,0,-r), this branch is |0>, as required.
+        a, b, norm = a_b, b_b, math.sqrt(norm_b)
+    a, b = a / norm, b / norm
     return a, b, identity - radius
+
+
+def lower_state(kx: float, ky: float, model: dict[str, float]) -> tuple[complex, complex, float]:
+    return lower_state_from_d(*haldane_d(kx, ky, model))
+
+
+def grid_points(size: int) -> list[tuple[float, float]]:
+    # Match qgt_berry_grid: sample cell centers, avoiding high-symmetry seams.
+    step = 2.0 * math.pi / size
+    offset = 0.5 * step
+    return [(ix * step + offset, iy * step + offset) for iy in range(size) for ix in range(size)]
+
+
+def circuit_depth(operations: list[dict[str, Any]]) -> int:
+    layers: list[set[int]] = []
+    for operation in operations:
+        targets = set(operation["targets"])
+        for layer in layers:
+            if layer.isdisjoint(targets):
+                layer.update(targets)
+                break
+        else:
+            layers.append(set(targets))
+    return len(layers)
+
+
+def canonical_grid_metrics(challenge: dict[str, Any]) -> tuple[float, int]:
+    size = challenge["grid"]["size"]
+    states = [lower_state(kx, ky, challenge["model"])[:2] for kx, ky in grid_points(size)]
+    min_gap = min(2.0 * math.sqrt(sum(value * value for value in haldane_d(kx, ky, challenge["model"])[0:3])) for kx, ky in grid_points(size))
+    flux = 0.0
+    for iy in range(size):
+        for ix in range(size):
+            at = iy * size + ix
+            right = iy * size + ((ix + 1) % size)
+            up = ((iy + 1) % size) * size + ix
+            up_right = ((iy + 1) % size) * size + ((ix + 1) % size)
+            product = overlap(list(states[at]), list(states[right])) * overlap(list(states[right]), list(states[up_right]))
+            product *= overlap(list(states[up]), list(states[up_right])).conjugate() * overlap(list(states[at]), list(states[up])).conjugate()
+            flux -= math.atan2(product.imag, product.real)
+    return min_gap, int(round(flux / (2.0 * math.pi)))
 
 
 def apply_gate(state: list[complex], gate: dict[str, Any], angle: float) -> None:
@@ -328,7 +392,8 @@ def verify(challenge: dict[str, Any], proposal: dict[str, Any]) -> dict[str, Any
     for iy in range(n):
         row = []
         for ix in range(n):
-            kx, ky = 2 * math.pi * ix / n, 2 * math.pi * iy / n
+            step = 2.0 * math.pi / n
+            kx, ky = ix * step + 0.5 * step, iy * step + 0.5 * step
             candidate = proposal_state(proposal, kx, ky)
             norm = math.sqrt(sum(abs(value) ** 2 for value in candidate))
             if not math.isfinite(norm) or abs(norm - 1.0) > 1e-8:
@@ -353,11 +418,12 @@ def verify(challenge: dict[str, Any], proposal: dict[str, Any]) -> dict[str, Any
         for ix in range(n):
             u00, u10 = states[iy][ix], states[iy][(ix + 1) % n]
             u01, u11 = states[(iy + 1) % n][ix], states[(iy + 1) % n][(ix + 1) % n]
-            product = overlap(u00, u10) * overlap(u10, u11) * overlap(u11, u01) * overlap(u01, u00)
+            product = overlap(u00, u10) * overlap(u10, u11) * overlap(u01, u11).conjugate() * overlap(u00, u01).conjugate()
             if abs(product) < challenge["target"]["overlap_min"]:
                 raise VerificationRejected("neighbor overlap is below the challenge floor")
-            chern_flux += math.atan2(product.imag, product.real)
+            chern_flux -= math.atan2(product.imag, product.real)
     chern = int(round(chern_flux / (2 * math.pi)))
+    measured_depth = circuit_depth(proposal["ansatz"]["operations"])
     target = challenge["target"]
     max_residual, min_fidelity, min_overlap = max(residuals), min(fidelities), min(overlaps)
     if max_residual > target["energy_residual_max"] or min_fidelity < target["fidelity_min"] or min_overlap < target["overlap_min"] or chern != target["chern"]:
@@ -369,9 +435,9 @@ def verify(challenge: dict[str, Any], proposal: dict[str, Any]) -> dict[str, Any
         + challenge["weights"]["overlap"] * (1 - min_overlap)
         + challenge["weights"]["chern"] * abs(chern - target["chern"])
         + challenge["weights"]["operations"] * operations / challenge["limits"]["operations"]
-        + challenge["weights"]["depth"] * operations / challenge["limits"]["operations"]
+        + challenge["weights"]["depth"] * measured_depth / challenge["limits"]["operations"]
     )
-    return {"schema": "moonlab.arena.verification.v1", "accepted": True, "challenge_sha256": sha256(challenge), "proposal_sha256": sha256(proposal), "metrics": {"max_energy_residual": max_residual, "min_fidelity": min_fidelity, "min_neighbor_overlap": min_overlap, "chern": chern, "measured_gate_count": operations, "measured_depth": operations}, "score": score}
+    return {"schema": "moonlab.arena.verification.v1", "accepted": True, "challenge_sha256": sha256(challenge), "proposal_sha256": sha256(proposal), "metrics": {"max_energy_residual": max_residual, "min_fidelity": min_fidelity, "min_neighbor_overlap": min_overlap, "chern": chern, "measured_gate_count": operations, "measured_depth": measured_depth}, "score": score}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -395,7 +461,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ArenaError("replay result differs from first verification")
         print(json.dumps(result, sort_keys=True, separators=(",", ":")))
         return 0
-    except ArenaError as exc:
+    except (ArenaError, OSError) as exc:
         print(f"moonlab-arena: REJECTED: {exc}", file=sys.stderr)
         return 2
 
