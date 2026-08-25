@@ -106,6 +106,39 @@ fi
 libdir_abs="${qs_config%/cmake/quantumsim/quantumsim-config.cmake}"
 LIBDIR="${libdir_abs#"$STAGING_DIR"/}"
 
+if [[ "$(uname -s)" == "Darwin" ]]; then
+    # The release archive is a redistributable SDK, not a Homebrew build
+    # tree. Bundle OpenSSL and retain plain cmake/Homebrew install behavior.
+    openssl_prefix=""
+    if command -v brew >/dev/null; then
+        openssl_prefix="$(brew --prefix openssl@3 2>/dev/null)"
+    fi
+    if [[ -z "$openssl_prefix" ]]; then
+        echo "macOS release packaging requires Homebrew openssl@3" >&2
+        exit 1
+    fi
+    for dylib in libssl.3.dylib libcrypto.3.dylib; do
+        if [[ ! -f "$openssl_prefix/lib/$dylib" ]]; then
+            echo "missing Homebrew OpenSSL runtime: $openssl_prefix/lib/$dylib" >&2
+            exit 1
+        fi
+        cp "$openssl_prefix/lib/$dylib" "$STAGING_DIR/$LIBDIR/$dylib"
+    done
+    openssl_license=""
+    for candidate in \
+        "$openssl_prefix/share/doc/openssl@3/LICENSE.txt" \
+        "$openssl_prefix/share/doc/openssl@3/LICENSE" \
+        "$openssl_prefix/LICENSE.txt"; do
+        if [[ -s "$candidate" ]]; then openssl_license="$candidate"; break; fi
+    done
+    if [[ -z "$openssl_license" ]]; then
+        echo "unable to locate the OpenSSL license under $openssl_prefix" >&2
+        exit 1
+    fi
+    mkdir -p "$STAGING_DIR/share/licenses/openssl"
+    cp "$openssl_license" "$STAGING_DIR/share/licenses/openssl/LICENSE.txt"
+fi
+
 required=(
     "$LIBDIR"
     "include/moonlab/moonlab_export.h"
@@ -133,6 +166,50 @@ if ! compgen -G "$STAGING_DIR/$LIBDIR/libquantumsim.*" >/dev/null; then
     exit 1
 fi
 
+if [[ "$(uname -s)" == "Darwin" ]]; then
+    command -v install_name_tool >/dev/null || {
+        echo "macOS release packaging requires install_name_tool" >&2
+        exit 1
+    }
+    # Rewrite both the shipped library and control server.  Also normalize
+    # the bundled OpenSSL IDs and their internal SSL -> crypto dependency.
+    for dylib in "$STAGING_DIR/$LIBDIR"/libquantumsim.*.dylib "$STAGING_DIR/$LIBDIR"/libssl.3.dylib "$STAGING_DIR/$LIBDIR"/libcrypto.3.dylib; do
+        [[ -f "$dylib" && ! -L "$dylib" ]] || continue
+        case "$(basename "$dylib")" in
+            libssl.3.dylib|libcrypto.3.dylib)
+                install_name_tool -id "@rpath/$(basename "$dylib")" "$dylib"
+                ;;
+        esac
+        while read -r old; do
+            [[ -n "$old" ]] || continue
+            leaf="${old##*/}"
+            case "$leaf" in
+                libssl.3.dylib|libcrypto.3.dylib)
+                    install_name_tool -change "$old" "@rpath/$leaf" "$dylib"
+                    ;;
+            esac
+        done < <(otool -L "$dylib" | awk 'NR > 1 {print $1}')
+    done
+    for executable in "$STAGING_DIR/bin/moonlab-control-server"; do
+        [[ -f "$executable" ]] || continue
+        while read -r old; do
+            [[ -n "$old" ]] || continue
+            leaf="${old##*/}"
+            case "$leaf" in
+                libssl.3.dylib|libcrypto.3.dylib)
+                    install_name_tool -change "$old" "@rpath/$leaf" "$executable"
+                    ;;
+            esac
+        done < <(otool -L "$executable" | awk 'NR > 1 {print $1}')
+    done
+    if command -v codesign >/dev/null; then
+        for image in "$STAGING_DIR/$LIBDIR"/lib*.dylib "$STAGING_DIR/bin/moonlab-control-server"; do
+            [[ -f "$image" && ! -L "$image" ]] || continue
+            codesign --force --sign - "$image"
+        done
+    fi
+fi
+
 # Every @rpath dependency of the shipped dylib must resolve inside the
 # package: INSTALL_RPATH is loader-relative only, so nothing outside the
 # package libdir can satisfy it on a clean machine.  Catch a missing bundled
@@ -144,7 +221,17 @@ if [[ "$(uname -s)" == "Darwin" ]] && command -v otool >/dev/null; then
         echo "release package bundles libomp without share/licenses/libomp/LICENSE.TXT" >&2
         exit 1
     fi
-    for dylib in "$STAGING_DIR"/"$LIBDIR"/libquantumsim.*.dylib; do
+    for required in libssl.3.dylib libcrypto.3.dylib; do
+        [[ -f "$STAGING_DIR/$LIBDIR/$required" ]] || {
+            echo "release package missing bundled OpenSSL runtime $required" >&2
+            exit 1
+        }
+    done
+    [[ -s "$STAGING_DIR/share/licenses/openssl/LICENSE.txt" ]] || {
+        echo "release package bundles OpenSSL without its license" >&2
+        exit 1
+    }
+    for dylib in "$STAGING_DIR"/"$LIBDIR"/lib*.dylib "$STAGING_DIR/bin/moonlab-control-server"; do
         [[ -f "$dylib" && ! -L "$dylib" ]] || continue
         while read -r dep; do
             leaf="${dep#@rpath/}"
@@ -154,6 +241,10 @@ if [[ "$(uname -s)" == "Darwin" ]] && command -v otool >/dev/null; then
             fi
         done < <(otool -L "$dylib" | awk '/^\t@rpath\//{print $1}' \
                     | grep -v '^@rpath/libquantumsim\.')
+        if otool -L "$dylib" | grep -Eq $'\t/(opt/homebrew|usr/local)/'; then
+            echo "release package dylib retains an absolute Homebrew dependency: $dylib" >&2
+            exit 1
+        fi
     done
 fi
 

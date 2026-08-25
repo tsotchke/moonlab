@@ -175,6 +175,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     name: debian-${{ matrix.arch }}
     runs-on: ${{ matrix.os }}
+    container: debian:12
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -191,11 +192,13 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build libomp-dev libopenblas-dev liblapacke-dev libssl-dev dpkg-dev pkg-config
+          test "$(. /etc/os-release && echo "$VERSION_ID")" = "12"
+          apt-get update
+          apt-get install -y build-essential cmake ninja-build libomp-dev libopenblas-dev liblapacke-dev libssl-dev dpkg-dev pkg-config
 
       - name: Build and verify Debian package
         run: |
+          test "$(. /etc/os-release && echo "$VERSION_ID")" = "12"
           scripts/build-deb.sh "${{ needs.preflight.outputs.version }}"
           dpkg-deb --info moonlab_${{ needs.preflight.outputs.version }}_${{ matrix.arch }}.deb
           scripts/verify_deb_package.sh --package moonlab_${{ needs.preflight.outputs.version }}_${{ matrix.arch }}.deb
@@ -252,6 +255,9 @@ jobs:
 
       - name: Install wheel builder
         run: python -m pip install "cibuildwheel==4.1.0"
+
+      - name: Validate Python dependency metadata
+        run: python scripts/check_python_metadata.py
 
       - name: Build, repair, and test wheel
         env:

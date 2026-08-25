@@ -140,9 +140,9 @@ done
 # with OMP Error #15.  The reference must stay @rpath-relative, every rpath
 # entry must be loader-relative, and the bundled runtime must keep the
 # @rpath install name that lets dyld dedup against an already-loaded copy.
-verify_macos_openmp_contract() {
+verify_macos_runtime_contract() {
     local dylib rpath_line bad=0
-    for dylib in "$PREFIX"/"$LIBDIR"/libquantumsim.*.dylib; do
+    for dylib in "$PREFIX"/"$LIBDIR"/lib*.dylib "$PREFIX"/bin/moonlab-control-server; do
         [[ -f "$dylib" && ! -L "$dylib" ]] || continue
 
         while read -r dep; do
@@ -153,6 +153,11 @@ verify_macos_openmp_contract() {
                     ;;
             esac
         done < <(otool -L "$dylib" | awk 'NR>1{print $1}')
+
+        if otool -L "$dylib" | grep -Eq $'\t/(opt/homebrew|usr/local)/'; then
+            echo "installed Moonlab image carries an absolute Homebrew dependency: $dylib" >&2
+            bad=1
+        fi
 
         while read -r rpath_line; do
             case "$rpath_line" in
@@ -194,15 +199,36 @@ verify_macos_openmp_contract() {
         fi
     fi
 
+    for openssl in libssl.3.dylib libcrypto.3.dylib; do
+        if [[ ! -f "$PREFIX/$LIBDIR/$openssl" ]]; then
+            echo "macOS release package is missing bundled $openssl" >&2
+            bad=1
+            continue
+        fi
+        openssl_id="$(otool -D "$PREFIX/$LIBDIR/$openssl" | tail -n 1)"
+        if [[ "$openssl_id" != "@rpath/$openssl" ]]; then
+            echo "bundled $openssl install name is '$openssl_id', expected @rpath/$openssl" >&2
+            bad=1
+        fi
+        if otool -L "$PREFIX/$LIBDIR/$openssl" | grep -Eq $'\t/(opt/homebrew|usr/local)/'; then
+            echo "bundled $openssl retains an absolute Homebrew dependency" >&2
+            bad=1
+        fi
+    done
+    if [[ ! -s "$PREFIX/share/licenses/openssl/LICENSE.txt" ]]; then
+        echo "package bundles OpenSSL without share/licenses/openssl/LICENSE.txt" >&2
+        bad=1
+    fi
+
     if [[ "$bad" -ne 0 ]]; then
-        echo "[verify-release] macOS OpenMP runtime contract violated" >&2
+        echo "[verify-release] macOS runtime dependency contract violated" >&2
         exit 1
     fi
-    echo "[verify-release] macOS OpenMP runtime contract OK"
+    echo "[verify-release] macOS runtime dependency contract OK"
 }
 
 if [[ "$(uname -s)" == "Darwin" ]] && command -v otool >/dev/null; then
-    verify_macos_openmp_contract
+    verify_macos_runtime_contract
 fi
 
 cat >"$CONSUMER_DIR/CMakeLists.txt" <<'EOF'

@@ -1343,6 +1343,18 @@ libomp's directory to their link rpath
 artifact. The Homebrew formula pins libomp's opt path this way; build-tree
 binaries reference Homebrew libomp absolutely and need none of it.
 
+The macOS release tarballs also bundle the OpenSSL 3 runtime used by the TLS
+control plane as `lib/libssl.3.dylib` and `lib/libcrypto.3.dylib`, with
+loader-relative `@rpath` load commands and the license at
+`share/licenses/openssl/LICENSE.txt`. Plain CMake installs and the Homebrew
+formula continue to use the package manager's OpenSSL. The generic Debian
+packages are built and verified on Debian 12; install them on Debian/Ubuntu
+systems that provide the OpenSSL 3 (`libssl3` or `libssl3t64`) runtime.
+
+Python release wheels currently advertise Python 3.9 through 3.12 only;
+Python 3.13 and 3.14 are intentionally excluded until dedicated release
+smoke lanes certify them.
+
 ## Documentation
 
 Start with the [documentation index](docs/README.md). Current guides include:

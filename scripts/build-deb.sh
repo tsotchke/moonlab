@@ -60,7 +60,7 @@ install -m 0644 "$PROJECT_ROOT/README.md" "$PROJECT_ROOT/LICENSE" \
 # suite (bullseye through sid/noble) -- there is no "liblapacke3"
 # package. ("liblapack3" is a real, different package: the base
 # Fortran LAPACK library, not the C interface moonlab links.)
-STATIC_DEPENDS='libc6 (>= 2.31), libstdc++6, libgomp1, liblapacke, libopenblas0 | libblas3, libssl3 | libssl1.1'
+STATIC_DEPENDS='libc6 (>= 2.31), libstdc++6, libgomp1, liblapacke, libopenblas0 | libblas3, libssl3 | libssl3t64'
 
 # Derive the real Depends: line from the staged binaries' actual ELF
 # NEEDED entries via dpkg-shlibdeps when available. This is the correct
