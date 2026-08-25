@@ -34,6 +34,16 @@ def test_ghz_3():
         assert r.probabilities[b] < 1e-9
 
 
+def test_ccx_execute():
+    c = QgtlCircuit(num_qubits=3)
+    c.add_gate(GateType.X, target=0).add_gate(GateType.X, target=1)
+    c.add_gate2(GateType.CCX, target=2, control1=0, control2=1)
+    r = c.execute(return_probabilities=True)
+    assert r.probabilities is not None
+    assert r.probabilities[7] > 1.0 - 1e-9
+    assert r.probabilities[3] < 1e-9
+
+
 def test_shot_sampling():
     c = (QgtlCircuit(num_qubits=2)
          .add_gate(GateType.H, target=0)
@@ -99,3 +109,4 @@ def test_gate_type_enum_matches_qgtl_numbering():
     assert int(GateType.CNOT) == 10
     assert int(GateType.CZ) == 12
     assert int(GateType.SWAP) == 13
+    assert int(GateType.CCX) == 14

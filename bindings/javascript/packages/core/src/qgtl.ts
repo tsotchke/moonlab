@@ -42,6 +42,7 @@ export enum GateType {
   CY   = 11,
   CZ   = 12,
   SWAP = 13,
+  CCX  = 14,
 }
 
 export const MOONLAB_QGTL_OK = 0;
@@ -76,6 +77,7 @@ type QgtlModule = {
   _moonlab_qgtl_circuit_create: (n: number) => number;
   _moonlab_qgtl_circuit_free: (h: number) => void;
   _moonlab_qgtl_add_gate: (h: number, type: number, target: number, control: number, params: number) => number;
+  _moonlab_qgtl_add_gate2: (h: number, type: number, target: number, control1: number, control2: number) => number;
   _moonlab_qgtl_execute: (h: number, opts: number, out: number) => number;
   _moonlab_qgtl_results_free: (r: number) => void;
   _moonlab_qgtl_circuit_num_qubits: (h: number) => number;
@@ -150,6 +152,18 @@ export class QgtlCircuit {
       }
     } finally {
       if (paramsPtr) this.mod._free(paramsPtr);
+    }
+    return this;
+  }
+
+  addGate2(type: GateType, target: number, control1: number, control2: number): this {
+    const rc = this.mod._moonlab_qgtl_add_gate2(
+      this.handle, type, target, control1, control2);
+    if (rc !== 0) {
+      throw new QgtlError(
+        `addGate2(${GateType[type]}, target=${target}, control1=${control1}, control2=${control2}): rc=${rc}`,
+        rc,
+      );
     }
     return this;
   }

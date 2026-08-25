@@ -19,7 +19,7 @@
 
 use crate::error::{QuantumError, Result};
 use moonlab_sys::{
-    moonlab_qgtl_add_gate, moonlab_qgtl_circuit_create,
+    moonlab_qgtl_add_gate, moonlab_qgtl_add_gate2, moonlab_qgtl_circuit_create,
     moonlab_qgtl_circuit_deserialize, moonlab_qgtl_circuit_free,
     moonlab_qgtl_circuit_load, moonlab_qgtl_circuit_num_gates,
     moonlab_qgtl_circuit_num_qubits, moonlab_qgtl_circuit_save,
@@ -48,6 +48,7 @@ pub enum GateType {
     Cy   = 11,
     Cz   = 12,
     Swap = 13,
+    Ccx  = 14,
 }
 
 /// Outputs from `QgtlCircuit::execute`.
@@ -112,6 +113,25 @@ impl QgtlCircuit {
         if rc != 0 {
             return Err(QuantumError::Ffi(format!(
                 "add_gate({:?}, target={target}, control={control}): rc={rc}",
+                gate
+            )));
+        }
+        Ok(())
+    }
+
+    /// Append a native two-control gate such as CCX/Toffoli.
+    pub fn add_gate2(&mut self,
+                     gate: GateType,
+                     target: i32,
+                     control1: i32,
+                     control2: i32) -> Result<()> {
+        let rc = unsafe {
+            moonlab_qgtl_add_gate2(
+                self.ptr as *mut _, gate as u32, target, control1, control2)
+        };
+        if rc != 0 {
+            return Err(QuantumError::Ffi(format!(
+                "add_gate2({:?}, target={target}, control1={control1}, control2={control2}): rc={rc}",
                 gate
             )));
         }

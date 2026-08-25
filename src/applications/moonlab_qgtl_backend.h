@@ -13,7 +13,7 @@
  * Design constraints:
  *
  * 1. **Numeric gate-type compatibility with QGTL.**
- *    `moonlab_qgtl_gate_t` is a verbatim copy of QGTL's
+ *    `moonlab_qgtl_gate_t` mirrors QGTL's
  *    `gate_type_t` numbering (see
  *    `quantum_geometric/core/quantum_base_types.h`).  QGTL's
  *    backend wrapper can just cast: `(moonlab_qgtl_gate_t)qgtl.type`.
@@ -68,7 +68,8 @@ typedef enum {
     MOONLAB_QGTL_GATE_CNOT = 10, /**< control = source, target = sink */
     MOONLAB_QGTL_GATE_CY   = 11,
     MOONLAB_QGTL_GATE_CZ   = 12,
-    MOONLAB_QGTL_GATE_SWAP = 13  /**< control = qubit1, target = qubit2 */
+    MOONLAB_QGTL_GATE_SWAP = 13, /**< control = qubit1, target = qubit2 */
+    MOONLAB_QGTL_GATE_CCX  = 14  /**< controls = source pair, target = sink */
 } moonlab_qgtl_gate_t;
 
 /** @brief Status codes for the QGTL-ingestion surface.  Drawn from
@@ -147,6 +148,20 @@ moonlab_qgtl_add_gate(moonlab_qgtl_circuit_t *c,
                       int                    target,
                       int                    control,
                       const double          *params);
+
+/**
+ * @brief Append a native two-control gate such as CCX/Toffoli.
+ *
+ * The portable text form is `CCX <target> <control1> <control2>`.
+ * @return MOONLAB_QGTL_OK or a negative status code.
+ * @since v1.3.0
+ */
+MOONLAB_API int
+moonlab_qgtl_add_gate2(moonlab_qgtl_circuit_t *c,
+                       moonlab_qgtl_gate_t    type,
+                       int                    target,
+                       int                    control1,
+                       int                    control2);
 
 /**
  * @brief Run the circuit through moonlab's state-vector backend.

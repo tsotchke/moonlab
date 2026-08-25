@@ -47,6 +47,7 @@ class GateType(IntEnum):
     CY   = 11
     CZ   = 12
     SWAP = 13
+    CCX  = 14
 
 
 MOONLAB_QGTL_OK = 0
@@ -90,6 +91,11 @@ _lib.moonlab_qgtl_add_gate.argtypes = [
     ctypes.POINTER(ctypes.c_double),
 ]
 _lib.moonlab_qgtl_add_gate.restype = ctypes.c_int
+
+_lib.moonlab_qgtl_add_gate2.argtypes = [
+    ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+]
+_lib.moonlab_qgtl_add_gate2.restype = ctypes.c_int
 
 _lib.moonlab_qgtl_execute.argtypes = [
     ctypes.c_void_p,
@@ -197,6 +203,18 @@ class QgtlCircuit:
         rc = _lib.moonlab_qgtl_add_gate(
             self._handle, int(type), int(target), int(control), params_ptr)
         _check(rc, f"add_gate({type.name}, target={target}, control={control})")
+        return self
+
+    def add_gate2(self,
+                  type: GateType,
+                  target: int,
+                  control1: int,
+                  control2: int) -> "QgtlCircuit":
+        """Append a native two-control gate such as CCX/Toffoli."""
+        rc = _lib.moonlab_qgtl_add_gate2(
+            self._handle, int(type), int(target), int(control1), int(control2))
+        _check(rc, (f"add_gate2({type.name}, target={target}, "
+                   f"control1={control1}, control2={control2})"))
         return self
 
     def execute(self,

@@ -418,6 +418,7 @@ fn main() {
         .allowlist_function("moonlab_qgtl_circuit_create")
         .allowlist_function("moonlab_qgtl_circuit_free")
         .allowlist_function("moonlab_qgtl_add_gate")
+        .allowlist_function("moonlab_qgtl_add_gate2")
         .allowlist_function("moonlab_qgtl_execute")
         .allowlist_function("moonlab_qgtl_results_free")
         .allowlist_function("moonlab_qgtl_circuit_num_qubits")
