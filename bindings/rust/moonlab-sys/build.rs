@@ -336,6 +336,10 @@ fn main() {
         .allowlist_function("vqe_create_custom_ansatz")
         .allowlist_function("vqe_apply_single_qubit_noise")
         .allowlist_function("vqe_apply_two_qubit_noise")
+        .allowlist_type("noise_model_t")
+        .allowlist_function("vqe_apply_ansatz_noisy")
+        .allowlist_function("vqe_create_depolarizing_noise")
+        .allowlist_function("noise_model_destroy")
         // QAOA types and functions
         .allowlist_type("ising_model_t")
         .allowlist_type("graph_t")
