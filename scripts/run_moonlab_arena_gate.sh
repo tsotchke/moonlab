@@ -73,6 +73,7 @@ on_exit() {
   if [ "$LANE_COMPLETE" -eq 0 ]; then
     emit arena_completion FAIL "arena gate aborted before completion (exit $status)"
   fi
+  cleanup
   exit "$status"
 }
 trap on_exit EXIT
@@ -117,6 +118,11 @@ if any(not math.isfinite(float(metrics[key])) for key in required if key != "che
 if metrics["chern"] != challenge["target"]["chern"] or metrics["measured_gate_count"] <= 0 or metrics["measured_depth"] <= 0:
     raise SystemExit("arena verification metrics failed the contract")
 PY
+
+if [ "${MOONLAB_ARENA_INJECT_FAILURE:-0}" = "1" ]; then
+  echo "injected arena gate failure for cleanup-path testing" >&2
+  exit 97
+fi
 
 SOURCE_END_JSON="$(identity_json)"
 read_identity "$SOURCE_END_JSON"
