@@ -22,6 +22,10 @@ Options:
   --pkg-config-log <path>   Record the pkg-config consumer output
   --require-pkg-config      Fail instead of skipping when pkg-config is absent
 
+Environment:
+  MOONLAB_VERIFY_WORK_DIR  Explicit durable work directory to recreate. When
+                            unset, the verifier uses an ephemeral directory.
+
 Extracts a release tarball, configures a tiny external CMake project with
 find_package(quantumsim CONFIG), includes the public Moonlab ABI headers, links
 against quantumsim::quantumsim, and runs the resulting executable.  When
@@ -88,6 +92,8 @@ fi
 if [[ -z "$WORK_DIR" ]]; then
     WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/moonlab-release-consumer.XXXXXX")"
 else
+    # Only the caller-supplied directory is recreated; the default path above
+    # remains ephemeral for CI and no broad workspace path is inferred.
     rm -rf "$WORK_DIR"
     mkdir -p "$WORK_DIR"
 fi
