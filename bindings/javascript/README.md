@@ -45,7 +45,7 @@ The demo entrypoint will be `/docs/index.html`.
 ## Emscripten toolchain
 - The WASM build is driven by CMake in `packages/core/emscripten`.
 - Ensure `emcc` is on PATH (source `emsdk_env.sh`).
-- The current build has been tested with Emscripten 4.0.23.
+- The current release build is tested with Emscripten 4.0.22.
 
 ## BLAS/LAPACK requirement (WASM)
 Tensor-network solvers require BLAS/LAPACK for SVD and matrix operations. This repo uses a CLAPACK build

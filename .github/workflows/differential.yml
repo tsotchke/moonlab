@@ -93,6 +93,10 @@ jobs:
         with:
           node-version: '20'
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.0.0
+
       - name: Build libquantumsim
         run: |
           set -euxo pipefail
@@ -104,8 +108,9 @@ jobs:
         working-directory: bindings/javascript
         run: |
           set -eux
-          corepack enable || npm install -g pnpm
-          pnpm install --frozen-lockfile || pnpm install
+          # The workspace lockfile is part of the differential evidence.
+          # Never fall back to an unfrozen resolver when it is stale.
+          pnpm install --frozen-lockfile
           pnpm --filter @tsotchkecorp/moonlab run build:ts
           # Reuse the tracked emscripten module rather than rebuilding WASM.
           cp packages/core/../../demo/public/moonlab.js  packages/core/dist/moonlab.js  || true

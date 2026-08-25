@@ -123,6 +123,35 @@ libdir_abs="${qs_config%/cmake/quantumsim/quantumsim-config.cmake}"
 LIBDIR="${libdir_abs#"$PREFIX"/}"
 echo "[verify-release] package libdir: $LIBDIR"
 
+verify_export_relocatability() {
+    local target_file
+    while IFS= read -r target_file; do
+        [[ -f "$target_file" ]] || continue
+        # Only interface properties affect downstream consumers. Remove the
+        # supported install-prefix placeholder before scanning; target names,
+        # generator expressions, and ${_IMPORT_PREFIX}-relative paths remain
+        # valid, while arbitrary absolute Unix/Windows paths are forbidden.
+        if python3 - "$target_file" <<'PY'
+import re
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+for match in re.finditer(r"INTERFACE_(?:LINK_LIBRARIES|INCLUDE_DIRECTORIES)\b(.*?)\)", text, re.S):
+    prop = match.group(1).replace("${_IMPORT_PREFIX}", "IMPORT_PREFIX")
+    # The colon catches absolute paths nested in generator expressions such as
+    # $<LINK_ONLY:/build/host/libfoo.a>; relative INSTALL_INTERFACE entries
+    # remain valid because their slash is preceded by a path character.
+    if re.search(r"(?:^|[\s(;\":])(?:/|[A-Za-z]:[\\/])", prop):
+        raise SystemExit(0)
+raise SystemExit(1)
+PY
+        then
+            echo "[verify-release] exported CMake target retains a build-machine absolute path: $target_file" >&2
+            return 1
+        fi
+    done < <(find "$PREFIX/$LIBDIR/cmake/quantumsim" -maxdepth 1 -name 'quantumsim-targets*.cmake' -type f -print)
+}
+verify_export_relocatability
+
 required=(
     "include/moonlab/moonlab_export.h"
     "include/moonlab/moonlab_api.h"
@@ -148,6 +177,11 @@ done
 # @rpath install name that lets dyld dedup against an already-loaded copy.
 verify_macos_runtime_contract() {
     local dylib rpath_line bad=0
+    local server="$PREFIX/bin/moonlab-control-server"
+    if [[ -f "$server" ]] && ! otool -l "$server" | grep -Fq 'path @loader_path/../lib'; then
+        echo "[verify-release] macOS control-server lacks @loader_path/../lib LC_RPATH" >&2
+        return 1
+    fi
     for dylib in "$PREFIX"/"$LIBDIR"/lib*.dylib "$PREFIX"/bin/moonlab-control-server; do
         [[ -f "$dylib" && ! -L "$dylib" ]] || continue
 
@@ -233,8 +267,25 @@ verify_macos_runtime_contract() {
     echo "[verify-release] macOS runtime dependency contract OK"
 }
 
+verify_linux_control_plane_runtime_contract() {
+    local server="$PREFIX/bin/moonlab-control-server"
+    [[ -f "$server" ]] || return 0
+    command -v readelf >/dev/null || {
+        echo "[verify-release] readelf is required to verify Linux control-server loader closure" >&2
+        return 1
+    }
+    if ! readelf -d "$server" | grep -Eq '\(RUNPATH\).*\$ORIGIN/\.\./lib|\(RPATH\).*\$ORIGIN/\.\./lib'; then
+        echo "[verify-release] Linux control-server lacks loader-relative ../lib RUNPATH/RPATH" >&2
+        return 1
+    fi
+    echo "[verify-release] Linux control-plane loader contract OK"
+}
+
 if [[ "$(uname -s)" == "Darwin" ]] && command -v otool >/dev/null; then
     verify_macos_runtime_contract
+fi
+if [[ "$(uname -s)" == "Linux" ]]; then
+    verify_linux_control_plane_runtime_contract
 fi
 
 cat >"$CONSUMER_DIR/CMakeLists.txt" <<'EOF'

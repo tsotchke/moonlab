@@ -20,7 +20,8 @@ env:
   NINJA_VERSION: '1.11.1'
   PYTHON_VERSION: '3.11'
   RUST_TOOLCHAIN: '1.86.0'
-  EMSCRIPTEN_VERSION: '3.1.74'
+  # Keep the browser artifact toolchain identical to the release npm job.
+  EMSCRIPTEN_VERSION: '4.0.22'
   # MOONLAB_SKIP_HW_ENTROPY=1 prevents the hardware-entropy probe from
   # blocking on the absent /dev/hwrng / RDRAND-equivalent on hosted
   # runners.  Affects bindings + WASM lanes only.

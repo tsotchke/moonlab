@@ -295,13 +295,12 @@ endif()
 if(QSIM_PLATFORM_WINDOWS)
     set(MATH_LIBRARY "")
 else()
-    find_library(MATH_LIBRARY m)
-    if(NOT MATH_LIBRARY)
-        # find_library can miss libm in minimal/emulated environments
-        # (QEMU cross containers) even though the toolchain links it
-        # fine. Fall back to the plain linker name.
-        set(MATH_LIBRARY m)
-    endif()
+    # Keep the portable linker name instead of find_library's absolute SDK
+    # path.  The latter leaks e.g. /Applications/Xcode.../libm.tbd into the
+    # exported target's INTERFACE_LINK_LIBRARIES and breaks relocated SDK
+    # consumers.  `m` remains transitive for Linux and is a harmless alias to
+    # libSystem on macOS.
+    set(MATH_LIBRARY m)
 endif()
 
 # Threads

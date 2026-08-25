@@ -1,21 +1,22 @@
-# Moonlab v1.0 production stack (Docker)
+# Moonlab v1.2.1 production stack (Docker)
 
-A three-container compose stack that brings up:
+A four-container compose stack that brings up:
 
 | Service             | Port | Role                                                |
 |---------------------|------|------------------------------------------------------|
 | `moonlab-control`   | 7070 | Control-plane daemon (line protocol over TCP)        |
 | `moonlab-exporter`  | 9090 | HTTP `/metrics` Prometheus bridge                    |
 | `prometheus`        | 9091 | Prometheus UI scraping the exporter                  |
+| `moonlab-websocket-gateway` | 8765 | WebSocket bridge for browser clients       |
 
-## Runtime-verification status (v1.0.2)
+## Runtime-verification status (v1.2.1 candidate)
 
 The Dockerfiles + compose YAML pass static inspection.  An end-to-end
 boot on a real Linux host has NOT yet been recorded in this repo.
 The `moonlab-control-server` binary the image runs HAS been smoke-
 tested natively (`HEALTH` / `METRICS` round-trip on macOS arm64);
 the same binary runs unchanged in the Debian-slim layer.  Filing
-real-cluster boot logs is on the v1.1 punch list -- in the meantime,
+real-cluster boot logs remain release evidence work -- in the meantime,
 treat the compose stack as "produce-and-test-locally" infra rather
 than a turn-key cloud distribution.
 
@@ -25,8 +26,9 @@ than a turn-key cloud distribution.
 docker compose -f deploy/docker/docker-compose.yml up --build
 ```
 
-First boot builds two images (control-plane in Debian-slim,
-exporter in python-slim).  Subsequent boots are fast.
+First boot builds three Moonlab images (control-plane in Debian-slim,
+exporter and WebSocket gateway in python-slim) and pulls Prometheus.
+Subsequent boots are fast.
 
 Smoke-test once the stack is up:
 
@@ -107,7 +109,8 @@ host-exposed port instead and pass `--tls-ca`, `--client-cert`,
 
 ```
 docker compose -f deploy/docker/docker-compose.yml down
-docker rmi moonlab/control-plane:1.0.5 moonlab/control-exporter:1.0.5
+docker rmi moonlab/control-plane:1.2.1 moonlab/control-exporter:1.2.1 \
+  moonlab/websocket-gateway:1.2.1
 ```
 
 ## Architecture

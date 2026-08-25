@@ -133,6 +133,8 @@ REQUIRED_HOSTED_CANDIDATE_JOBS = frozenset({
     "native-windows-x64", "native-windows-arm64", "debian-amd64", "debian-arm64",
     "wheel-linux-x64", "wheel-linux-arm64", "wheel-macos-arm64", "wheel-macos-x64",
     "wheel-windows-x64", "wheel-windows-arm64", "npm-packages", "rust-crates",
+    "python-compatibility-3.9", "python-compatibility-3.10",
+    "python-compatibility-3.11", "python-compatibility-3.12",
     "linux-portability-evidence-contract",
     "linux-debian-12-amd64", "linux-debian-12-arm64",
     "linux-debian-13-amd64", "linux-debian-13-arm64",

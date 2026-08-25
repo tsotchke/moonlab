@@ -90,7 +90,8 @@ cmake -S "$REPO_ROOT" -B "$BUILD_DIR" \
   -DCMAKE_BUILD_TYPE=Release \
   -DQSIM_BUILD_TESTS=ON \
   -DQSIM_BUILD_EXAMPLES=OFF \
-  -DQSIM_BUILD_BENCHMARKS=OFF
+  -DQSIM_BUILD_BENCHMARKS=OFF \
+  -DQSIM_ENABLE_TLS=OFF
 cmake --build "$BUILD_DIR" --target test_control_plane_shots -j"$JOBS"
 ctest --test-dir "$BUILD_DIR" \
   -R '^integration_control_plane_shots$' --output-on-failure
@@ -103,7 +104,8 @@ cmake -S "$REPO_ROOT" -B "$FUZZ_BUILD_DIR" \
   -DQSIM_BUILD_BENCHMARKS=OFF \
   -DQSIM_WERROR=OFF \
   -DQSIM_ENABLE_OPENMP=OFF \
-  -DQSIM_ENABLE_METAL=OFF
+  -DQSIM_ENABLE_METAL=OFF \
+  -DQSIM_ENABLE_TLS=OFF
 cmake --build "$FUZZ_BUILD_DIR" \
   --target control_plane_protocol_fuzz_replay -j"$JOBS"
 

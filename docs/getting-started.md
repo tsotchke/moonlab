@@ -21,7 +21,7 @@ neural networks). One simulation kernel, every language, one wire format.
 - OpenBLAS / LAPACK on Linux; Accelerate is auto-detected on macOS and
   Windows packages use the in-tree QR/SVD fallbacks
 - Optional: Python 3.10+, Rust 1.86+, Node 18+ for the corresponding bindings
-- Optional: OpenSSL 1.1+ for TLS-wrapped control-plane transport
+- Optional: OpenSSL 3 for TLS-wrapped control-plane transport
 - Release targets: macOS (ARM64, x86-64), Linux (ARM64, x86-64), and Windows
   (ARM64, x64). See [WINDOWS.md](WINDOWS.md) for the native toolchain contract.
 

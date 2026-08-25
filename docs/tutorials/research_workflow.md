@@ -204,7 +204,7 @@ it at scale, submit through the moonlab control plane.
 Server (in one terminal):
 
 ```bash
-docker compose -f deploy/docker/docker-compose.yml up control-plane
+docker compose -f deploy/docker/docker-compose.yml up moonlab-control
 ```
 
 Client (in another):

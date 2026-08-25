@@ -294,6 +294,60 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # Verify the unpublished Linux x64 candidate wheel under every interpreter
+  # version advertised by bindings/python/pyproject.toml.  This is a read-only
+  # gate: it downloads the existing wheel artifact, installs it locally, and
+  # emits no artifact of its own.  The native Ubuntu runner lets pip select the
+  # compatible manylinux wheel while ignoring the musllinux sibling.
+  python-compatibility:
+    needs: python-wheels
+    if: github.event_name == 'workflow_dispatch'
+    name: python-compatibility-${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: python-linux-x64
+          path: wheelhouse
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install smoke dependency
+        run: python -m pip install numpy
+
+      - name: Install compatible candidate wheel without resolving indexes
+        run: >-
+          python -m pip install --no-index --find-links wheelhouse
+          --only-binary=:all: --no-deps 'moonlab==1.2.1'
+
+      - name: Smoke imported candidate wheel
+        run: |
+          python - <<'PY'
+          from importlib import metadata
+          import numpy as np
+          import moonlab
+
+          assert metadata.version("moonlab") == "1.2.1"
+          assert moonlab.__file__ and "site-packages" in moonlab.__file__
+          state = moonlab.QuantumState(2)
+          state.h(0)
+          state.cnot(0, 1)
+          probabilities = np.asarray(state.probabilities())
+          np.testing.assert_allclose(probabilities, [0.5, 0.0, 0.0, 0.5], atol=1e-10)
+          print(f"python compatibility: PASS ({moonlab.__file__})")
+          PY
+
   npm-packages:
     needs: preflight
     if: github.event_name == 'workflow_dispatch'
@@ -362,15 +416,17 @@ jobs:
 
       - name: Install Rust and native runtime dependencies
         run: |
-          # cargo 1.86 (the crates' declared MSRV, still enforced in ci.yml)
-          # resolves path-dependency versions against the registry even
+          # cargo 1.86 is the crates' declared MSRV. Validate the extracted
+          # native SDK and bindings with it before using the newer cargo needed
+          # to package unpublished workspace members.
+          rustup toolchain install 1.86.0 --profile minimal
+          # Cargo 1.86 resolves path-dependency versions against the registry even
           # under `cargo package --workspace`, so it can't package this
           # pre-publication workspace: moonlab-sys/moonlab aren't on
           # crates.io yet. `cargo package --workspace` packaging members
           # against each other's freshly produced .crate files stabilized
           # in cargo 1.90; 1.94.0 is the newest verified locally.
           rustup toolchain install 1.94.0 --profile minimal
-          rustup default 1.94.0
           sudo apt-get update
           sudo apt-get install -y libclang-dev libomp-dev libopenblas-dev liblapacke-dev libssl-dev pkg-config
 
@@ -387,14 +443,16 @@ jobs:
           LD_LIBRARY_PATH: ${{ runner.temp }}/moonlab-sdk/lib
         shell: bash
         run: |
-          cargo test --manifest-path bindings/rust/moonlab/Cargo.toml
-          cargo check --manifest-path bindings/rust/moonlab-tui/Cargo.toml
-          cargo publish --manifest-path bindings/rust/moonlab-sys/Cargo.toml --dry-run
+          # MSRV gate: these commands must use the extracted candidate SDK,
+          # not a source-tree build or the packaging compiler.
+          cargo +1.86.0 test --manifest-path bindings/rust/moonlab/Cargo.toml
+          cargo +1.86.0 check --manifest-path bindings/rust/moonlab-tui/Cargo.toml
+          cargo +1.94.0 publish --manifest-path bindings/rust/moonlab-sys/Cargo.toml --dry-run
           # Workspace packaging resolves the unpublished moonlab-sys/moonlab
           # version dependencies against the locally produced .crate files;
           # packaging the crates individually demands the versions already
           # exist on crates.io, which the pre-publication candidate forbids.
-          cargo package --manifest-path bindings/rust/Cargo.toml --workspace --no-verify
+          cargo +1.94.0 package --manifest-path bindings/rust/Cargo.toml --workspace --no-verify
 
       - name: Collect exact prebuilt crate payloads
         shell: bash
@@ -446,7 +504,7 @@ jobs:
 
   candidate-seal:
     if: github.event_name == 'workflow_dispatch'
-    needs: [preflight, native-unix, native-windows, debian, python-wheels, npm-packages, rust-crates, linux-compatibility]
+    needs: [preflight, native-unix, native-windows, debian, python-wheels, python-compatibility, npm-packages, rust-crates, linux-compatibility]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v6

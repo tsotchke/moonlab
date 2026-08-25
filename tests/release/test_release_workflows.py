@@ -61,7 +61,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertEqual(self.release["permissions"]["contents"], "read")
         candidate_jobs = {
             "native-unix", "native-windows", "debian", "python-wheels",
-            "npm-packages", "rust-crates", "linux-compatibility", "candidate-seal",
+            "python-compatibility", "npm-packages", "rust-crates",
+            "linux-compatibility", "candidate-seal",
         }
         for name in candidate_jobs:
             with self.subTest(job=name):
@@ -154,6 +155,8 @@ class ReleaseWorkflowTests(unittest.TestCase):
         }
         exact = {
             "preflight", "npm-packages", "rust-crates", "candidate-seal",
+            "python-compatibility-3.9", "python-compatibility-3.10",
+            "python-compatibility-3.11", "python-compatibility-3.12",
             *native_unix,
             *native_windows,
             *debian,
@@ -161,6 +164,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
             *(f"linux-compatibility / {name}" for name in REQUIRED_HOSTED_LINUX_JOBS),
         }
         self.assertEqual(exact, set(REQUIRED_HOSTED_RAW_JOBS))
+
+    def test_python_compatibility_gate_is_read_only_and_is_required_by_seal(self) -> None:
+        gate = self.release["jobs"]["python-compatibility"]
+        self.assertEqual(gate["needs"], "python-wheels")
+        self.assertEqual(gate["strategy"]["matrix"]["python-version"], ["3.9", "3.10", "3.11", "3.12"])
+        rendered = str(gate)
+        self.assertIn("actions/download-artifact@v7", rendered)
+        self.assertIn("--no-index --find-links wheelhouse", rendered)
+        self.assertNotIn("actions/upload-artifact", rendered)
+        self.assertIn("QuantumState(2)", rendered)
+        self.assertIn("state.probabilities()", rendered)
+        self.assertIn("numpy as np", rendered)
+        self.assertIn("python-compatibility", self.release["jobs"]["candidate-seal"]["needs"])
 
     def test_release_smoke_is_safe_from_an_isolated_candidate_worktree(self) -> None:
         self.assertIn('ICC_REPO="${MOONLAB_ICC_REPO:-moonlab}"', self.smoke_text)

@@ -1,4 +1,4 @@
-# Moonlab v1.0 production stack.
+# Moonlab v1.2.1 production stack.
 #
 #   docker compose -f deploy/docker/docker-compose.yml up
 #
@@ -15,7 +15,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.control-plane
-    image: moonlab/control-plane:1.0.5
+    image: moonlab/control-plane:1.2.1
     container_name: moonlab-control
     networks: [moonlab]
     ports: ["7070:7070"]
@@ -32,7 +32,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.exporter
-    image: moonlab/control-exporter:1.0.5
+    image: moonlab/control-exporter:1.2.1
     container_name: moonlab-exporter
     depends_on:
       moonlab-control:
@@ -55,7 +55,7 @@ services:
     build:
       context: ../..
       dockerfile: deploy/docker/Dockerfile.gateway
-    image: moonlab/websocket-gateway:1.0.5
+    image: moonlab/websocket-gateway:1.2.1
     container_name: moonlab-websocket-gateway
     depends_on:
       moonlab-control:
