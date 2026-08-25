@@ -730,3 +730,98 @@ oracles:
         severity: high
         label: Quantum-annealing evidence contains no failed event
         action: fix_quantum_annealing_runtime_failure
+
+  # ---------------------------------------------------------------------------
+  # v1.3.0 local verifier-first state-preparation arena vertical slice.
+  # ---------------------------------------------------------------------------
+  - name: moonlab-v1.3.0-state-preparation-arena
+    target: moonlab-v1.3.0-state-preparation-arena
+    aliases:
+      - state-preparation-arena
+      - moonlab-arena
+      - arena-v130
+    subject_model: Local CPU-authoritative Haldane lower-band state-preparation verifier
+    assumes: >
+      This oracle grades only the checked-in local v1.3.0 vertical slice: a
+      declarative ChallengeSpec and proposal IR, strict admission, deterministic
+      CPU verification, and replayable CLI evidence. It explicitly does not
+      claim hosted leaderboard operation, signing, sandbox isolation, remote
+      admission, or TPU/WebGPU/D-Wave hardware adapters; those remain separate
+      future gates and are pending.
+    authored: "2026-08-25"
+    review_by: "2026-09-25"
+    requires:
+      - id: arena_ir_indexed
+        test_evidence: true
+        severity: high
+        label: ChallengeSpec and declarative proposal IR are indexed
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_strict_admission
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [strict_admission_tests]
+          event_values: [PASS]
+        severity: high
+        label: Unknown, duplicate, nonfinite, malformed-angle, qubit, and budget inputs fail closed
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_cpu_haldane_verifier
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [cpu_haldane_verifier]
+          event_values: [PASS]
+        severity: high
+        label: The deterministic CPU verifier is authoritative for the Haldane challenge
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_grid_contract
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [grid_16_half_step]
+          event_values: [PASS]
+        severity: high
+        label: The default challenge uses the documented 16x16 half-step Brillouin-zone grid
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_physics_gates
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [physics_gates]
+          event_values: [PASS]
+        severity: high
+        label: Finite normalized states, energy residual, fidelity, neighbor overlap, and FHS Chern gates pass
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_gate_depth_accounting
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [gate_depth_accounting]
+          event_values: [PASS]
+        severity: high
+        label: Measured gate count and ordered circuit depth are reported by the verifier
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_replay_equality
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [replay_equality]
+          event_values: [PASS]
+        severity: high
+        label: Replaying the same challenge and proposal yields byte-equivalent verification results
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_cli_roundtrip
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [cli_challenge_verify]
+          event_values: [PASS]
+        severity: high
+        label: The local challenge-generation and verification CLI round-trip succeeds
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: arena_failure_closed
+        runtime_event:
+          event_kinds: [moonlab_arena]
+          event_names: [malformed_inputs_rejected]
+          event_values: [PASS]
+        severity: high
+        label: Malformed, tampered, nonfinite, and over-budget proposals are rejected before scoring
+        action: ./scripts/run_moonlab_arena_gate.sh
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Arena evidence contains no failed event
+        action: fix_moonlab_arena_runtime_failure
