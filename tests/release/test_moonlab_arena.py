@@ -180,6 +180,7 @@ class ArenaTests(unittest.TestCase):
         bad["limits"]["qubits"] = 2
         with self.assertRaises(ArenaError):
             validate_challenge(bad)
+        self.assertEqual(circuit_depth([{"targets": [0]}, {"targets": [0, 1]}, {"targets": [1]}]), 3)
         self.assertEqual(circuit_depth([{"targets": [0]}, {"targets": [1]}]), 1)
         self.assertEqual(circuit_depth([{"targets": [0, 1]}, {"targets": [0]}]), 2)
         self.assertEqual(len(grid_points(16)), 256)
@@ -208,6 +209,41 @@ class ArenaTests(unittest.TestCase):
             bad["target"][key] = value
             with self.assertRaises(ArenaError):
                 validate_challenge(bad)
+
+    def test_cli_rejects_oversized_and_domain_invalid_numbers_without_traceback(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            challenge_path = root / "challenge.json"
+            proposal_path = root / "proposal.json"
+            challenge_path.write_text(json.dumps(self.challenge), encoding="utf-8")
+            proposal_path.write_text(json.dumps(self.proposal), encoding="utf-8")
+            for proposal in (
+                {**self.proposal, "ansatz": {**self.proposal["ansatz"], "operations": [{"gate": "ry", "targets": [0], "angle": {"op": "const", "value": 1.0}}]}},
+                {**self.proposal, "ansatz": {**self.proposal["ansatz"], "operations": [{"gate": "ry", "targets": [0], "angle": {"op": "sqrt", "arg": const(-1.0)}}]}},
+            ):
+                encoded = json.dumps(proposal)
+                if proposal["ansatz"]["operations"][0]["angle"].get("op") == "const" and proposal["ansatz"]["operations"][0]["angle"].get("value") == 1.0:
+                    encoded = encoded.replace('"value": 1.0', '"value": 1e100000', 1)
+                proposal_path.write_text(encoded, encoding="utf-8")
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / "scripts/moonlab_arena.py"), "verify", "--challenge", str(challenge_path), "--proposal", str(proposal_path)],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn("Traceback", result.stderr)
+            oversized = json.dumps(self.challenge).replace('"seed": 1301', '"seed": ' + '9' * 5000, 1)
+            challenge_path.write_text(oversized, encoding="utf-8")
+            proposal_path.write_text(json.dumps(self.proposal), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/moonlab_arena.py"), "verify", "--challenge", str(challenge_path), "--proposal", str(proposal_path)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
 
     def test_tampered_challenge_hash_and_chern_target_fail_before_score(self) -> None:
         tampered = json.loads(json.dumps(self.proposal))

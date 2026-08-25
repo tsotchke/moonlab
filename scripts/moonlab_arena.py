@@ -41,6 +41,7 @@ EXPR_FIELDS = {
 MAX_EXPR_DEPTH = 32
 MAX_JSON_BYTES = 4 * 1024 * 1024
 PARAMETERIZED_GATES = {"rx", "ry", "rz", "phase"}
+MAX_SEED = (1 << 64) - 1
 
 
 class ArenaError(ValueError):
@@ -67,7 +68,7 @@ def load_json(path: Path) -> dict[str, Any]:
             raise ArenaError(f"JSON file must be a bounded nonempty regular file: {path}")
         data = path.read_bytes()
         value = json.loads(data.decode("utf-8"), object_pairs_hook=_reject_duplicate_keys)
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
         raise ArenaError(f"invalid JSON {path}: {exc}") from exc
     if not isinstance(value, dict):
         raise ArenaError(f"JSON root must be an object: {path}")
@@ -83,9 +84,13 @@ def sha256(value: Any) -> str:
 
 
 def finite(value: object, label: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+    try:
+        converted = float(value)
+    except (OverflowError, TypeError, ValueError) as exc:
+        raise ArenaError(f"{label} must be finite") from exc
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(converted):
         raise ArenaError(f"{label} must be finite")
-    return float(value)
+    return converted
 
 
 def exact(value: object, keys: set[str], label: str) -> dict[str, Any]:
@@ -139,8 +144,8 @@ def validate_challenge(document: dict[str, Any]) -> dict[str, Any]:
     weights = exact(document["weights"], {"energy", "fidelity", "overlap", "chern", "operations", "depth"}, "challenge weights")
     if any(finite(weights[key], f"weights.{key}") < 0 for key in weights) or sum(float(v) for v in weights.values()) <= 0:
         raise ArenaError("challenge weights must be non-negative with positive total")
-    if isinstance(document["seed"], bool) or not isinstance(document["seed"], int) or document["seed"] < 0:
-        raise ArenaError("challenge.seed must be a non-negative integer")
+    if isinstance(document["seed"], bool) or not isinstance(document["seed"], int) or not 0 <= document["seed"] <= MAX_SEED:
+        raise ArenaError("challenge.seed must be an integer in [0,2^64-1]")
     gap, canonical_chern = canonical_grid_metrics(document)
     if gap <= 1e-9:
         raise ArenaError("challenge model is not gapped on its configured grid")
@@ -179,7 +184,7 @@ def _validate_expr(expr: object, depth: int, limits: dict[str, Any]) -> None:
         _validate_expr(expr["right"], depth + 1, limits)
 
 
-def eval_expr(expr: dict[str, Any], inputs: dict[str, float], parameters: list[float]) -> float:
+def _eval_expr(expr: dict[str, Any], inputs: dict[str, float], parameters: list[float]) -> float:
     op = expr["op"]
     if op == "const":
         return float(expr["value"])
@@ -188,28 +193,38 @@ def eval_expr(expr: dict[str, Any], inputs: dict[str, float], parameters: list[f
     if op == "parameter":
         return expr["scale"] * parameters[expr["index"]] + expr["offset"]
     if op == "add":
-        return eval_expr(expr["left"], inputs, parameters) + eval_expr(expr["right"], inputs, parameters)
+        return _eval_expr(expr["left"], inputs, parameters) + _eval_expr(expr["right"], inputs, parameters)
     if op == "sub":
-        return eval_expr(expr["left"], inputs, parameters) - eval_expr(expr["right"], inputs, parameters)
+        return _eval_expr(expr["left"], inputs, parameters) - _eval_expr(expr["right"], inputs, parameters)
     if op == "mul":
-        return eval_expr(expr["left"], inputs, parameters) * eval_expr(expr["right"], inputs, parameters)
+        return _eval_expr(expr["left"], inputs, parameters) * _eval_expr(expr["right"], inputs, parameters)
     if op == "div":
-        denominator = eval_expr(expr["right"], inputs, parameters)
+        denominator = _eval_expr(expr["right"], inputs, parameters)
         if abs(denominator) < 1e-15:
             raise VerificationRejected("expression division by zero")
-        return eval_expr(expr["left"], inputs, parameters) / denominator
+        return _eval_expr(expr["left"], inputs, parameters) / denominator
     if op == "sin":
-        return math.sin(eval_expr(expr["arg"], inputs, parameters))
+        return math.sin(_eval_expr(expr["arg"], inputs, parameters))
     if op == "cos":
-        return math.cos(eval_expr(expr["arg"], inputs, parameters))
+        return math.cos(_eval_expr(expr["arg"], inputs, parameters))
     if op == "sqrt":
-        value = eval_expr(expr["arg"], inputs, parameters)
+        value = _eval_expr(expr["arg"], inputs, parameters)
         if value < 0:
             raise VerificationRejected("expression square root of negative value")
         return math.sqrt(value)
     if op == "acos":
-        return math.acos(max(-1.0, min(1.0, eval_expr(expr["arg"], inputs, parameters))))
-    return math.atan2(eval_expr(expr["y"], inputs, parameters), eval_expr(expr["x"], inputs, parameters))
+        return math.acos(max(-1.0, min(1.0, _eval_expr(expr["arg"], inputs, parameters))))
+    return math.atan2(_eval_expr(expr["y"], inputs, parameters), _eval_expr(expr["x"], inputs, parameters))
+
+
+def eval_expr(expr: dict[str, Any], inputs: dict[str, float], parameters: list[float]) -> float:
+    try:
+        value = _eval_expr(expr, inputs, parameters)
+    except (OverflowError, ValueError, ZeroDivisionError) as exc:
+        raise VerificationRejected("proposal expression arithmetic/domain failure") from exc
+    if not math.isfinite(value):
+        raise VerificationRejected("proposal expression produced a non-finite value")
+    return value
 
 
 def validate_proposal(document: dict[str, Any], challenge: dict[str, Any]) -> dict[str, Any]:
@@ -290,16 +305,14 @@ def grid_points(size: int) -> list[tuple[float, float]]:
 
 
 def circuit_depth(operations: list[dict[str, Any]]) -> int:
-    layers: list[set[int]] = []
+    last_layer: dict[int, int] = {}
+    depth = 0
     for operation in operations:
-        targets = set(operation["targets"])
-        for layer in layers:
-            if layer.isdisjoint(targets):
-                layer.update(targets)
-                break
-        else:
-            layers.append(set(targets))
-    return len(layers)
+        layer = 1 + max((last_layer.get(target, 0) for target in operation["targets"]), default=0)
+        for target in operation["targets"]:
+            last_layer[target] = layer
+        depth = max(depth, layer)
+    return depth
 
 
 def canonical_grid_metrics(challenge: dict[str, Any]) -> tuple[float, int]:
