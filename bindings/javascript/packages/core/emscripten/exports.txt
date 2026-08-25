@@ -433,6 +433,7 @@ _moonlab_libirrep_qec_get_z_check_row
 _moonlab_qgtl_circuit_create
 _moonlab_qgtl_circuit_free
 _moonlab_qgtl_add_gate
+_moonlab_qgtl_add_gate2
 _moonlab_qgtl_execute
 _moonlab_qgtl_results_free
 _moonlab_qgtl_circuit_num_qubits

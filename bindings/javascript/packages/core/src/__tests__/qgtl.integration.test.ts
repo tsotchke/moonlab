@@ -16,6 +16,13 @@ async function hasQgtlSymbols(): Promise<boolean> {
   return typeof mod._moonlab_qgtl_circuit_create === 'function';
 }
 
+async function hasQgtlCcxSymbols(): Promise<boolean> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mod = (await getModule()) as any;
+  return typeof mod._moonlab_qgtl_circuit_create === 'function' &&
+    typeof mod._moonlab_qgtl_add_gate2 === 'function';
+}
+
 describe('QgtlCircuit Bell pair', () => {
   it('produces P(|00>) = P(|11>) = 0.5', async () => {
     if (!(await hasQgtlSymbols())) return;
@@ -60,6 +67,24 @@ describe('QgtlCircuit shot sampling', () => {
   });
 });
 
+describe('QgtlCircuit CCX', () => {
+  it('executes a native two-control X gate', async () => {
+    if (!(await hasQgtlCcxSymbols())) return;
+    const c = await QgtlCircuit.create(3);
+    try {
+      c.addGate(GateType.X, 0);
+      c.addGate(GateType.X, 1);
+      c.addGate2(GateType.CCX, 2, 0, 1);
+      const r = await c.execute({ returnProbabilities: true });
+      expect(r.probabilities).not.toBeNull();
+      expect(r.probabilities![7]).toBeGreaterThan(1 - 1e-9);
+      expect(r.probabilities![3]).toBeLessThan(1e-9);
+    } finally {
+      c.dispose();
+    }
+  });
+});
+
 describe('QgtlCircuit error paths', () => {
   it('rejects num_qubits = 0', async () => {
     if (!(await hasQgtlSymbols())) return;
@@ -83,5 +108,6 @@ describe('QgtlCircuit gate-type enum', () => {
     expect(GateType.H).toBe(4);
     expect(GateType.CNOT).toBe(10);
     expect(GateType.SWAP).toBe(13);
+    expect(GateType.CCX).toBe(14);
   });
 });
