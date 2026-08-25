@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Hashing, archive traversal, and tool diagnostics must not depend on a
+# runner's unavailable/inconsistent UTF-8 locale (notably macOS C.UTF-8).
+export LC_ALL=C
+export LANG=C
+
 # Build CLAPACK (C LAPACK + CBLAS + f2c) for Emscripten and stage artifacts under:
 #   bindings/javascript/packages/core/emscripten/build/deps/clapack-wasm
 #

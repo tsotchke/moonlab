@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Keep checksum, archive, and validation commands deterministic on hosted
+# runners whose C.UTF-8 locale may not be installed.
+export LC_ALL=C
+export LANG=C
+
 # Build/download OpenBLAS + LAPACKE for Emscripten and place artifacts under
 #   bindings/javascript/packages/core/emscripten/build/deps/openblas-wasm
 #

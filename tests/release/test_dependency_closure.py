@@ -66,3 +66,14 @@ def test_windows_rust_and_npm_native_dependency_contracts() -> None:
     assert "dependencyVersion, version" in npm_verify
     assert "moonlab\\.wasm" in npm_verify
     assert "moonlab\\.js" in npm_verify
+
+
+def test_wasm_dependency_scripts_force_portable_locale() -> None:
+    for relative in (
+        "bindings/javascript/packages/core/emscripten/build-clapack-wasm.sh",
+        "bindings/javascript/packages/core/emscripten/build-openblas-wasm.sh",
+    ):
+        script = read(relative)
+        assert "export LC_ALL=C" in script
+        assert "export LANG=C" in script
+        assert "shasum -a 256" in script
