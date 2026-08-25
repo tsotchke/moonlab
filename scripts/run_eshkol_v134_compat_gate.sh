@@ -80,15 +80,15 @@ source_is_clean() {
 }
 
 emit_event() {
-  local status="$1" detail="$2"
+  local status="$1" detail="$2" artifact_path="${3:-}" artifact_sha256="${4:-}"
   [ -n "$RUN_DIR" ] || RUN_DIR="$REPO_ROOT/build-eshkol-compat/preflight"
   mkdir -p "$TRACE_DIR" "$RUN_DIR" 2>/dev/null || return 1
-  python3 - "$TRACE" "$status" "$detail" "$SOURCE_BINDING" "$ESH_TAG" "$ESH_COMMIT" <<'PY'
+  python3 - "$TRACE" "$status" "$detail" "$SOURCE_BINDING" "$ESH_TAG" "$ESH_COMMIT" "$artifact_path" "$artifact_sha256" <<'PY'
 import json
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
-trace, status, detail, binding, tag, commit = sys.argv[1:]
+trace, status, detail, binding, tag, commit, artifact_path, artifact_sha256 = sys.argv[1:]
 parts = binding.split("\t") if binding else ["", "", "", ""]
 event = {
     "kind": "moonlab_eshkol_compatibility",
@@ -107,6 +107,8 @@ event = {
     "moonlab_source_fingerprint": parts[3],
     "eshkol_tag": tag,
     "eshkol_commit": commit,
+    "artifact_path": artifact_path,
+    "artifact_sha256": artifact_sha256,
 }
 path = Path(trace)
 path.parent.mkdir(parents=True, exist_ok=True)
@@ -214,6 +216,9 @@ for test_name in "${TESTS[@]}"; do
   grep -q 'FAIL' "$test_log" && fail "$test_name emitted FAIL output; log=$test_log"
 done
 
+ARTIFACT_MANIFEST="$RUN_DIR/eshkol-runtime-artifacts.sha256"
+find "$LOG_DIR" -type f -print0 | sort -z | xargs -0 sha256sum >"$ARTIFACT_MANIFEST" || fail "unable to hash Eshkol logs"
+
 FINAL_IDENTITY_JSON="$RUN_DIR/source-identity-final.json"
 python3 "$SOURCE_IDENTITY_SCRIPT" --repo-root "$REPO_ROOT" >"$FINAL_IDENTITY_JSON" || fail "unable to recapture Moonlab source identity"
 FINAL_BINDING="$(python3 - "$FINAL_IDENTITY_JSON" <<'PY'
@@ -228,7 +233,7 @@ PY
 )" || fail "Moonlab source identity became dirty"
 [ "$FINAL_BINDING" = "$SOURCE_BINDING" ] || fail "Moonlab source identity changed during compatibility build"
 
-emit_event PASS "all seven published Eshkol quantum consumer tests passed" || fail "unable to emit PASS evidence"
+emit_event PASS "all seven published Eshkol quantum consumer tests passed" "$ARTIFACT_MANIFEST" "$(sha256sum "$ARTIFACT_MANIFEST" | awk '{print $1}')" || fail "unable to emit PASS evidence"
 FAIL_EMITTED=1
 printf 'eshkol v1.3.4 compatibility gate: PASS (trace: %s)\n' "$TRACE"
 exit 0

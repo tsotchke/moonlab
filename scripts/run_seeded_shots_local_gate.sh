@@ -52,12 +52,13 @@ LANE_STARTED=1
 LANE_COMPLETE=0
 
 emit() {
+  local artifact_path="${4:-}" artifact_sha256="${5:-}"
   python3 - "$1" "$2" "$3" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-    "$SOURCE_FINGERPRINT" >> "$TRACE" <<'PY'
+    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "$TRACE" <<'PY'
 import datetime
 import json
 import sys
-name, status, detail, head, tree, fingerprint = sys.argv[1:]
+name, status, detail, head, tree, fingerprint, artifact_path, artifact_sha256 = sys.argv[1:]
 print(json.dumps({
     "kind": "moonlab_seeded_shots",
     "name": name,
@@ -68,6 +69,8 @@ print(json.dumps({
     "git_tree": tree,
     "dirty": False,
     "source_fingerprint": fingerprint,
+    "artifact_path": artifact_path,
+    "artifact_sha256": artifact_sha256,
     "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
 }, sort_keys=True))
 PY
@@ -131,7 +134,9 @@ if [ "$SOURCE_END_FINGERPRINT" != "$SOURCE_FINGERPRINT" ]; then
 fi
 
 emit local_bit_replay PASS \
-  "explicit and server-assigned seeds replay byte-identically in the native integration test"
+  "explicit and server-assigned seeds replay byte-identically in the native integration test" \
+  "$BUILD_DIR/test_control_plane_shots" "$(sha256sum "$BUILD_DIR/test_control_plane_shots" | awk '{print $1}')"
 emit protocol_fuzz_clean PASS \
-  "control-plane protocol corpus clean under ASan/UBSan, including seeded frames"
+  "control-plane protocol corpus clean under ASan/UBSan, including seeded frames" \
+  "$FUZZ_BIN" "$(sha256sum "$FUZZ_BIN" | awk '{print $1}')"
 LANE_COMPLETE=1

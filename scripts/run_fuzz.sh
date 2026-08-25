@@ -195,6 +195,24 @@ print(digest.hexdigest())
 PY
 )"
 
+CORPUS_BUNDLE="$REPO_ROOT/build-fuzz/corpus.bundle"
+mkdir -p "$(dirname "$CORPUS_BUNDLE")"
+python3 - "$REPO_ROOT/$CORPORA" "$CORPUS_BUNDLE" "$CORPUS_SHA256" <<'PY'
+import hashlib
+from pathlib import Path
+import sys
+root = Path(sys.argv[1]); output = Path(sys.argv[2]); expected = sys.argv[3]
+h = hashlib.sha256()
+with output.open("wb") as dst:
+    for path in sorted(p for p in root.rglob("*") if p.is_file() and "crashes-pending" not in p.parts):
+        rel = path.relative_to(root).as_posix().encode(); data = path.read_bytes()
+        for part in (len(rel).to_bytes(8,"big"), rel, len(data).to_bytes(8,"big"), data):
+            dst.write(part); h.update(part)
+if h.hexdigest() != expected: raise SystemExit("corpus.bundle digest mismatch")
+PY
+CORPUS_BUNDLE_SHA256="$(sha256sum "$CORPUS_BUNDLE" | awk '{print $1}')"
+[[ "$CORPUS_BUNDLE_SHA256" == "$CORPUS_SHA256" ]] || { echo "corpus.bundle SHA mismatch" >&2; exit 1; }
+
 # --- require the committed add_subdirectory hook ---------------------------
 maybe_wire_hook() {
   if grep -q "add_subdirectory(tests/fuzz)" CMakeLists.txt; then
@@ -227,10 +245,10 @@ emit() {   # emit <name> <PASS|FAIL> <detail>
   local name="$1" value="$2" detail="${3:-}"
   local ts; ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   python3 - "$TRACE" "$name" "$value" "$ts" "$detail" \
-      "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" "$SOURCE_DIRTY" "$SOURCE_FINGERPRINT" "$CORPUS_SHA256" <<'PY'
+      "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" "$SOURCE_DIRTY" "$SOURCE_FINGERPRINT" "$CORPUS_SHA256" "$CORPUS_BUNDLE" "$CORPUS_BUNDLE_SHA256" <<'PY'
 import json
 import sys
-trace, name, value, generated_at, detail, git_head, git_tree, dirty, fingerprint, corpus_sha256 = sys.argv[1:]
+trace, name, value, generated_at, detail, git_head, git_tree, dirty, fingerprint, corpus_sha256, artifact_path, artifact_sha256 = sys.argv[1:]
 event = {
     "kind": "moonlab_fuzz",
     "name": name,
@@ -243,6 +261,8 @@ event = {
     "dirty": dirty == "true",
     "source_fingerprint": fingerprint,
     "corpus_sha256": corpus_sha256,
+    "artifact_path": artifact_path,
+    "artifact_sha256": artifact_sha256,
 }
 with open(trace, "a", encoding="utf-8") as output:
     output.write(json.dumps(event, sort_keys=True, separators=(",", ":")) + "\n")

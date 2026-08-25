@@ -31,19 +31,27 @@ if [ "$SOURCE_DIRTY" != "false" ]; then
   exit 2
 fi
 
+if ! "$PYTHON_BIN" -c 'import pytest, numpy' >/dev/null 2>&1; then
+  echo "QSIM_ANNEAL_PYTHON=$PYTHON_BIN cannot import pytest and numpy; install bindings/python[dev] dependencies or set QSIM_ANNEAL_PYTHON to the prepared environment" >&2
+  exit 2
+fi
+
 mkdir -p "$REPO_ROOT/scripts/icc_traces"
 : > "$TRACE"
 COMPLETE=0
 emit() {
-  "$PYTHON_BIN" - "$1" "$2" "$3" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-    "$SOURCE_FINGERPRINT" >> "$TRACE" <<'PY'
+  local name="$1" status="$2" detail="$3" artifact_path="${4:-}" artifact_sha256="${5:-}"
+  "$PYTHON_BIN" - "$name" "$status" "$detail" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
+    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "$TRACE" <<'PY'
 import datetime, json, sys
-name, status, detail, head, tree, fingerprint = sys.argv[1:]
+name, status, detail, head, tree, fingerprint, artifact_path, artifact_sha256 = sys.argv[1:]
 print(json.dumps({
     "kind": "moonlab_quantum_annealing", "name": name,
     "status": status, "value": status, "detail": detail,
     "git_head": head, "git_tree": tree, "dirty": False,
     "source_fingerprint": fingerprint,
+    "artifact_path": artifact_path,
+    "artifact_sha256": artifact_sha256,
     "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
 }, sort_keys=True))
 PY
@@ -64,9 +72,14 @@ cmake --build "$BUILD_DIR" -j"$JOBS" --target \
   test_quantum_annealing test_moonlab_export_abi quantum_annealing_demo
 ctest --test-dir "$BUILD_DIR" --output-on-failure \
   -R '^(unit_quantum_annealing|abi_moonlab_export|example_quantum_annealing)$'
-emit rk4_oracle PASS "second-order anneal agrees with independent 100000-step RK4 oracle"
-emit qubo_ising_parity PASS "asymmetric full-matrix QUBO parity holds on every three-bit state"
-emit abi_080 PASS "ABI 0.8.0 Ising and QUBO one-shots resolve and pass analytic smoke"
+NATIVE_ARTIFACT="$BUILD_DIR/test_quantum_annealing"
+NATIVE_SHA="$(sha256sum "$NATIVE_ARTIFACT" | awk '{print $1}')"
+LIB_ARTIFACTS=(); while IFS= read -r candidate; do LIB_ARTIFACTS+=("$candidate"); done < <(find "$BUILD_DIR" -type f \( -name 'libquantumsim*.so*' -o -name 'libquantumsim*.dylib*' \) -print | sort)
+[ "${#LIB_ARTIFACTS[@]}" -eq 1 ] || { echo "expected exactly one regular versioned Moonlab shared library, found ${#LIB_ARTIFACTS[@]}" >&2; exit 1; }
+LIB_ARTIFACT="${LIB_ARTIFACTS[0]}"
+emit rk4_oracle PASS "second-order anneal agrees with independent 100000-step RK4 oracle" "$NATIVE_ARTIFACT" "$NATIVE_SHA"
+emit qubo_ising_parity PASS "asymmetric full-matrix QUBO parity holds on every three-bit state" "$NATIVE_ARTIFACT" "$NATIVE_SHA"
+emit abi_080 PASS "ABI 0.8.0 Ising and QUBO one-shots resolve and pass analytic smoke" "$LIB_ARTIFACT" "$(sha256sum "$LIB_ARTIFACT" | awk '{print $1}')"
 
 MOONLAB_LIB_DIR="$BUILD_DIR" PYTHONPATH="$REPO_ROOT/bindings/python" \
   "$PYTHON_BIN" -m pytest bindings/python/tests/test_annealing.py -q
@@ -80,7 +93,11 @@ pnpm --dir bindings/javascript/packages/core test -- \
 pnpm --dir bindings/javascript/packages/core exec vitest run \
   --config vitest.integration.config.ts \
   src/__tests__/annealing.integration.test.ts
-emit binding_parity PASS "Python, Rust, and JavaScript annealing suites pass"
+BINDING_ARTIFACT="$REPO_ROOT/bindings/javascript/packages/core/dist/moonlab.wasm"
+[ -f "$BINDING_ARTIFACT" ] && [ ! -L "$BINDING_ARTIFACT" ] && [ -s "$BINDING_ARTIFACT" ] || {
+  echo "canonical published WASM binding artifact is missing, symlinked, or empty: $BINDING_ARTIFACT" >&2; exit 1;
+}
+emit binding_parity PASS "Python, Rust, and JavaScript annealing suites pass" "$BINDING_ARTIFACT" "$(sha256sum "$BINDING_ARTIFACT" | awk '{print $1}')"
 
 cmake -S "$REPO_ROOT" -B "$FUZZ_BUILD_DIR" -DCMAKE_BUILD_TYPE=Debug \
   -DQSIM_ENABLE_FUZZING=ON -DQSIM_BUILD_TESTS=OFF \
@@ -92,7 +109,7 @@ UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
 DYLD_LIBRARY_PATH="$FUZZ_BUILD_DIR" LD_LIBRARY_PATH="$FUZZ_BUILD_DIR" \
   "$FUZZ_BUILD_DIR/tests/fuzz/abi_boundary_fuzz_replay" \
   "$REPO_ROOT/tests/fuzz/corpora/abi_boundary_fuzz/anneal.bin"
-emit asan_ubsan_clean PASS "bounded annealing ABI fuzz seed clean under ASan/UBSan"
+emit asan_ubsan_clean PASS "bounded annealing ABI fuzz seed clean under ASan/UBSan" "$FUZZ_BUILD_DIR/tests/fuzz/abi_boundary_fuzz_replay" "$(sha256sum "$FUZZ_BUILD_DIR/tests/fuzz/abi_boundary_fuzz_replay" | awk '{print $1}')"
 
 SOURCE_END_JSON="$(bash "$REPO_ROOT/scripts/run_moonlab_release_smoke.sh" --source-identity)"
 SOURCE_END_FINGERPRINT="$("$PYTHON_BIN" - "$SOURCE_END_JSON" <<'PY'

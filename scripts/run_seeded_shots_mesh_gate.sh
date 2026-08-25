@@ -108,14 +108,14 @@ STARTED=1
 EVENT_EMITTED=0
 
 emit_event() {
-    local value="$1" detail="$2" include_targets="${3:-0}"
+    local value="$1" detail="$2" include_targets="${3:-0}" artifacts_json="${4:-[]}"
     local event
     event="$(python3 - "$value" "$detail" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-        "$SOURCE_FINGERPRINT" "$include_targets" "${TARGETS[0]}" "${TARGETS[1]}" <<'PY'
+        "$SOURCE_FINGERPRINT" "$include_targets" "${TARGETS[0]}" "${TARGETS[1]}" "$artifacts_json" <<'PY'
 import datetime as dt
 import json
 import sys
-value, detail, head, tree, fingerprint, include_targets, first, second = sys.argv[1:]
+value, detail, head, tree, fingerprint, include_targets, first, second, artifacts_json = sys.argv[1:]
 event = {
     "kind": "moonlab_seeded_shots",
     "name": "cross_host_bit_replay",
@@ -128,6 +128,7 @@ event = {
     "source_fingerprint": fingerprint,
     "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
 }
+event["artifacts"] = json.loads(artifacts_json)
 if include_targets == "1":
     event["targets"] = [first, second]
 print(json.dumps(event, sort_keys=True, separators=(",", ":")))
@@ -348,6 +349,17 @@ if [[ "$SOURCE_END_FINGERPRINT" != "$SOURCE_FINGERPRINT" ]]; then
     exit 1
 fi
 
-emit_event PASS "two target probes returned byte-identical ordered outcomes" 1
+MESH_ARTIFACTS_JSON="$(python3 - "$SOURCE_ARCHIVE" "$ARTIFACT_DIR/out-${TARGETS[0]}.txt" "$ARTIFACT_DIR/out-${TARGETS[1]}.txt" "$ARTIFACT_DIR/logs" <<'PY'
+import hashlib, json, pathlib, sys
+items=[]
+for raw in sys.argv[1:]:
+    p=pathlib.Path(raw)
+    paths=sorted(p.rglob('*')) if p.is_dir() else [p]
+    for f in paths:
+        if f.is_file() and not f.is_symlink(): items.append({"path":str(f),"sha256":hashlib.sha256(f.read_bytes()).hexdigest()})
+print(json.dumps(items,sort_keys=True,separators=(",",":")))
+PY
+)"
+emit_event PASS "two target probes returned byte-identical ordered outcomes" 1 "$MESH_ARTIFACTS_JSON"
 STARTED=0
 exit 0
