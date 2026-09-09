@@ -71,6 +71,11 @@
         target_link_libraries(state_gpu_multiq PRIVATE quantumsim)
 
         if(QSIM_HAS_MPI)
+            # Weighted MaxCut QAOA on CUDA-backed MPI shards.  The default
+            # n=26 state is about 1 GiB total; use n=8 for a bounded check.
+            add_executable(distributed_qaoa examples/cuda/distributed_qaoa.c)
+            target_link_libraries(distributed_qaoa PRIVATE quantumsim MPI::MPI_C)
+
             # v1.1 follow-up #6: sharded MPI + CUDA GHZ state -- each
             # rank's local shard lives on a CUDA GPU.  dist_hadamard(0) is
             # a local gate and dispatches entirely on GPU with no MPI;
