@@ -43,8 +43,8 @@ The first line of every request from a client is
 
     <VERB>[ <args>]\n
 
-where `<VERB>` is one of `CIRCUIT`, `SHOTS`, `HEALTH`, `METRICS`,
-`AUTH`, or `CIRCUIT_AUTH`.
+where `<VERB>` is one of `CIRCUIT`, `SHOTS`, `QRNG` (wire v1.2+),
+`HEALTH`, `METRICS`, `AUTH`, or `CIRCUIT_AUTH`.
 
 Server responses begin with one of:
 
@@ -85,6 +85,13 @@ HEALTH\n                           -- liveness ping
 METRICS\n                          -- Prometheus text exposition
             <- METRICS <num_bytes>\n<num_bytes of metrics text>
 
+QRNG <nbytes>\n                    -- conditioned QRNG draw (wire v1.2+);
+                                      1 <= nbytes <= 4096, no body
+            <- QRNG <nbytes> caps=<hex16> requests=<u64> bell_passed=<u64>
+               bell_performed=<u64> min_chsh=<float> avg_chsh=<float>\n
+               <nbytes raw bytes>
+               (one header line; wrapped here)
+
 AUTH <hexdigest>\n                 -- HMAC-SHA3-256 of next request body
                                       under the shared secret
 
@@ -114,6 +121,63 @@ reply: ``OK <n>`` is a *count of doubles*, ``SAMPLES <n>`` is a
 
 The `CIRCUIT_AUTH` form is a single-shot variant that bundles auth +
 payload; both forms compute the digest over the raw body bytes.
+
+### 2.4 QRNG (wire v1.2)
+
+`QRNG <nbytes>` hands out conditioned random bytes from the server's release
+QRNG path, `moonlab_qrng_bytes`: hardware/OS entropy, continuous health tests,
+SHAKE256 conditioning, and a simulated-Bell epoch gate before delivery.
+
+- **Request.** `QRNG <nbytes>\n` with `<nbytes>` in canonical decimal
+  (no sign, no leading zero, nothing after it). `1 <= nbytes <= 4096`
+  (`MOONLAB_CONTROL_MAX_QRNG_BYTES`); draw larger amounts in chunks. A
+  malformed count gets `ERR -404`, an out-of-range one `ERR -401`.
+- **Auth.** Exactly like `CIRCUIT`: when the server has a secret, precede the
+  verb with `AUTH <hex(HMAC-SHA3-256(secret, "QRNG <nbytes>\n"))>\n` (or
+  `AUTH <tenant>:<hex>`). The token covers the byte count.
+- **Reply.** One header line of space-separated `key=value` status tokens,
+  then exactly `<nbytes>` raw bytes. `caps` is the 16-hex-digit
+  `MOONLAB_QRNG_CAP_*` bitset; `bell_passed` / `bell_performed` count the Bell
+  epoch gates; `min_chsh` / `avg_chsh` are the simulated CHSH statistics;
+  `requests` counts conditioned draws in the server process. The snapshot is
+  taken after the draw. Clients must ignore keys they do not know.
+- **Fail closed.** If `moonlab_qrng_bytes` or `moonlab_qrng_get_status`
+  fails, the reply is `ERR -405 qrng unavailable` and no bytes are sent;
+  `moonlab_control_qrng_failed_total` counts these. There is no fallback
+  generator on the server. Whether to fall back is the client's decision, and
+  a client that does must label it.
+- **Admission.** The admission hook sees verb `"QRNG"`, `num_qubits = -1`
+  and the byte count in `num_shots`.
+- **Confidentiality.** Plain TCP carries the bytes in the clear. Use TLS or a
+  private link when the draw must stay secret. HMAC authenticates the request,
+  not the reply.
+
+A client health policy for sampling keys: require caps bits 0..4 (the release
+protections), `bell_passed == bell_performed >= 1`, and `min_chsh > 2`.
+Bits 5..7 (`BELL_EPOCH_CERTIFIED`, `DEVICE_INDEPENDENT_SOURCE`,
+`FIPS140_VALIDATED`) are not set by the release path today and should not be
+required.
+
+```c
+uint8_t key[32];
+moonlab_control_qrng_status_t st;
+int rc = moonlab_control_request_qrng("10.77.77.1", 7071, secret, 32,
+                                      key, sizeof key, &st);
+```
+
+```python
+from moonlab.control_plane import request_qrng
+data, status = request_qrng("10.77.77.1", 7071, 32, secret=secret)
+```
+
+An entropy-only daemon:
+
+```
+moonlab-control-server --host 10.77.77.1 --port 7071 \
+    --secret-file ~/.config/moonlab/qrng.secret --allow-verbs QRNG \
+    --rate-limit-rps 200 --rate-limit-burst 400 \
+    --max-concurrent 32 --request-timeout 5
+```
 
 ## 3. C API surface
 
@@ -146,7 +210,8 @@ moonlab_control_server_close(srv);
 ```
 
 Client-side helpers `moonlab_control_submit_circuit`, `_shots`,
-`_health`, `_metrics`, `_auth`, `_tls`, and `_mtls` all return a
+`_health`, `_metrics`, `_auth`, `_tls`, and `_mtls`, and
+`moonlab_control_request_qrng` (wire v1.2), all return a
 `MOONLAB_CONTROL_*` status code.
 
 ## 4. Defensive layers
@@ -204,6 +269,9 @@ moonlab_control_requests_total{verb="CIRCUIT"}   Successful CIRCUIT requests
 moonlab_control_requests_total{verb="SHOTS"}     Successful SHOTS requests
 moonlab_control_requests_total{verb="HEALTH"}    HEALTH probes served
 moonlab_control_requests_total{verb="METRICS"}   METRICS scrapes served
+moonlab_control_requests_total{verb="QRNG"}      QRNG requests (wire v1.2)
+moonlab_control_qrng_bytes_total                 QRNG bytes delivered
+moonlab_control_qrng_failed_total                QRNG draws that failed closed
 moonlab_control_rejected_total                   Requests rejected post-accept
 moonlab_control_rate_limited_total               Connections refused by token bucket
 moonlab_control_tls_handshake_failed_total       SSL_accept failures
@@ -331,8 +399,8 @@ watch -n1 'printf "METRICS\n" | nc 127.0.0.1 7070 \
 
 ## 8. Versioning
 
-The control-plane wire protocol is version 1.1 as of Moonlab 1.2.1.  v1.1 adds
-the optional SHOTS request seed and mandatory effective-seed metadata on the
-SAMPLES response.  New verbs and status codes are additive.  Clients that see an unknown
+The control-plane wire protocol is version 1.2 (unreleased; 1.1 as of Moonlab
+1.2.1).  v1.1 adds the optional SHOTS request seed and mandatory effective-seed
+metadata on the SAMPLES response.  v1.2 adds the QRNG verb.  New verbs and status codes are additive.  Clients that see an unknown
 `OK <n>\n<bytes>` should treat the trailing bytes as opaque and pass
 through.

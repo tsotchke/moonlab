@@ -9,6 +9,7 @@
 
 #include "control_plane.h"
 
+#include "../applications/moonlab_export.h"
 #include "../applications/moonlab_qgtl_backend.h"
 #include "../crypto/sha3/sha3.h"
 #include "../distributed/scheduler.h"
@@ -122,6 +123,12 @@ extern _Atomic uint64_t g_count_circuit;
 extern _Atomic uint64_t g_count_shots;
 extern _Atomic uint64_t g_count_health;
 extern _Atomic uint64_t g_count_metrics;
+/* Wire v1.2 QRNG verb: requests seen, bytes delivered, and draws that
+ * failed closed (moonlab_qrng_bytes or the status query returned
+ * non-zero, so the client got ERR and no bytes). */
+extern _Atomic uint64_t g_count_qrng;
+extern _Atomic uint64_t g_count_qrng_bytes;
+extern _Atomic uint64_t g_count_qrng_failed;
 extern _Atomic uint64_t g_count_rejected;
 extern _Atomic uint64_t g_count_rate_limited;
 extern _Atomic uint64_t g_count_tls_failed;
@@ -311,6 +318,26 @@ static int parse_seed_hex64(const char *text, uint64_t *out)
     return 1;
 }
 
+/* Parse the argument of `QRNG <nbytes>\n`: 1..9 decimal digits, no sign, no
+ * leading zero, then exactly "\n" and end of line.  Like the seed token this
+ * keeps the authenticated verb line canonical.  Range is checked by the
+ * caller so an over-cap request gets BAD_ARG rather than PROTOCOL. */
+static int parse_qrng_nbytes(const char *text, long *out)
+{
+    if (!text || !out) return 0;
+    if (text[0] < '1' || text[0] > '9') return 0;
+    long value = 0;
+    size_t i = 0;
+    while (text[i] >= '0' && text[i] <= '9') {
+        if (i >= 9) return 0;
+        value = value * 10 + (long)(text[i] - '0');
+        i++;
+    }
+    if (text[i] != '\n' || text[i + 1] != '\0') return 0;
+    *out = value;
+    return 1;
+}
+
 /* Assign a non-zero seed before execution so the exact value can be logged
  * and returned to the client.  The counter disambiguates requests landing in
  * the same clock tick; the splitmix64 finalizer removes obvious structure.
@@ -477,7 +504,7 @@ static int handle_one_request(moonlab_io_t              *io,
         log_verb = "METRICS";
         atomic_fetch_add(&g_count_metrics, 1);
 
-        char body[2048];
+        char body[4096];
         int n = snprintf(body, sizeof(body),
             "# HELP moonlab_control_requests_total Total control-plane requests by verb.\n"
             "# TYPE moonlab_control_requests_total counter\n"
@@ -485,6 +512,13 @@ static int handle_one_request(moonlab_io_t              *io,
             "moonlab_control_requests_total{verb=\"SHOTS\"} %llu\n"
             "moonlab_control_requests_total{verb=\"HEALTH\"} %llu\n"
             "moonlab_control_requests_total{verb=\"METRICS\"} %llu\n"
+            "moonlab_control_requests_total{verb=\"QRNG\"} %llu\n"
+            "# HELP moonlab_control_qrng_bytes_total Conditioned QRNG bytes delivered by the QRNG verb.\n"
+            "# TYPE moonlab_control_qrng_bytes_total counter\n"
+            "moonlab_control_qrng_bytes_total %llu\n"
+            "# HELP moonlab_control_qrng_failed_total QRNG requests that failed closed (draw or status error; no bytes sent).\n"
+            "# TYPE moonlab_control_qrng_failed_total counter\n"
+            "moonlab_control_qrng_failed_total %llu\n"
             "# HELP moonlab_control_rejected_total Requests rejected by the server (bad input, auth, execute failure).\n"
             "# TYPE moonlab_control_rejected_total counter\n"
             "moonlab_control_rejected_total %llu\n"
@@ -507,6 +541,9 @@ static int handle_one_request(moonlab_io_t              *io,
             (unsigned long long)atomic_load(&g_count_shots),
             (unsigned long long)atomic_load(&g_count_health),
             (unsigned long long)atomic_load(&g_count_metrics),
+            (unsigned long long)atomic_load(&g_count_qrng),
+            (unsigned long long)atomic_load(&g_count_qrng_bytes),
+            (unsigned long long)atomic_load(&g_count_qrng_failed),
             (unsigned long long)atomic_load(&g_count_rejected),
             (unsigned long long)atomic_load(&g_count_rate_limited),
             (unsigned long long)atomic_load(&g_count_tls_failed),
@@ -624,6 +661,85 @@ static int handle_one_request(moonlab_io_t              *io,
         /* Server doesn't require auth but client sent one.  Accept
          * gracefully -- this lets a client probe authenticated paths
          * before the server is configured with a secret. */
+    }
+
+    /* Conditioned QRNG draw (wire v1.2).  `QRNG <nbytes>\n`, no body.
+     * Authenticated exactly like CIRCUIT/SHOTS (the check above has
+     * already run).  Fails closed: any error from the release QRNG path
+     * yields ERR and zero output bytes -- there is no fallback source. */
+    if (strncmp(hdr, "QRNG ", 5) == 0) {
+        log_verb = "QRNG";
+        atomic_fetch_add(&g_count_qrng, 1);
+        long nbytes = 0;
+        if (!parse_qrng_nbytes(hdr + 5, &nbytes)) {
+            send_err(io, MOONLAB_CONTROL_PROTOCOL, "expected QRNG <nbytes>");
+            LOG_AND_RETURN(MOONLAB_CONTROL_PROTOCOL);
+        }
+        log_body_bytes = nbytes;
+        if (nbytes < 1 || nbytes > MOONLAB_CONTROL_MAX_QRNG_BYTES) {
+            send_err(io, MOONLAB_CONTROL_BAD_ARG, "qrng bytes out of range");
+            LOG_AND_RETURN(MOONLAB_CONTROL_BAD_ARG);
+        }
+        if (admission_hook) {
+            const char *tid =
+                (client_tenant_id[0] != '\0') ? client_tenant_id : NULL;
+            const int amrc = admission_hook(tid, log_verb, /*num_qubits=*/-1,
+                                            (int)nbytes, admission_hook_ctx);
+            if (amrc != 0) {
+                atomic_fetch_add(&g_count_admission_refused, 1);
+                const char *msg =
+                    (amrc == MOONLAB_CONTROL_RATE_LIMITED) ? "tenant rate-limited"
+                    : (amrc == MOONLAB_CONTROL_REJECTED)   ? "tenant rejected"
+                                                           : "admission refused";
+                send_err(io, amrc, msg);
+                LOG_AND_RETURN_PRECOUNTED(amrc);
+            }
+        }
+
+        uint8_t qbuf[MOONLAB_CONTROL_MAX_QRNG_BYTES];
+        moonlab_qrng_status_t qst;
+        memset(&qst, 0, sizeof(qst));
+        qst.struct_size = (uint32_t)sizeof(qst);
+        int qrc = moonlab_qrng_bytes(qbuf, (size_t)nbytes);
+        if (qrc == 0) qrc = moonlab_qrng_get_status(&qst);
+        if (qrc != 0) {
+            /* Fail closed: never send partial or fallback bytes. */
+            volatile uint8_t *vp = qbuf;
+            for (long i = 0; i < nbytes; i++) vp[i] = 0;
+            atomic_fetch_add(&g_count_qrng_failed, 1);
+            send_err(io, MOONLAB_CONTROL_REJECTED, "qrng unavailable");
+            LOG_AND_RETURN(MOONLAB_CONTROL_REJECTED);
+        }
+        char qhdr[320];
+        int qn = snprintf(qhdr, sizeof(qhdr),
+                          "QRNG %ld caps=%016llx requests=%llu"
+                          " bell_passed=%llu bell_performed=%llu"
+                          " min_chsh=%.6f avg_chsh=%.6f\n",
+                          nbytes,
+                          (unsigned long long)qst.capabilities,
+                          (unsigned long long)qst.conditioned_requests,
+                          (unsigned long long)qst.bell_tests_passed,
+                          (unsigned long long)qst.bell_tests_performed,
+                          qst.minimum_chsh, qst.average_chsh);
+        if (qn < 0 || (size_t)qn >= sizeof(qhdr)) {
+            volatile uint8_t *vp = qbuf;
+            for (long i = 0; i < nbytes; i++) vp[i] = 0;
+            atomic_fetch_add(&g_count_qrng_failed, 1);
+            send_err(io, MOONLAB_CONTROL_REJECTED, "qrng unavailable");
+            LOG_AND_RETURN(MOONLAB_CONTROL_REJECTED);
+        }
+        rc = send_all(io, qhdr, (size_t)qn);
+        if (rc == MOONLAB_CONTROL_OK) {
+            rc = send_all(io, qbuf, (size_t)nbytes);
+        }
+        {
+            volatile uint8_t *vp = qbuf;
+            for (long i = 0; i < nbytes; i++) vp[i] = 0;
+        }
+        if (rc == MOONLAB_CONTROL_OK) {
+            atomic_fetch_add(&g_count_qrng_bytes, (uint64_t)nbytes);
+        }
+        LOG_AND_RETURN(rc);
     }
 
 
@@ -1062,6 +1178,9 @@ _Atomic uint64_t g_count_circuit             = 0;
 _Atomic uint64_t g_count_shots               = 0;
 _Atomic uint64_t g_count_health              = 0;
 _Atomic uint64_t g_count_metrics             = 0;
+_Atomic uint64_t g_count_qrng                = 0;
+_Atomic uint64_t g_count_qrng_bytes          = 0;
+_Atomic uint64_t g_count_qrng_failed         = 0;
 _Atomic uint64_t g_count_rejected            = 0;
 _Atomic uint64_t g_count_rate_limited        = 0;
 _Atomic uint64_t g_count_tls_failed          = 0;
@@ -2408,6 +2527,147 @@ int moonlab_control_submit_circuit_tls(const char    *host,
     SSL_CTX_free(ctx);
     return final_rc;
 #endif
+}
+
+/* ------------------------------------------------------------------
+ * QRNG client (wire v1.2).  `QRNG <nbytes>\n` with the optional AUTH
+ * prelude; parses the key=value status header and reads exactly
+ * nbytes.  Any deviation is an error and the output buffer is zeroed.
+ * ------------------------------------------------------------------ */
+
+/* Find `key=` as a whole token in a space-separated header tail and return a
+ * pointer to its value, or NULL. */
+static const char *qrng_find_token(const char *tail, const char *key)
+{
+    const size_t klen = strlen(key);
+    const char *p = tail;
+    while (p && *p) {
+        while (*p == ' ') p++;
+        if (strncmp(p, key, klen) == 0 && p[klen] == '=') return p + klen + 1;
+        p = strchr(p, ' ');
+    }
+    return NULL;
+}
+
+static int qrng_token_u64(const char *tail, const char *key, int base,
+                          uint64_t *out)
+{
+    const char *v = qrng_find_token(tail, key);
+    if (!v || *v == ' ' || *v == '\n' || *v == '-' || *v == '+') return 0;
+    char *end = NULL;
+    errno = 0;
+    unsigned long long x = strtoull(v, &end, base);
+    if (errno != 0 || end == v || (*end != ' ' && *end != '\n')) return 0;
+    *out = (uint64_t)x;
+    return 1;
+}
+
+static int qrng_token_f64(const char *tail, const char *key, double *out)
+{
+    const char *v = qrng_find_token(tail, key);
+    if (!v || *v == ' ' || *v == '\n') return 0;
+    char *end = NULL;
+    errno = 0;
+    double x = strtod(v, &end);
+    if (errno != 0 || end == v || (*end != ' ' && *end != '\n')) return 0;
+    *out = x;
+    return 1;
+}
+
+int moonlab_control_request_qrng(const char                    *host,
+                                 uint16_t                       port,
+                                 const uint8_t                 *secret,
+                                 size_t                         secret_len,
+                                 uint8_t                       *out_bytes,
+                                 size_t                         nbytes,
+                                 moonlab_control_qrng_status_t *out_status)
+{
+    if (out_status) memset(out_status, 0, sizeof(*out_status));
+    if (!host || !out_bytes || nbytes == 0 ||
+        nbytes > MOONLAB_CONTROL_MAX_QRNG_BYTES ||
+        (secret == NULL && secret_len > 0) || secret_len > 256) {
+        return MOONLAB_CONTROL_BAD_ARG;
+    }
+    memset(out_bytes, 0, nbytes);
+
+    int fd = client_connect(host, port);
+    if (fd < 0) return MOONLAB_CONTROL_IO_ERROR;
+    moonlab_io_t plain_io = { 0 };
+    plain_io.fd = fd;
+
+    char verb_line[32];
+    int vn = snprintf(verb_line, sizeof(verb_line), "QRNG %zu\n", nbytes);
+    if (vn < 0 || (size_t)vn >= sizeof(verb_line)) {
+        close(fd);
+        return MOONLAB_CONTROL_IO_ERROR;
+    }
+
+    int rc = MOONLAB_CONTROL_OK;
+    if (secret && secret_len > 0) {
+        uint8_t tok[HMAC_DIGEST_SIZE];
+        hmac_sha3_256(secret, secret_len,
+                      (const uint8_t *)verb_line, (size_t)vn, tok);
+        char auth_line[5 + 2 * HMAC_DIGEST_SIZE + 2];
+        memcpy(auth_line, "AUTH ", 5);
+        hex_encode(tok, HMAC_DIGEST_SIZE, auth_line + 5);
+        auth_line[5 + 64] = '\n';
+        rc = send_all(&plain_io, auth_line, 5 + 64 + 1);
+    }
+    if (rc == MOONLAB_CONTROL_OK) {
+        rc = send_all(&plain_io, verb_line, (size_t)vn);
+    }
+    if (rc != MOONLAB_CONTROL_OK) { close(fd); return rc; }
+
+    char resp_hdr[320];
+    size_t resp_len = 0;
+    rc = recv_until_newline(&plain_io, resp_hdr, sizeof(resp_hdr), &resp_len);
+    if (rc != MOONLAB_CONTROL_OK) { close(fd); return rc; }
+    if (resp_len == 0 || resp_hdr[resp_len - 1] != '\n') {
+        close(fd);
+        return MOONLAB_CONTROL_PROTOCOL;
+    }
+
+    if (strncmp(resp_hdr, "ERR ", 4) == 0) {
+        close(fd);
+        if (strncmp(resp_hdr, "ERR -408", 8) == 0) return MOONLAB_CONTROL_RATE_LIMITED;
+        if (strncmp(resp_hdr, "ERR -409", 8) == 0) return MOONLAB_CONTROL_SERVER_BUSY;
+        return MOONLAB_CONTROL_REJECTED;
+    }
+    if (strncmp(resp_hdr, "QRNG ", 5) != 0) {
+        close(fd);
+        return MOONLAB_CONTROL_PROTOCOL;
+    }
+
+    size_t got_n = 0;
+    int parsed = 0;
+    if (sscanf(resp_hdr + 5, "%zu%n", &got_n, &parsed) != 1 ||
+        got_n != nbytes ||
+        (resp_hdr[5 + parsed] != ' ' && resp_hdr[5 + parsed] != '\n')) {
+        close(fd);
+        return MOONLAB_CONTROL_PROTOCOL;
+    }
+    const char *tail = resp_hdr + 5 + parsed;
+    moonlab_control_qrng_status_t st;
+    memset(&st, 0, sizeof(st));
+    if (!qrng_token_u64(tail, "caps", 16, &st.capabilities) ||
+        !qrng_token_u64(tail, "bell_passed", 10, &st.bell_tests_passed) ||
+        !qrng_token_u64(tail, "bell_performed", 10, &st.bell_tests_performed) ||
+        !qrng_token_f64(tail, "min_chsh", &st.minimum_chsh)) {
+        close(fd);
+        return MOONLAB_CONTROL_PROTOCOL;
+    }
+    /* Optional in v1.2 replies; absent -> 0. */
+    (void)qrng_token_u64(tail, "requests", 10, &st.conditioned_requests);
+    (void)qrng_token_f64(tail, "avg_chsh", &st.average_chsh);
+
+    rc = recv_all(&plain_io, out_bytes, nbytes);
+    close(fd);
+    if (rc != MOONLAB_CONTROL_OK) {
+        memset(out_bytes, 0, nbytes);
+        return rc;
+    }
+    if (out_status) *out_status = st;
+    return MOONLAB_CONTROL_OK;
 }
 
 /* ------------------------------------------------------------------

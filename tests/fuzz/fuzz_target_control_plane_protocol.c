@@ -4,7 +4,7 @@
  *
  * This is the highest-value target: `src/control/control_plane.c` parses
  * an untrusted, length-prefixed binary frame off a TCP socket -- the
- * `AUTH` / `CIRCUIT` / `SHOTS` / `HEALTH` / `METRICS` verbs, the tenant
+ * `AUTH` / `CIRCUIT` / `SHOTS` / `HEALTH` / `METRICS` / `QRNG` verbs, the tenant
  * form `AUTH <tenant>:<hmac>`, the `sscanf`-parsed length prefixes, and
  * the raw circuit body handed to the deserializer + simulator.
  *

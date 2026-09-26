@@ -1129,6 +1129,19 @@
         TIMEOUT 30
     )
 
+    # QRNG verb (wire v1.2): conditioned bytes + live QRNG status, auth,
+    # bad byte counts, admission hook, METRICS counters.
+    add_executable(test_control_plane_qrng
+        tests/integration/test_control_plane_qrng.c)
+    target_link_libraries(test_control_plane_qrng
+        PRIVATE quantumsim ${MATH_LIBRARY} Threads::Threads)
+    add_test(NAME integration_control_plane_qrng
+        COMMAND test_control_plane_qrng)
+    set_tests_properties(integration_control_plane_qrng PROPERTIES
+        LABELS "control_plane"
+        TIMEOUT 60
+    )
+
     # Per-request timeout (since v0.8.26).
     add_executable(test_control_plane_timeout
         tests/integration/test_control_plane_timeout.c)

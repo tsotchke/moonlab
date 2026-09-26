@@ -97,7 +97,7 @@ ABI 0.6.0 (this release):
 | `src/algorithms/tensor_network/ca_mps.h`     |     37  |
 | `src/algorithms/vqe.h`                       |     37  |
 | `src/distributed/scheduler.h`                |     26  |
-| `src/control/control_plane.h`                |     22  |
+| `src/control/control_plane.h`                |     23  |
 | `src/qec/stim_circuit.h`                     |     20  |
 | `src/integration/libirrep_bridge.h`          |     19  |
 | `src/algorithms/quantum_geometry/qgt.h`      |     32  |
@@ -235,6 +235,12 @@ two stable one-shots are resolved and numerically exercised by the ABI smoke.
 `moonlab_control_submit_circuit_shots_seeded` entry without changing the
 legacy SHOTS client. It requests or discovers the effective v1.1 wire seed and
 fails closed when a pre-v1.1 server omits the echo.
+
+`src/control/control_plane.h` (wire v1.2, unreleased) adds the beta
+`moonlab_control_request_qrng` client and its `moonlab_control_qrng_status_t`
+result struct, plus the `MOONLAB_CONTROL_MAX_QRNG_BYTES` (4096) cap. The
+server-side `QRNG` verb draws from the stable `moonlab_qrng_bytes` release
+path and fails closed; no existing signature or wire format changed.
 
 `src/algorithms/vqe.h` (quantum-geometry verbs and the custom-ansatz
 constructor; all additive, no existing signature changed):
@@ -397,9 +403,9 @@ overlays that exercise the full plug-in arc.
 
 ## Wire protocol contract
 
-The control-plane line protocol is at v1.1.  See `docs/CONTROL_PLANE.md` for
+The control-plane line protocol is at v1.2.  See `docs/CONTROL_PLANE.md` for
 the full reference.  The v1.0 guarantees remain in force, with the additive
-v1.1 SHOTS attribution extension:
+v1.1 SHOTS attribution extension and the additive v1.2 QRNG verb:
 
 - Verbs `CIRCUIT`, `SHOTS`, `HEALTH`, `METRICS`, `AUTH`,
   `CIRCUIT_AUTH` keep their existing wire formats.
@@ -408,6 +414,12 @@ v1.1 SHOTS attribution extension:
 - `SHOTS <shots> <bytes> [seed=<hex64>]` accepts an optional non-zero
   reproducibility seed. `SAMPLES <count> seed=<hex64>` retains `<count>` as
   the outcome count and adds the effective seed as v1.1 metadata.
+- v1.2 adds `QRNG <nbytes>` (1..4096, authenticated like `CIRCUIT`), answered
+  by `QRNG <nbytes> caps=<hex16> requests=<u64> bell_passed=<u64>
+  bell_performed=<u64> min_chsh=<float> avg_chsh=<float>` and exactly
+  `<nbytes>` raw bytes, or by `ERR` with no bytes. `<nbytes>` in the reply is a
+  byte count. Clients must ignore unknown `key=value` tokens so later minors
+  can add status fields.
 - Status codes `MOONLAB_CONTROL_*` (-400, -401, -402, -403, -405,
   -407, -408, -409) are stable.  New codes may be added in the
   -4xx range; existing codes do not change meaning.

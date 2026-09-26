@@ -22,6 +22,45 @@
 
 static moonlab_control_server_t *g_server = NULL;
 
+/* --allow-verbs (since 1.3.0): restrict the admission-gated verbs this daemon
+ * serves.  HEALTH and METRICS are never gated.  0 = every verb allowed. */
+#define VERB_CIRCUIT 0x1u
+#define VERB_SHOTS   0x2u
+#define VERB_QRNG    0x4u
+static unsigned g_allowed_verbs = 0;
+
+static unsigned verb_bit(const char *verb, size_t len) {
+    if (len == 7 && strncmp(verb, "CIRCUIT", 7) == 0) return VERB_CIRCUIT;
+    if (len == 5 && strncmp(verb, "SHOTS", 5) == 0)   return VERB_SHOTS;
+    if (len == 4 && strncmp(verb, "QRNG", 4) == 0)    return VERB_QRNG;
+    return 0;
+}
+
+static int parse_allow_verbs(const char *list, unsigned *out) {
+    unsigned mask = 0;
+    const char *p = list;
+    while (*p) {
+        const char *comma = strchr(p, ',');
+        size_t len = comma ? (size_t)(comma - p) : strlen(p);
+        unsigned bit = verb_bit(p, len);
+        if (!bit) return -1;
+        mask |= bit;
+        if (!comma) break;
+        p = comma + 1;
+    }
+    if (!mask) return -1;
+    *out = mask;
+    return 0;
+}
+
+static int allow_verbs_hook(const char *tenant_id, const char *verb,
+                            int num_qubits, int num_shots, void *ctx) {
+    (void)tenant_id; (void)num_qubits; (void)num_shots; (void)ctx;
+    if (!verb) return MOONLAB_CONTROL_REJECTED;
+    unsigned bit = verb_bit(verb, strlen(verb));
+    return (bit && (g_allowed_verbs & bit)) ? 0 : MOONLAB_CONTROL_REJECTED;
+}
+
 static void on_signal(int sig) {
     (void)sig;
     if (g_server) moonlab_control_server_shutdown(g_server);
@@ -46,6 +85,10 @@ static void usage(const char *prog) {
         "  --rate-limit-burst N     per-IP burst capacity\n"
         "  --request-timeout SECS   per-request socket timeout (0 = off)\n"
         "  --max-concurrent N       max concurrent worker threads (0 = off)\n"
+        "  --allow-verbs LIST       serve only these verbs, comma-separated from\n"
+        "                           CIRCUIT,SHOTS,QRNG (default: all).  HEALTH and\n"
+        "                           METRICS are always served.  A refused verb gets\n"
+        "                           ERR -405 after authentication.\n"
         "\n"
         "observability:\n"
         "  --log-format text|json   structured request log; opt in via MOONLAB_CONTROL_LOG=1 env var\n"
@@ -67,6 +110,7 @@ int main(int argc, char **argv) {
     int         request_to     = 0;
     int         max_concurrent = 0;
     const char *log_format     = NULL;
+    const char *allow_verbs    = NULL;
 
     static const struct option opts[] = {
         { "host",            required_argument, NULL, 'H' },
@@ -80,6 +124,7 @@ int main(int argc, char **argv) {
         { "request-timeout", required_argument, NULL, 't' },
         { "max-concurrent",  required_argument, NULL, 'm' },
         { "log-format",      required_argument, NULL, 'l' },
+        { "allow-verbs",     required_argument, NULL, 'V' },
         { "help",            no_argument,       NULL, 'h' },
         { NULL, 0, NULL, 0 },
     };
@@ -98,11 +143,17 @@ int main(int argc, char **argv) {
             case 't': request_to     = atoi(optarg); break;
             case 'm': max_concurrent = atoi(optarg); break;
             case 'l': log_format     = optarg; break;
+            case 'V': allow_verbs    = optarg; break;
             case 'h': default: usage(argv[0]); return opt == 'h' ? 0 : 2;
         }
     }
     if (port <= 0 || port > 65535) {
         fprintf(stderr, "error: --port out of range\n");
+        return 2;
+    }
+
+    if (allow_verbs && parse_allow_verbs(allow_verbs, &g_allowed_verbs) != 0) {
+        fprintf(stderr, "error: --allow-verbs expects a comma list of CIRCUIT,SHOTS,QRNG\n");
         return 2;
     }
 
@@ -135,6 +186,7 @@ int main(int argc, char **argv) {
             return 1;
         }
         rc = moonlab_control_server_set_secret(g_server, buf, n);
+        memset(buf, 0, sizeof(buf));
         if (rc != 0) {
             fprintf(stderr, "error: set_secret rc=%d\n", rc);
             moonlab_control_server_close(g_server);
@@ -191,6 +243,15 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (g_allowed_verbs) {
+        rc = moonlab_control_server_set_admission_hook(g_server, allow_verbs_hook, NULL);
+        if (rc != 0) {
+            fprintf(stderr, "error: set_admission_hook rc=%d\n", rc);
+            moonlab_control_server_close(g_server);
+            return 1;
+        }
+    }
+
     /* Graceful shutdown on SIGINT / SIGTERM. */
     struct sigaction sa = { 0 };
     sa.sa_handler = on_signal;
@@ -207,6 +268,7 @@ int main(int argc, char **argv) {
                                rate_rps, rate_burst);
     if (request_to)    fprintf(stdout, "  request_timeout: %ds\n", request_to);
     if (max_concurrent)fprintf(stdout, "  max_concurrent: %d\n", max_concurrent);
+    if (allow_verbs)   fprintf(stdout, "  allow_verbs: %s\n", allow_verbs);
     fflush(stdout);
 
     rc = moonlab_control_server_run(g_server, INT_MAX);
