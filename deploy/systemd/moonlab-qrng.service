@@ -1,0 +1,40 @@
+# Moonlab QRNG entropy service: moonlab-control-server restricted to the
+# wire v1.2 QRNG verb (plus the always-on HEALTH / METRICS probes).
+#
+# User unit.  Install:
+#   install -Dm644 moonlab-qrng.service ~/.config/systemd/user/moonlab-qrng.service
+#   install -Dm600 qrng.env.example     ~/.config/moonlab/qrng.env   # then edit
+#   systemctl --user daemon-reload && systemctl --user enable --now moonlab-qrng
+#   loginctl enable-linger "$USER"      # keep it running with no login session
+#
+# Everything host-specific (bind address, port, secret, TLS) lives in
+# ~/.config/moonlab/qrng.env.  The binary path is literal because systemd does
+# not expand variables in the executable position; point the `current` symlink
+# at the install you want.  See docs/QRNG_SERVICE.md.
+
+[Unit]
+Description=Moonlab QRNG entropy service (control-plane QRNG verb)
+# A user manager cannot order against the system network-online.target, and
+# the bind address may come up late.  Retry forever instead of giving up.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=%h/.config/moonlab/qrng.env
+ExecStart=%h/moonlab-qrng/current/bin/moonlab-control-server \
+    --host ${MOONLAB_QRNG_HOST} \
+    --port ${MOONLAB_QRNG_PORT} \
+    --secret-file ${MOONLAB_QRNG_SECRET_FILE} \
+    --allow-verbs QRNG \
+    --rate-limit-rps ${MOONLAB_QRNG_RATE_RPS} \
+    --rate-limit-burst ${MOONLAB_QRNG_RATE_BURST} \
+    --max-concurrent ${MOONLAB_QRNG_MAX_CONCURRENT} \
+    --request-timeout ${MOONLAB_QRNG_REQUEST_TIMEOUT} \
+    $MOONLAB_QRNG_TLS_ARGS
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

@@ -38,6 +38,9 @@ spec:
             {{- if .Values.controlPlane.auth.enabled }}
             - --secret-file=/etc/moonlab/auth/hmac.bin
             {{- end }}
+            {{- with .Values.controlPlane.allowVerbs }}
+            - --allow-verbs={{ . }}
+            {{- end }}
           ports:
             - containerPort: 7070
               name: line-proto

@@ -29,6 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to a subset of the admission-gated verbs (e.g. an entropy-only service).
   Tested by `tests/integration/test_control_plane_qrng.c`; the protocol fuzz
   corpus gains valid, authenticated, over-cap and non-canonical QRNG frames.
+  Deployment: `docs/QRNG_SERVICE.md` (cloud host with mTLS, secret and
+  certificate provisioning, health), a config-driven systemd user unit in
+  `deploy/systemd/`, and a Helm `controlPlane.allowVerbs` value.
 
 ## [1.2.1] - 2026-08-22
 

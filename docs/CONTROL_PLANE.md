@@ -154,9 +154,10 @@ SHAKE256 conditioning, and a simulated-Bell epoch gate before delivery.
 
 A client health policy for sampling keys: require caps bits 0..4 (the release
 protections), `bell_passed == bell_performed >= 1`, and `min_chsh > 2`.
-Bits 5..7 (`BELL_EPOCH_CERTIFIED`, `DEVICE_INDEPENDENT_SOURCE`,
-`FIPS140_VALIDATED`) are not set by the release path today and should not be
-required.
+The release path today reports `0x3f` (bits 0..5, including
+`BELL_EPOCH_CERTIFIED` once the first epoch has passed). Bits 6 and 7
+(`DEVICE_INDEPENDENT_SOURCE`, `FIPS140_VALIDATED`) are not claimed and must not
+be required.
 
 ```c
 uint8_t key[32];
@@ -170,7 +171,7 @@ from moonlab.control_plane import request_qrng
 data, status = request_qrng("10.77.77.1", 7071, 32, secret=secret)
 ```
 
-An entropy-only daemon:
+An entropy-only daemon (deployment, mTLS, systemd and Helm: `docs/QRNG_SERVICE.md`):
 
 ```
 moonlab-control-server --host 10.77.77.1 --port 7071 \

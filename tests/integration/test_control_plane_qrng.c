@@ -219,8 +219,8 @@ int main(void)
     CHECK(rc == 0 && metrics, "METRICS scrape rc=%d", rc);
     if (metrics) {
         long c_qrng = parse_count(metrics, "moonlab_control_requests_total{verb=\"QRNG\"} ");
-        long c_bytes = parse_count(metrics, "moonlab_control_qrng_bytes_total ");
-        long c_fail = parse_count(metrics, "moonlab_control_qrng_failed_total ");
+        long c_bytes = parse_count(metrics, "\nmoonlab_control_qrng_bytes_total ");
+        long c_fail = parse_count(metrics, "\nmoonlab_control_qrng_failed_total ");
         /* 3 helper draws + 8 raw refusals + 1 raw draw. */
         CHECK(c_qrng >= 12, "QRNG request counter >= 12 (got %ld)", c_qrng);
         CHECK(c_bytes >= 32 + 32 + MOONLAB_CONTROL_MAX_QRNG_BYTES + 16,

@@ -740,12 +740,17 @@ def request_qrng(host: str,
                  nbytes: int = 32,
                  timeout: Optional[float] = 5.0,
                  secret: Optional[Union[bytes, str]] = None,
-                 tenant_id: Optional[str] = None) -> tuple:
+                 tenant_id: Optional[str] = None,
+                 ssl_context: Optional[ssl.SSLContext] = None,
+                 server_hostname: Optional[str] = None) -> tuple:
     """Draw ``nbytes`` of conditioned QRNG output (wire v1.2 ``QRNG`` verb).
 
     The server draws from its release QRNG path (``moonlab_qrng_bytes``:
     health-tested, SHAKE256-conditioned, Bell-epoch gated) and fails closed.
     Authentication is the same ``AUTH`` prelude as :func:`submit_circuit`.
+    Pass ``ssl_context`` (for example ``ssl.create_default_context(cafile=...)``
+    plus ``load_cert_chain`` for mTLS) to talk to a TLS-configured server;
+    ``server_hostname`` defaults to ``host``.  HMAC applies inside TLS.
 
     Returns
     -------
@@ -768,7 +773,14 @@ def request_qrng(host: str,
             raise ControlPlaneError("tenant_id requires secret")
         _validate_tenant_id(tenant_id)
     verb_line = f"QRNG {nbytes}\n".encode("ascii")
-    with socket.create_connection((host, port), timeout=timeout) as sock:
+    raw = socket.create_connection((host, port), timeout=timeout)
+    if ssl_context is not None:
+        try:
+            raw = ssl_context.wrap_socket(raw, server_hostname=server_hostname or host)
+        except BaseException:
+            raw.close()
+            raise
+    with raw as sock:
         prelude = b""
         if secret is not None:
             key = secret.encode("utf-8") if isinstance(secret, str) else secret
