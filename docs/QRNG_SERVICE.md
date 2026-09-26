@@ -61,21 +61,42 @@ victim's bytes. The rate limiter bounds the cost.
 Anywhere outside a private point-to-point link, run TLS 1.3 with client
 certificates, and keep HMAC on inside the TLS channel.
 
+Python 3.13+ clients verify with `X509_STRICT`, so the CA needs `keyUsage`
+and the leaf certificates need an authority key identifier. The recipe below
+satisfies that check (`openssl verify -x509_strict` passes). It is the one
+used for the staging mTLS verification.
+
 ```sh
-# Private CA (keep ca.key offline / in the secret manager).
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-  -keyout ca.key -out ca.crt -days 825 -subj "/CN=moonlab-qrng-ca"
+umask 077
+cat > ca.ext <<'EOF'
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign
+subjectKeyIdentifier=hash
+EOF
+cat > server.ext <<'EOF'
+basicConstraints=CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=serverAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+subjectAltName=DNS:qrng.internal,IP:10.0.0.5
+EOF
+sed -e 's/serverAuth/clientAuth/' -e '/subjectAltName/d' server.ext > client.ext
+
+ec() { openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
+         -keyout "$1.key" -out "$1.csr" -subj "/CN=$2"; }
+# Private CA; keep ca.key offline / in the secret manager.
+ec ca moonlab-qrng-ca
+openssl x509 -req -in ca.csr -signkey ca.key -out ca.crt -days 825 -extfile ca.ext
 # Server cert; the SAN must match what clients dial (DNS name or IP).
-openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-  -keyout server.key -out server.csr -subj "/CN=qrng.internal"
+ec server qrng.internal
 openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-  -out server.crt -days 397 -extfile <(printf 'subjectAltName=DNS:qrng.internal,IP:10.0.0.5')
+  -out server.crt -days 397 -extfile server.ext
 # One client cert per consumer; the CN appears in the audit log as peer_cn.
-openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes \
-  -keyout lane-1.key -out lane-1.csr -subj "/CN=lane-1"
+ec lane-1 lane-1
 openssl x509 -req -in lane-1.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-  -out lane-1.crt -days 397
-chmod 600 *.key
+  -out lane-1.crt -days 397 -extfile client.ext
+openssl verify -x509_strict -CAfile ca.crt server.crt lane-1.crt
 ```
 
 Daemon flags: `--tls-cert server.crt --tls-key server.key --client-ca ca.crt`.
@@ -166,7 +187,25 @@ Every QRNG reply carries the status (`caps`, `bell_passed/bell_performed`,
 `MoonlabRemoteEntropy` requires caps bits 0..4, all Bell epochs passed, and
 CHSH > 2.
 
-## 6. Client configuration (ICC native lanes)
+## 6. Latency
+
+These figures are for a 32-byte draw from a Python client
+(`MoonlabRemoteEntropy`) on dadbox to old-donkey over a direct 1 GbE link,
+200 draws per run, 3 runs. Each draw is one TCP connection.
+
+| Transport | p50 | p90 | p99 |
+|-----------|-----|-----|-----|
+| plain TCP + HMAC | 1.04 ms | 1.16-1.21 ms | 16.1-16.3 ms |
+| mTLS 1.3 + HMAC (P-256) | 6.61 ms | 6.82-6.90 ms | 21.3-22.0 ms |
+
+The p99 tail comes from the QRNG path itself, not the network. In-process
+`moonlab_qrng_bytes(32)` has a p50 of 3 us, but about 6% of calls take more
+than 2 ms (p99 8 ms), which is the periodic entropy/epoch work. mTLS adds about
+5.5 ms of full handshake per draw, because the protocol uses one request per
+connection. A consumer that needs lower latency can draw up to 4096 bytes at a
+time and slice them locally.
+
+## 7. Client configuration (ICC native lanes)
 
 ```json
 "entropy": {
@@ -184,7 +223,7 @@ CHSH > 2.
 
 Omit `tls` only on a private point-to-point link.
 
-## 7. Staging instance
+## 8. Staging instance
 
 The home mesh runs a dev/staging instance on old-donkey as
 `moonlab-qrng.service`, bound to `10.77.77.1:7071` on the direct 1 GbE link to
@@ -192,3 +231,7 @@ dadbox. It uses plain TCP with HMAC, `--allow-verbs QRNG`, 200 rps / burst
 400, 32 concurrent, and a 5 s timeout. The secret is at
 `~/.config/moonlab/qrng.secret` on both hosts. It is not a production
 deployment.
+mTLS was verified against the same build with a temporary instance on
+`10.77.77.1:7072`, which has since been stopped. That run used the recipe in
+section 3. Its throwaway staging PKI is in `~/moonlab-qrng/tls-staging/` on
+old-donkey; dadbox has the client cert and CA.
