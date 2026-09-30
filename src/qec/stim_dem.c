@@ -78,7 +78,9 @@ static void dem_err_clear(moonlab_stim_error_t* err) {
     err->message[0] = '\0';
 }
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+__attribute__((format(__MINGW_PRINTF_FORMAT, 4, 5)))
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 4, 5)))
 #endif
 static void dem_err_set(moonlab_stim_error_t* err, int code, size_t line,
@@ -143,7 +145,9 @@ static int sb_add(dem_sb_t* b, const char* txt) {
     return 0;
 }
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+__attribute__((format(__MINGW_PRINTF_FORMAT, 2, 3)))
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 2, 3)))
 #endif
 static int sb_addf(dem_sb_t* b, const char* fmt, ...) {
@@ -238,7 +242,9 @@ typedef struct {
     int                   failed;
 } dem_parser_t;
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+__attribute__((format(__MINGW_PRINTF_FORMAT, 4, 5)))
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 4, 5)))
 #endif
 static void dp_fail(dem_parser_t* p, int code, size_t line,
