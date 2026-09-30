@@ -59,7 +59,10 @@ static void st_ok(moonlab_stim_error_t* e) {
     e->message[0] = '\0';
 }
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__)
+/* Match the format dialect selected by MinGW's stdio implementation. */
+__attribute__((format(__MINGW_PRINTF_FORMAT, 4, 5)))
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 4, 5)))
 #endif
 static void st_fail(moonlab_stim_error_t* e, int code, size_t line,
