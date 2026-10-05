@@ -37,8 +37,11 @@ TOP_ORDER = ['docs', 'documents', 'bindings', 'deploy', 'tools', 'benchmarks', '
 
 def tracked() -> list[str]:
     out = subprocess.run(['git', 'ls-files', '--', '*.md'], cwd=ROOT, capture_output=True, text=True)
-    paths = out.stdout.split() if out.returncode == 0 else []
-    return [p for p in paths if not any(part in SKIP_DIRS for part in Path(p).parts)]
+    if out.returncode != 0:
+        detail = out.stderr.strip()
+        suffix = f': {detail}' if detail else ''
+        raise RuntimeError(f"git ls-files -- '*.md' failed with exit {out.returncode}{suffix}")
+    return [p for p in out.stdout.split() if not any(part in SKIP_DIRS for part in Path(p).parts)]
 
 
 def title(p: Path) -> str:
@@ -158,7 +161,11 @@ def root_index(known: list[str]) -> str:
 
 
 def main() -> int:
-    known = tracked()
+    try:
+        known = tracked()
+    except RuntimeError as exc:
+        print(f'error: {exc}', file=sys.stderr)
+        return 1
     written = 0
     (ROOT / 'INDEX.md').write_text(root_index(known), encoding='utf-8'); written += 1
     (ROOT / DOCS_INDEX).write_text(docs_index(known), encoding='utf-8'); written += 1
