@@ -418,11 +418,12 @@ qrng_v3_error_t qrng_v3_init_with_config(
     }
     ctx->buffer_pos = ctx->output_buffer_size;  // Force initial fill
     
-    // Initialize Bell test monitoring
+    // Keep the last 100 Bell results when history storage is available.
     if (ctx->config.enable_bell_monitoring) {
         ctx->bell_monitor = calloc(1, sizeof(bell_test_monitor_t));
-        if (ctx->bell_monitor) {
-            bell_monitor_init(ctx->bell_monitor, 100);  // Track last 100 tests
+        if (ctx->bell_monitor && bell_monitor_init(ctx->bell_monitor, 100) != 0) {
+            free(ctx->bell_monitor);
+            ctx->bell_monitor = NULL;
         }
     }
     
