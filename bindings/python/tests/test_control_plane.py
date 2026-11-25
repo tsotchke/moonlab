@@ -16,6 +16,7 @@ import pytest
 from moonlab.control_plane import (
     ControlPlaneError,
     ControlPlaneServer,
+    request_qrng,
     submit_circuit,
     submit_circuit_shots_with_seed,
     submit_health,
@@ -287,3 +288,35 @@ def test_two_tenants_in_sequence():
             )
             assert abs(probs[0] - 0.5) < 1e-9, tenant
             assert abs(probs[3] - 0.5) < 1e-9, tenant
+
+
+# --- wire v1.2 QRNG verb ------------------------------------------------------
+
+def test_qrng_round_trip_status_and_distinct_draws():
+    with ControlPlaneServer(host="127.0.0.1", port=0) as srv:
+        a, st = request_qrng("127.0.0.1", srv.port, 32)
+        b, _ = request_qrng("127.0.0.1", srv.port, 32)
+        body = submit_metrics("127.0.0.1", srv.port)
+    assert len(a) == 32 and len(b) == 32 and a != b
+    assert st["capabilities"] & 0x1F == 0x1F          # release protections 0..4
+    assert st["bell_tests_passed"] == st["bell_tests_performed"] >= 1
+    assert st["minimum_chsh"] > 2.0
+    assert 'moonlab_control_requests_total{verb="QRNG"}' in body
+    assert "moonlab_control_qrng_bytes_total" in body
+
+
+def test_qrng_requires_auth_when_server_has_secret():
+    secret = b"qrng-python-test-secret-32bytes!"
+    with ControlPlaneServer(host="127.0.0.1", port=0, secret=secret) as srv:
+        with pytest.raises(ControlPlaneError, match="-405"):
+            request_qrng("127.0.0.1", srv.port, 16)
+        with pytest.raises(ControlPlaneError, match="bad token"):
+            request_qrng("127.0.0.1", srv.port, 16, secret=b"wrong")
+        data, _ = request_qrng("127.0.0.1", srv.port, 16, secret=secret)
+    assert len(data) == 16
+
+
+def test_qrng_rejects_bad_nbytes_client_side():
+    for bad in (0, -1, 4097, 1.5):
+        with pytest.raises(ControlPlaneError):
+            request_qrng("127.0.0.1", 1, bad)

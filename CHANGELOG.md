@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Control-plane QRNG verb (wire v1.2).** `QRNG <nbytes>\n` (1..4096 bytes,
+  canonical decimal) returns conditioned output from the release QRNG path,
+  `moonlab_qrng_bytes` (health-tested, SHAKE256-conditioned, Bell-epoch
+  gated), framed as `QRNG <nbytes> caps=<hex16> requests=<u64>
+  bell_passed=<u64> bell_performed=<u64> min_chsh=<float> avg_chsh=<float>\n`
+  followed by exactly `<nbytes>` bytes. The live `moonlab_qrng_get_status`
+  snapshot rides in the header, so a remote consumer can apply the same health
+  policy as a local one. The verb authenticates exactly like `CIRCUIT`
+  (`AUTH` prelude, HMAC-SHA3-256 over the verb line, so a token is bound to
+  its byte count), passes through the admission hook as verb `"QRNG"` with the
+  byte count in `num_shots`, and fails closed: a draw or status failure
+  returns `ERR -405 qrng unavailable` and no bytes. New beta C client
+  `moonlab_control_request_qrng` + `moonlab_control_qrng_status_t`; Python
+  `moonlab.control_plane.request_qrng`. METRICS adds
+  `moonlab_control_requests_total{verb="QRNG"}`,
+  `moonlab_control_qrng_bytes_total` and `moonlab_control_qrng_failed_total`.
+  `moonlab-control-server --allow-verbs CIRCUIT,SHOTS,QRNG` restricts a daemon
+  to a subset of the admission-gated verbs (e.g. an entropy-only service).
+  Tested by `tests/integration/test_control_plane_qrng.c`; the protocol fuzz
+  corpus gains valid, authenticated, over-cap and non-canonical QRNG frames.
+  Deployment: `docs/QRNG_SERVICE.md` (cloud host with mTLS, secret and
+  certificate provisioning, health), a config-driven systemd user unit in
+  `deploy/systemd/`, and a Helm `controlPlane.allowVerbs` value.
+
 ## [1.2.1] - 2026-08-22
 
 ### Added

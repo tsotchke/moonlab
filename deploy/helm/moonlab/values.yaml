@@ -17,6 +17,11 @@ controlPlane:
     type: ClusterIP
     port: 7070
 
+  # Restrict the admission-gated verbs (comma list of CIRCUIT,SHOTS,QRNG).
+  # Empty = all.  "QRNG" makes an entropy-only service (docs/QRNG_SERVICE.md).
+  # HEALTH and METRICS are always served.
+  allowVerbs: ""
+
   # Defensive layers (see docs/CONTROL_PLANE.md).
   maxConcurrent:   64
   requestTimeoutSec: 60

@@ -28,6 +28,15 @@
  *   Response (health):
  *              `OK alive\n`
  *
+ *   Request (conditioned QRNG draw, wire v1.2+):
+ *              `QRNG <nbytes>\n`            (1 <= nbytes <= 4096, no body)
+ *
+ *   Response (QRNG):
+ *              `QRNG <nbytes> caps=<hex16> requests=<u64>
+ *               bell_passed=<u64> bell_performed=<u64>
+ *               min_chsh=<float> avg_chsh=<float>\n<nbytes raw bytes>`
+ *              (one header line; wrapped here for width)
+ *
  *   Response on failure:
  *              `ERR <status_code> <message>\n`
  *
@@ -63,9 +72,14 @@ extern "C" {
 
 /** Control-plane line-protocol version.  v1.1 adds attributable SHOTS
  * requests: an optional 64-bit seed on the request and the effective seed in
- * the SAMPLES response header. */
+ * the SAMPLES response header.  v1.2 adds the QRNG verb (conditioned bytes
+ * from moonlab_qrng_bytes plus the live QRNG status). */
 #define MOONLAB_CONTROL_PROTOCOL_VERSION_MAJOR 1
-#define MOONLAB_CONTROL_PROTOCOL_VERSION_MINOR 1
+#define MOONLAB_CONTROL_PROTOCOL_VERSION_MINOR 2
+
+/** Largest `nbytes` a single `QRNG <nbytes>` request may ask for (wire v1.2).
+ * Larger requests are refused with `ERR -401`; draw in chunks instead. */
+#define MOONLAB_CONTROL_MAX_QRNG_BYTES 4096
 
 /**
  * @brief Run a single-shot, blocking control-plane server on
@@ -463,11 +477,14 @@ moonlab_control_server_set_max_concurrent(moonlab_control_server_t *server,
 /**
  * @brief Admission-hook signature.  `tenant_id` is whatever the
  *        client sent in `AUTH <tenant>:<hmac>` (NULL for legacy
- *        bare-token auth).  `verb` is `"CIRCUIT"` or `"SHOTS"`.
+ *        bare-token auth).  `verb` is `"CIRCUIT"`, `"SHOTS"` or
+ *        (wire v1.2+) `"QRNG"`.
  *        `num_qubits` and `num_shots` are parsed from the verb
  *        line (`num_shots == 0` for the probabilities-mode
- *        CIRCUIT verb).  `ctx` is the value passed at register
- *        time.
+ *        CIRCUIT verb).  For `"QRNG"`, `num_qubits` is -1 and
+ *        `num_shots` carries the requested byte count, so a quota
+ *        overlay can meter entropy.  `ctx` is the value passed at
+ *        register time.
  *
  * @return 0 to allow, a negative status code to refuse.
  */
@@ -514,6 +531,8 @@ moonlab_control_submit_health(const char *host, uint16_t port);
  *   moonlab_control_requests_total{verb="SHOTS"}   2
  *   moonlab_control_requests_total{verb="HEALTH"}  120
  *   moonlab_control_requests_total{verb="METRICS"} 1
+ *   moonlab_control_requests_total{verb="QRNG"}    4   (wire v1.2+)
+ *   moonlab_control_qrng_bytes_total               128 (wire v1.2+)
  *   moonlab_control_rejected_total                 3
  *   moonlab_control_rate_limited_total             7
  *
@@ -524,6 +543,77 @@ moonlab_control_submit_health(const char *host, uint16_t port);
 MOONLAB_API int
 moonlab_control_submit_metrics(const char *host, uint16_t port,
                                char **out_text);
+
+/* ------------------------------------------------------------------
+ * QRNG entropy verb (wire v1.2, since Moonlab 1.3.0).
+ *
+ *   AUTH <64-hex HMAC-SHA3-256(secret, "QRNG <nbytes>\n")>\n   (if the
+ *                                          server has a secret)
+ *   QRNG <nbytes>\n
+ *
+ * The server draws `nbytes` from the release QRNG path
+ * (@ref moonlab_qrng_bytes: health-tested, SHAKE256-conditioned,
+ * Bell-epoch gated), then reads @ref moonlab_qrng_get_status and
+ * replies
+ *
+ *   QRNG <nbytes> caps=<16 hex> requests=<u64> bell_passed=<u64>
+ *        bell_performed=<u64> min_chsh=<float> avg_chsh=<float>\n
+ *   <nbytes raw bytes>
+ *
+ * It fails closed: if the draw or the status query fails the reply is
+ * `ERR -405 qrng unavailable` and no bytes are sent -- there is no
+ * fallback generator anywhere on this path.  Status keys are
+ * space-separated `key=value` tokens; clients must ignore keys they do
+ * not recognise so later minors can add more.
+ *
+ * The bytes travel in the clear on plain TCP.  Use the TLS transport
+ * (or a private link) when the draw must stay confidential.
+ * ------------------------------------------------------------------ */
+
+/** QRNG status snapshot carried in a `QRNG` reply header.  Fields mirror
+ *  @ref moonlab_qrng_status_t as observed by the server just after the
+ *  draw.  @stability beta */
+typedef struct {
+    uint64_t capabilities;          /**< MOONLAB_QRNG_CAP_* bitset. */
+    uint64_t conditioned_requests;  /**< Server-process conditioned draws. */
+    uint64_t bell_tests_passed;     /**< Bell epoch gates accepted. */
+    uint64_t bell_tests_performed;  /**< Bell epoch gates run. */
+    double   minimum_chsh;          /**< Lowest simulated CHSH value. */
+    double   average_chsh;          /**< Mean simulated CHSH value. */
+} moonlab_control_qrng_status_t;
+
+/**
+ * @brief Draw @p nbytes of conditioned QRNG output from a remote
+ *        control-plane server over plain TCP.
+ *
+ * @param[in]  host        Server hostname / IP literal.
+ * @param[in]  port        TCP port.
+ * @param[in]  secret      HMAC secret, or NULL / @p secret_len 0 for an
+ *                         unauthenticated server.
+ * @param[in]  secret_len  Bytes in @p secret (at most 256).
+ * @param[out] out_bytes   Caller buffer of at least @p nbytes bytes.
+ * @param[in]  nbytes      1 .. MOONLAB_CONTROL_MAX_QRNG_BYTES.
+ * @param[out] out_status  Optional; the server's QRNG status after the
+ *                         draw.  May be NULL.
+ *
+ * @return MOONLAB_CONTROL_OK on success; MOONLAB_CONTROL_BAD_ARG for a
+ *         bad argument; MOONLAB_CONTROL_REJECTED when the server replied
+ *         ERR (auth refused, QRNG unavailable, admission refused);
+ *         MOONLAB_CONTROL_RATE_LIMITED / MOONLAB_CONTROL_SERVER_BUSY for
+ *         those refusals; MOONLAB_CONTROL_PROTOCOL for a malformed reply
+ *         (including a byte count different from @p nbytes).  On any
+ *         failure @p out_bytes is zeroed and must not be used.
+ * @stability beta
+ * @since 1.3.0
+ */
+MOONLAB_API int
+moonlab_control_request_qrng(const char                     *host,
+                             uint16_t                        port,
+                             const uint8_t                  *secret,
+                             size_t                          secret_len,
+                             uint8_t                        *out_bytes,
+                             size_t                          nbytes,
+                             moonlab_control_qrng_status_t  *out_status);
 
 /**
  * @brief Submit a circuit over a TLS-wrapped connection.

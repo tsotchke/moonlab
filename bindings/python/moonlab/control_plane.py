@@ -729,6 +729,91 @@ def submit_metrics(host: str,
     return body.decode("utf-8")
 
 
+#: Largest byte count one ``QRNG`` request may ask for (wire v1.2).
+MAX_QRNG_BYTES = 4096
+
+_QRNG_REQUIRED_KEYS = ("caps", "bell_passed", "bell_performed", "min_chsh")
+
+
+def request_qrng(host: str,
+                 port: int,
+                 nbytes: int = 32,
+                 timeout: Optional[float] = 5.0,
+                 secret: Optional[Union[bytes, str]] = None,
+                 tenant_id: Optional[str] = None,
+                 ssl_context: Optional[ssl.SSLContext] = None,
+                 server_hostname: Optional[str] = None) -> tuple:
+    """Draw ``nbytes`` of conditioned QRNG output (wire v1.2 ``QRNG`` verb).
+
+    The server draws from its release QRNG path (``moonlab_qrng_bytes``:
+    health-tested, SHAKE256-conditioned, Bell-epoch gated) and fails closed.
+    Authentication is the same ``AUTH`` prelude as :func:`submit_circuit`.
+    Pass ``ssl_context`` (for example ``ssl.create_default_context(cafile=...)``
+    plus ``load_cert_chain`` for mTLS) to talk to a TLS-configured server;
+    ``server_hostname`` defaults to ``host``.  HMAC applies inside TLS.
+
+    Returns
+    -------
+    (bytes, dict)
+        The bytes, and the server's QRNG status after the draw:
+        ``capabilities`` (int), ``conditioned_requests``,
+        ``bell_tests_passed``, ``bell_tests_performed`` (ints) and
+        ``minimum_chsh``, ``average_chsh`` (floats).
+
+    Raises
+    ------
+    ControlPlaneError
+        ``nbytes`` out of 1..4096, the server replied ERR (auth refused, QRNG
+        unavailable, rate limited, ...), or the reply was malformed.
+    """
+    if type(nbytes) is not int or not 1 <= nbytes <= MAX_QRNG_BYTES:
+        raise ControlPlaneError(f"nbytes must be an int in [1, {MAX_QRNG_BYTES}]")
+    if tenant_id is not None:
+        if secret is None:
+            raise ControlPlaneError("tenant_id requires secret")
+        _validate_tenant_id(tenant_id)
+    verb_line = f"QRNG {nbytes}\n".encode("ascii")
+    raw = socket.create_connection((host, port), timeout=timeout)
+    if ssl_context is not None:
+        try:
+            raw = ssl_context.wrap_socket(raw, server_hostname=server_hostname or host)
+        except BaseException:
+            raw.close()
+            raise
+    with raw as sock:
+        prelude = b""
+        if secret is not None:
+            key = secret.encode("utf-8") if isinstance(secret, str) else secret
+            tok = _hmac_sha3_256(key, verb_line).hex()
+            who = f"{tenant_id}:" if tenant_id is not None else ""
+            prelude = f"AUTH {who}{tok}\n".encode("ascii")
+        sock.sendall(prelude + verb_line)
+        resp_hdr = _recv_until_newline(sock, cap=512)
+        if resp_hdr.startswith("ERR "):
+            raise ControlPlaneError(f"server rejected: {resp_hdr.strip()}")
+        if not resp_hdr.startswith("QRNG ") or not resp_hdr.endswith("\n"):
+            raise ControlPlaneError(f"unrecognized QRNG response: {resp_hdr!r}")
+        fields = resp_hdr[5:].split()
+        try:
+            count = int(fields[0])
+            kv = dict(tok.split("=", 1) for tok in fields[1:] if "=" in tok)
+            missing = [k for k in _QRNG_REQUIRED_KEYS if k not in kv]
+            if count != nbytes or missing:
+                raise ValueError(f"count {count}, missing {missing}")
+            status = {
+                "capabilities": int(kv["caps"], 16),
+                "conditioned_requests": int(kv.get("requests", "0")),
+                "bell_tests_passed": int(kv["bell_passed"]),
+                "bell_tests_performed": int(kv["bell_performed"]),
+                "minimum_chsh": float(kv["min_chsh"]),
+                "average_chsh": float(kv.get("avg_chsh", "nan")),
+            }
+        except (IndexError, ValueError) as e:
+            raise ControlPlaneError(f"malformed QRNG header: {resp_hdr!r}") from e
+        data = _recv_exact(sock, nbytes)
+    return data, status
+
+
 def submit_health(host: str,
                   port: int,
                   timeout: Optional[float] = 5.0) -> bool:
