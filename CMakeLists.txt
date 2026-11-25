@@ -823,6 +823,7 @@ set(QSIM_ALGORITHMS_SOURCES
     # AES-256 + NIST SP 800-90A CTR_DRBG (pq-crystals KAT convention).
     src/crypto/aes/aes.c
     src/crypto/drbg/ctr_drbg.c
+    src/crypto/pqc_suite.c
     # Many-body localization.
     src/algorithms/mbl/mbl.c
     src/algorithms/dynamics/open_systems.c
