@@ -1029,6 +1029,12 @@ if(QSIM_BUILD_SHARED)
     endif()
     if(QSIM_PLATFORM_WINDOWS)
         set_target_properties(quantumsim PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+        # CMake's automatic DEF generation covers MS-compatible tools only.
+        # MinGW disables automatic exports when any dllexport is present, so
+        # explicitly retain the same complete native ABI for GNU consumers.
+        if(MINGW)
+            target_link_options(quantumsim PRIVATE "-Wl,--export-all-symbols")
+        endif()
     endif()
     # Linux shared builds have an explicit process-lifetime residency
     # contract. The library embeds subsystems that are not unload-safe:
