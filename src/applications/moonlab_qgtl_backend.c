@@ -30,6 +30,7 @@ typedef struct {
     moonlab_qgtl_gate_t type;
     int     target;
     int     control;
+    int     control2;
     double  theta;     /**< Captured at `add_gate` time so params[] can vanish. */
     int     has_param; /**< 1 if `theta` is meaningful. */
 } qgtl_gate_record_t;
@@ -84,6 +85,16 @@ static int gate_is_two_qubit(moonlab_qgtl_gate_t t)
            t == MOONLAB_QGTL_GATE_SWAP;
 }
 
+static int gate_is_three_qubit(moonlab_qgtl_gate_t t)
+{
+    return t == MOONLAB_QGTL_GATE_CCX;
+}
+
+static int gate_is_supported(moonlab_qgtl_gate_t t)
+{
+    return t >= MOONLAB_QGTL_GATE_I && t <= MOONLAB_QGTL_GATE_CCX;
+}
+
 int moonlab_qgtl_add_gate(moonlab_qgtl_circuit_t *c,
                           moonlab_qgtl_gate_t    type,
                           int                    target,
@@ -91,6 +102,8 @@ int moonlab_qgtl_add_gate(moonlab_qgtl_circuit_t *c,
                           const double          *params)
 {
     if (!c) return MOONLAB_QGTL_BAD_ARG;
+    if (!gate_is_supported(type)) return MOONLAB_QGTL_UNSUPPORTED;
+    if (gate_is_three_qubit(type)) return MOONLAB_QGTL_BAD_ARG;
     if (target < 0 || target >= c->num_qubits) return MOONLAB_QGTL_BAD_ARG;
     if (gate_is_two_qubit(type)) {
         if (control < 0 || control >= c->num_qubits) return MOONLAB_QGTL_BAD_ARG;
@@ -111,8 +124,38 @@ int moonlab_qgtl_add_gate(moonlab_qgtl_circuit_t *c,
     g->type    = type;
     g->target  = target;
     g->control = control;
+    g->control2 = 0;
     g->theta     = gate_takes_param(type) ? params[0] : 0.0;
     g->has_param = gate_takes_param(type) ? 1 : 0;
+    return MOONLAB_QGTL_OK;
+}
+
+int moonlab_qgtl_add_gate2(moonlab_qgtl_circuit_t *c,
+                           moonlab_qgtl_gate_t type,
+                           int target, int control1, int control2)
+{
+    if (!c || !gate_is_three_qubit(type)) return MOONLAB_QGTL_BAD_ARG;
+    if (target < 0 || target >= c->num_qubits ||
+        control1 < 0 || control1 >= c->num_qubits ||
+        control2 < 0 || control2 >= c->num_qubits ||
+        target == control1 || target == control2 || control1 == control2) {
+        return MOONLAB_QGTL_BAD_ARG;
+    }
+    if (c->num_gates >= c->capacity) {
+        const int new_cap = c->capacity ? c->capacity * 2 : 16;
+        qgtl_gate_record_t *n = (qgtl_gate_record_t *)realloc(
+            c->gates, (size_t)new_cap * sizeof(*n));
+        if (!n) return MOONLAB_QGTL_OOM;
+        c->gates = n;
+        c->capacity = new_cap;
+    }
+    qgtl_gate_record_t *g = &c->gates[c->num_gates++];
+    g->type = type;
+    g->target = target;
+    g->control = control1;
+    g->control2 = control2;
+    g->theta = 0.0;
+    g->has_param = 0;
     return MOONLAB_QGTL_OK;
 }
 
@@ -133,6 +176,7 @@ static int apply_one_gate(quantum_state_t *s, const qgtl_gate_record_t *g)
     case MOONLAB_QGTL_GATE_RY:   rc = gate_ry(s, g->target, g->theta); break;
     case MOONLAB_QGTL_GATE_RZ:   rc = gate_rz(s, g->target, g->theta); break;
     case MOONLAB_QGTL_GATE_CNOT: rc = gate_cnot(s, g->control, g->target); break;
+    case MOONLAB_QGTL_GATE_CCX:  rc = gate_toffoli(s, g->control, g->control2, g->target); break;
     case MOONLAB_QGTL_GATE_CZ:   rc = gate_cz(s, g->control, g->target); break;
     case MOONLAB_QGTL_GATE_SWAP: rc = gate_swap(s, g->control, g->target); break;
     case MOONLAB_QGTL_GATE_CY:
@@ -276,6 +320,7 @@ static const char *gate_name(moonlab_qgtl_gate_t t)
     case MOONLAB_QGTL_GATE_CY:   return "CY";
     case MOONLAB_QGTL_GATE_CZ:   return "CZ";
     case MOONLAB_QGTL_GATE_SWAP: return "SWAP";
+    case MOONLAB_QGTL_GATE_CCX:  return "CCX";
     }
     return NULL;
 }
@@ -296,6 +341,7 @@ static int gate_from_name(const char *s, moonlab_qgtl_gate_t *out)
     else if (strcmp(s, "CY")   == 0) *out = MOONLAB_QGTL_GATE_CY;
     else if (strcmp(s, "CZ")   == 0) *out = MOONLAB_QGTL_GATE_CZ;
     else if (strcmp(s, "SWAP") == 0) *out = MOONLAB_QGTL_GATE_SWAP;
+    else if (strcmp(s, "CCX") == 0 || strcmp(s, "TOFFOLI") == 0) *out = MOONLAB_QGTL_GATE_CCX;
     else return MOONLAB_QGTL_BAD_ARG;
     return MOONLAB_QGTL_OK;
 }
@@ -347,7 +393,10 @@ int moonlab_qgtl_circuit_serialize(const moonlab_qgtl_circuit_t *c,
         const char *name = gate_name(g->type);
         if (!name) return MOONLAB_QGTL_INTERNAL;
 
-        if (gate_is_two_qubit(g->type)) {
+        if (gate_is_three_qubit(g->type)) {
+            n = snprintf(tmp, sizeof(tmp), "%s %d %d %d\n",
+                         name, g->target, g->control, g->control2);
+        } else if (gate_is_two_qubit(g->type)) {
             n = snprintf(tmp, sizeof(tmp), "%s %d %d\n",
                          name, g->target, g->control);
         } else if (g->has_param) {
@@ -459,6 +508,7 @@ moonlab_qgtl_circuit_deserialize(const char *buf,
         char name[8] = {0};
         int target = -1;
         int control = -1;
+        int control2 = -1;
         double theta = 0.0;
 
         /* Pull the gate name first. */
@@ -472,7 +522,13 @@ moonlab_qgtl_circuit_deserialize(const char *buf,
         }
         const char *rest = line + consumed;
 
-        if (gate_is_two_qubit(type)) {
+        if (gate_is_three_qubit(type)) {
+            if (sscanf(rest, "%d %d %d", &target, &control, &control2) != 3) {
+                status = MOONLAB_QGTL_BAD_ARG; goto done;
+            }
+            int rc = moonlab_qgtl_add_gate2(c, type, target, control, control2);
+            if (rc != MOONLAB_QGTL_OK) { status = rc; goto done; }
+        } else if (gate_is_two_qubit(type)) {
             if (sscanf(rest, "%d %d", &target, &control) != 2) {
                 status = MOONLAB_QGTL_BAD_ARG; goto done;
             }

@@ -106,7 +106,7 @@ ABI 0.6.0 (this release):
 | `src/qec/stim_dem.h`                         |     15  |
 | `src/crypto/mlkem/mlkem.h`                   |     21  |
 | `src/algorithms/qaoa.h`                      |     30  |
-| `src/applications/moonlab_qgtl_backend.h`    |     11  |
+| `src/applications/moonlab_qgtl_backend.h`    |     12  |
 | `src/quantum/state.h`                        |     25  |
 | `src/applications/decoder_bench.h`           |      9  |
 | `src/utils/audit_buffer.h`                   |      7  |

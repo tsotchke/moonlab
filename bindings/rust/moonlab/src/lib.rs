@@ -72,7 +72,7 @@ pub use ca_mps::{
 pub use error::{QuantumError, Result};
 pub use feynman::{FeynmanDiagram, ParticleType};
 pub use mpdo::{Mpdo, PauliCode};
-pub use state::{QuantumState, MAX_QUBITS};
+pub use state::{NoiseContext, QuantumState, StateView, MAX_QUBITS};
 pub use topology::{
     bhz_z2, chern_qwz_parallel_transport, chern_qwz_proj, hofstadter_chern,
     kane_mele_z2, kitaev_chain_z2, qwz_chern, ssh_winding, ChernKpm,
@@ -88,7 +88,7 @@ pub mod prelude {
     pub use crate::error::{QuantumError, Result};
     pub use crate::feynman::{FeynmanDiagram, ParticleType};
     pub use crate::mpdo::{Mpdo, PauliCode};
-    pub use crate::state::{QuantumState, MAX_QUBITS};
+    pub use crate::state::{NoiseContext, QuantumState, StateView, MAX_QUBITS};
     pub use crate::topology::{
         bhz_z2, chern_qwz_parallel_transport, chern_qwz_proj,
         dsigma_metric_curvature, haldane_curvature_at, hofstadter_chern,

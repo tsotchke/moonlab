@@ -49,6 +49,7 @@ static moonlab_qgtl_circuit_t *build_full_coverage_circuit(void)
     moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_CY,   2, 1, NULL);
     moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_CZ,   3, 2, NULL);
     moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_SWAP, 0, 3, NULL);
+    moonlab_qgtl_add_gate2(c, MOONLAB_QGTL_GATE_CCX, 3, 0, 1);
 
     return c;
 }
@@ -59,7 +60,7 @@ static void test_size_query_then_serialize(void)
     moonlab_qgtl_circuit_t *c = build_full_coverage_circuit();
     CHECK(c != NULL, "build full-coverage circuit");
     if (!c) return;
-    CHECK(moonlab_qgtl_circuit_num_gates(c) == 14, "expected 14 gates");
+    CHECK(moonlab_qgtl_circuit_num_gates(c) == 15, "expected 15 gates");
 
     size_t needed = 0;
     int rc = moonlab_qgtl_circuit_serialize(c, NULL, 0, &needed);
@@ -77,6 +78,7 @@ static void test_size_query_then_serialize(void)
     CHECK(strstr(buf, "NUM_QUBITS 4") != NULL, "num-qubits present");
     CHECK(strstr(buf, "H 0\n") != NULL, "H gate emitted");
     CHECK(strstr(buf, "CNOT 1 0\n") != NULL, "CNOT gate emitted");
+    CHECK(strstr(buf, "CCX 3 0 1\n") != NULL, "CCX gate emitted");
     CHECK(strstr(buf, "RX 0 ") != NULL, "RX gate emitted with theta");
 
     free(buf);
@@ -227,6 +229,54 @@ static void test_bad_input(void)
               "comment-laden parse: 2 gates");
         moonlab_qgtl_circuit_free(c);
     }
+
+    c = moonlab_qgtl_circuit_deserialize(
+            "NUM_QUBITS 3\nTOFFOLI 2 0 1\n", 27, &status);
+    CHECK(c != NULL && status == MOONLAB_QGTL_OK,
+          "TOFFOLI alias accepted");
+    if (c) {
+        size_t needed = 0;
+        moonlab_qgtl_circuit_serialize(c, NULL, 0, &needed);
+        char *buf = (char *)malloc(needed + 1);
+        CHECK(buf != NULL, "malloc alias roundtrip");
+        if (buf) {
+            moonlab_qgtl_circuit_serialize(c, buf, needed + 1, NULL);
+            CHECK(strstr(buf, "CCX 2 0 1\n") != NULL,
+                  "TOFFOLI alias serializes as CCX");
+            free(buf);
+        }
+        moonlab_qgtl_circuit_free(c);
+    }
+}
+
+static void test_ccx_execute(void)
+{
+    fprintf(stdout, "\n--- CCX execute ---\n");
+    moonlab_qgtl_circuit_t *c = moonlab_qgtl_circuit_create(3);
+    CHECK(c != NULL, "build CCX execute circuit");
+    if (!c) return;
+    moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_X, 0, 0, NULL);
+    moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_X, 1, 0, NULL);
+    CHECK(moonlab_qgtl_add_gate(c, MOONLAB_QGTL_GATE_CCX, 2, 0, NULL) ==
+          MOONLAB_QGTL_BAD_ARG, "CCX requires add_gate2");
+    CHECK(moonlab_qgtl_add_gate2(c, MOONLAB_QGTL_GATE_CNOT, 2, 0, 1) ==
+          MOONLAB_QGTL_BAD_ARG, "add_gate2 rejects non-three-qubit gate");
+    CHECK(moonlab_qgtl_add_gate2(c, MOONLAB_QGTL_GATE_CCX, 2, 0, 0) ==
+          MOONLAB_QGTL_BAD_ARG, "add_gate2 rejects duplicate controls");
+    CHECK(moonlab_qgtl_add_gate2(c, MOONLAB_QGTL_GATE_CCX, 2, 0, 1) == 0,
+          "append CCX");
+    moonlab_qgtl_exec_options_t opts = {0};
+    opts.return_probabilities = 1;
+    moonlab_qgtl_results_t results = {0};
+    CHECK(moonlab_qgtl_execute(c, &opts, &results) == MOONLAB_QGTL_OK,
+          "execute CCX circuit");
+    CHECK(results.probabilities != NULL, "CCX probabilities returned");
+    if (results.probabilities) {
+        CHECK(results.probabilities[7] > 0.999999, "CCX flips |011> to |111>");
+        CHECK(results.probabilities[3] < 0.000001, "CCX clears pre-flip basis state");
+    }
+    moonlab_qgtl_results_free(&results);
+    moonlab_qgtl_circuit_free(c);
 }
 
 int main(void)
@@ -237,6 +287,7 @@ int main(void)
     test_oom_path();
     test_file_save_load();
     test_bad_input();
+    test_ccx_execute();
     fprintf(stdout, "\n=== %d failure(s) ===\n", failures);
     return failures ? 1 : 0;
 }
