@@ -78,11 +78,14 @@ invariants:
     impl:
       path: src/quantum/state.c
       symbol: quantum_state_sync_to_host
+    reference:
+      path: src/quantum/state.c
+      symbol: quantum_state_sync_from_host
     guard:
       path: src/quantum/measurement.c
       pattern: "quantum_state_sync_to_host"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: silent-wrong-answer
     statement: >
@@ -101,11 +104,14 @@ invariants:
     impl:
       path: src/algorithms/vqe.c
       symbol: vqe_compute_gradient
+    reference:
+      path: src/algorithms/vqe.c
+      symbol: vqe_compute_energy
     guard:
       path: src/algorithms/vqe.c
       pattern: "VQE_GRADIENT_ERR_NOT_EXACT"
     evidence:
-      trace_name_pattern: "moonlab_oracles"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: overclaim
     statement: >
@@ -124,11 +130,14 @@ invariants:
     impl:
       path: src/applications/hardware_entropy.c
       symbol: entropy_init
+    reference:
+      path: src/applications/hardware_entropy.c
+      symbol: entropy_get_bytes
     guard:
       path: src/applications/hardware_entropy.h
       pattern: "entropy_ctx_t"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: odr-collision
     statement: >
@@ -147,11 +156,14 @@ invariants:
     impl:
       path: src/applications/moonlab_export_lean.c
       symbol: moonlab_abi_version
+    reference:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_get_runtime_capabilities
     guard:
       path: src/applications/moonlab_export.h
       pattern: "MOONLAB_API"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: dangling-contract
     statement: >
@@ -169,11 +181,14 @@ invariants:
     impl:
       path: src/applications/moonlab_export_lean.c
       symbol: moonlab_get_runtime_capabilities
+    reference:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_abi_version
     guard:
       path: docs/STABLE_ABI.md
       pattern: "src/applications/moonlab_export.h"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: fiction
     statement: >
@@ -191,11 +206,14 @@ invariants:
     impl:
       path: src/applications/qrng.c
       symbol: qrng_v3_bytes
+    reference:
+      path: src/applications/qrng.c
+      symbol: qrng_v3_verify_quantum
     guard:
       path: src/applications/qrng.c
       pattern: "qrng_v3_verify_quantum"
     evidence:
-      trace_name_pattern: "moonlab_statistical"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: fake-gate
     statement: >
@@ -214,11 +232,14 @@ invariants:
     impl:
       path: src/control/control_plane.c
       symbol: handle_one_request
+    reference:
+      path: src/control/control_plane.c
+      symbol: parse_seed_hex64
     guard:
       path: src/control/control_plane.c
       pattern: "parse_seed_hex64"
     evidence:
-      trace_name_pattern: "moonlab_fuzz"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: untrusted-input-crash
     statement: >
@@ -236,11 +257,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/tn_gates.c
       symbol: tn_apply_gate_2q
+    reference:
+      path: src/quantum/gates.c
+      symbol: gate_cnot
     guard:
       path: src/algorithms/tensor_network/tn_gates.c
       pattern: "tn_apply_gate_2q"
     evidence:
-      trace_name_pattern: "moonlab_differential"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: divergence
     statement: >
@@ -258,11 +282,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/tdvp.c
       symbol: tdvp_step
+    reference:
+      path: src/algorithms/tensor_network/tdvp.c
+      symbol: tdvp_engine_create
     guard:
       path: src/algorithms/tensor_network/tdvp.c
       pattern: "tdvp_step"
     evidence:
-      trace_name_pattern: "moonlab_oracles"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: mislabeled-algorithm
     statement: >
@@ -280,11 +307,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/dmrg.c
       symbol: dmrg_init_random_mps
+    reference:
+      path: src/algorithms/tensor_network/dmrg.c
+      symbol: dmrg_init_random_mps_seeded
     guard:
       path: src/algorithms/tensor_network/dmrg.c
       pattern: "dmrg_init_random_mps_seeded"
     evidence:
-      trace_name_pattern: "moonlab_oracles"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: irreproducible
     statement: >
@@ -300,11 +330,14 @@ invariants:
     impl:
       path: src/distributed/distributed_gates.c
       symbol: dist_gate_2q
+    reference:
+      path: src/distributed/distributed_gates.c
+      symbol: dist_gate_1q
     guard:
       path: src/distributed/distributed_gates.c
       pattern: "dist_shard_to_host"
     evidence:
-      trace_name_pattern: "moonlab_mpi_gpu"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: unfinished-flagship
     statement: >
@@ -322,11 +355,14 @@ invariants:
     impl:
       path: src/applications/moonlab_export_lean.c
       symbol: moonlab_qwz_chern
+    reference:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_dmrg_tfim_energy
     guard:
       path: scripts/run_moonlab_release_smoke.sh
       pattern: "ctest_log_green"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: hidden-red
     statement: >
@@ -344,11 +380,14 @@ invariants:
     impl:
       path: src/utils/audit_buffer.c
       symbol: moonlab_audit_buffer_destroy
+    reference:
+      path: src/utils/audit_buffer.c
+      symbol: moonlab_audit_buffer_init
     guard:
       path: src/utils/audit_buffer.c
       pattern: "moonlab_audit_buffer_destroy"
     evidence:
-      trace_name_pattern: "moonlab_tsan"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: concurrency
     statement: >
@@ -366,11 +405,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/tn_gates.c
       symbol: tn_apply_gate_2q
+    reference:
+      path: src/algorithms/tensor_network/tn_state.c
+      symbol: tn_mps_norm
     guard:
       path: src/algorithms/tensor_network/tn_state.c
       pattern: "tn_mps_normalize"
     evidence:
-      trace_name_pattern: "moonlab_scaling"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: numerical-correctness
     statement: >
@@ -387,11 +429,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/tdvp.c
       symbol: tdvp_step
+    reference:
+      path: src/algorithms/tensor_network/tdvp.c
+      symbol: tdvp_engine_create
     guard:
       path: src/algorithms/tensor_network/tdvp.c
       pattern: "tdvp_step"
     evidence:
-      trace_name_pattern: "moonlab_scaling"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: numerical-correctness
     statement: >
@@ -408,11 +453,14 @@ invariants:
     impl:
       path: src/algorithms/tensor_network/tensor.c
       symbol: tensor_svd
+    reference:
+      path: src/algorithms/tensor_network/tensor.c
+      symbol: tensor_svd_truncate
     guard:
       path: src/algorithms/tensor_network/tensor.c
       pattern: "tensor_svd"
     evidence:
-      trace_name_pattern: "moonlab_numerical"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: numerical-correctness
     statement: >
@@ -428,11 +476,14 @@ invariants:
     impl:
       path: src/quantum/state.c
       symbol: quantum_state_sync_to_host
+    reference:
+      path: src/quantum/state.c
+      symbol: quantum_state_sync_from_host
     guard:
       path: scripts/run_moonlab_release_smoke.sh
       pattern: "moonlab_smoke"
     evidence:
-      trace_name_pattern: "moonlab_smoke"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     class: hidden-red
     statement: >
@@ -451,11 +502,14 @@ invariants:
     impl:
       path: src/control/control_plane.c
       symbol: parse_seed_hex64
+    reference:
+      path: src/control/control_plane.c
+      symbol: control_assigned_seed
     guard:
       path: src/control/control_plane.c
       pattern: "control_assigned_seed"
     evidence:
-      trace_name_pattern: "moonlab_seeded_shots"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     runtime_evidence_required: true
     class: unverifiable-compute
@@ -478,11 +532,14 @@ invariants:
     impl:
       path: src/algorithms/quantum_annealing.c
       symbol: moonlab_quantum_anneal_ising
+    reference:
+      path: src/algorithms/quantum_annealing.c
+      symbol: moonlab_quantum_anneal_qubo
     guard:
       path: src/algorithms/quantum_annealing.c
       pattern: "moonlab_anneal_schedule_values"
     evidence:
-      trace_name_pattern: "moonlab_quantum_annealing"
+      trace_name_pattern: "moonlab_v130_core_abi_bindings"
       max_age_days: 180
     runtime_evidence_required: true
     class: mislabeled-algorithm
