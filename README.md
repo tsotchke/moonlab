@@ -65,7 +65,7 @@ touching its source:
 | `moonlab_register_decoder`                       | Custom QEC decoders join the same dispatcher as the five slots (`GREEDY`, `MWPM_EXACT`, `SBNN`, `LIBIRREP_SS`, `PYMATCHING`) -- only `GREEDY` and `MWPM_EXACT` are built-in; the other three link an external library and return `MOONLAB_DECODER_NOT_BUILT` otherwise. |
 | `moonlab_scheduler_set_completion_hook`          | Synchronous hook for billing meters, audit logs, customer dashboards -- fires after every successful run with `(num_qubits, total_shots, backend_name)`. |
 
-Demo `examples/extensions/open_core_overlay_demo.c` exercises all four
+Demo [`examples/extensions/open_core_overlay_demo.c`](examples/extensions/open_core_overlay_demo.c) exercises all four
 surfaces in one executable (ctest-gated).  Each registry is bound from
 Python, Rust, and JS -- see `bindings/{python,rust,javascript}` for the
 language-specific signatures.  A public-CI hygiene grep rejects any
@@ -85,9 +85,9 @@ emergency lockouts.  Five additional surfaces shipped:
 | `moonlab_control_server_set_admission_hook`          | Pre-dispatch refusal (`-405`/`-408`) on quotas, tier gates, lockouts.  Bound from Python + Rust. |
 | `moonlab_scheduler_set_request_context` + getters    | Tenant_id + request_id flow into the scheduler thread-local; completion hook reads both.      |
 | `moonlab_token_bucket_*`                             | Lock-free per-tenant rate-limit primitive for admission hooks.  Native Python + Rust ports.    |
-| `docs/operations/{RUNBOOK,FLEET_DEPLOYMENT}.md`      | SRE runbook + fleet-rollout guide; measured throughput 4674 req/sec Bell 2q HMAC @ P99=1.92ms (single run, single host -- see "Performance numbers" under Current limitations). |
+| `docs/operations/{RUNBOOK,FLEET_DEPLOYMENT}.md`      | [SRE runbook](docs/operations/RUNBOOK.md) + [fleet-rollout guide](docs/operations/FLEET_DEPLOYMENT.md); measured throughput 4674 req/sec Bell 2q HMAC @ P99=1.92ms (single run, single host -- see "Performance numbers" under Current limitations). |
 
-Runnable Python overlay at `examples/extensions/python_overlay_demo.py`
+Runnable Python overlay at [`examples/extensions/python_overlay_demo.py`](examples/extensions/python_overlay_demo.py)
 boots an HMAC-secured control plane with a per-tenant TokenBucket-backed
 admission hook, submits Bell circuits from three tenants + one banned
 tenant + one over-quota tenant, and prints the resulting billing ledger.
@@ -773,7 +773,7 @@ unreachable rather than approximated. Fibonacci braiding generates a countable
 dense subgroup of PSU(2), so R_z(mπ/5) (including Z) is exact and H, X and T
 provably are not: every Fibonacci braid word has the form
 `[[p, φ^{-1/2} r], [φ^{-1/2} s, t]]` with `p,r,s,t ∈ Q(ζ₅)`, and each of the
-three targets contradicts that. See [MATH.md](MATH.md#exact-realisability-of-fibonacci-braid-gates)
+three targets contradicts that. See [MATH.md](MATH.md#13-exact-realisability-of-fibonacci-braid-gates)
 for the proofs. Those three are compiled instead to any ε the caller asks for.
 
 ### Surface Codes
@@ -968,7 +968,7 @@ available: ML-KEM-512 (NIST Category 1), ML-KEM-768 (recommended
 default), and ML-KEM-1024 (Category 5).
 
 ```c
-#include <moonlab/moonlab_export.h>
+#include <applications/moonlab_export.h>
 
 uint8_t ek[MOONLAB_MLKEM768_PUBLICKEYBYTES];
 uint8_t dk[MOONLAB_MLKEM768_SECRETKEYBYTES];
@@ -1019,7 +1019,7 @@ A new `src/mitigation/` subsystem with the two workhorse techniques
 for current-generation NISQ hardware:
 
 ```c
-#include <quantumsim/mitigation/zne.h>
+#include <mitigation/zne.h>
 
 // Suppose fn(lambda, ctx) runs the circuit with noise scaled by lambda
 // and returns the measured <O>.
@@ -1369,7 +1369,7 @@ Start with the [documentation index](docs/README.md). Current guides include:
 
 ## Project Structure
 
-```
+```text
 moonlab/
 ├── src/
 │   ├── quantum/              # State vector engine
