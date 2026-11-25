@@ -36,11 +36,11 @@ MOONLAB_DECODER_OOM = -404
 
 
 class DecoderError(RuntimeError):
-    pass
+    """Raised when a Moonlab QEC decoder call fails."""
 
 
 class DecoderNotBuiltError(DecoderError):
-    pass
+    """Raised when the requested optional decoder slot was not compiled in."""
 
 
 # ---- FFI signatures -----------------------------------------------

@@ -75,6 +75,15 @@ invariants:
   - id: gpu-host-sync-contract
     kind: intended-invariant
     invariant_name: gpu-host-sync-contract
+    impl:
+      path: src/quantum/state.c
+      symbol: quantum_state_sync_to_host
+    guard:
+      path: src/quantum/measurement.c
+      pattern: "quantum_state_sync_to_host"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: silent-wrong-answer
     statement: >
       No measurement, expectation, probability, noise, or collapse path may
@@ -89,6 +98,15 @@ invariants:
   - id: exact-gradient-honesty
     kind: intended-invariant
     invariant_name: exact-gradient-honesty
+    impl:
+      path: src/algorithms/vqe.c
+      symbol: vqe_compute_gradient
+    guard:
+      path: src/algorithms/vqe.c
+      pattern: "VQE_GRADIENT_ERR_NOT_EXACT"
+    evidence:
+      trace_name_pattern: "moonlab_oracles"
+      max_age_days: 180
     class: overclaim
     statement: >
       Any API labeled "exact" must be exact or return an explicit error. No
@@ -103,6 +121,15 @@ invariants:
   - id: single-definition
     kind: intended-invariant
     invariant_name: single-definition
+    impl:
+      path: src/applications/hardware_entropy.c
+      symbol: entropy_init
+    guard:
+      path: src/applications/hardware_entropy.h
+      pattern: "entropy_ctx_t"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: odr-collision
     statement: >
       No type or symbol name may have two distinct definitions across
@@ -117,6 +144,15 @@ invariants:
   - id: no-phantom-api
     kind: intended-invariant
     invariant_name: no-phantom-api
+    impl:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_abi_version
+    guard:
+      path: src/applications/moonlab_export.h
+      pattern: "MOONLAB_API"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: dangling-contract
     statement: >
       Every declared symbol has a definition; every MOONLAB_API symbol a
@@ -130,6 +166,15 @@ invariants:
   - id: docs-compile
     kind: intended-invariant
     invariant_name: docs-compile
+    impl:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_get_runtime_capabilities
+    guard:
+      path: docs/STABLE_ABI.md
+      pattern: "src/applications/moonlab_export.h"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: fiction
     statement: >
       Every API named in a README or docs code snippet resolves to a real
@@ -143,6 +188,15 @@ invariants:
   - id: no-theater-verification
     kind: intended-invariant
     invariant_name: no-theater-verification
+    impl:
+      path: src/applications/qrng.c
+      symbol: qrng_v3_bytes
+    guard:
+      path: src/applications/qrng.c
+      pattern: "qrng_v3_verify_quantum"
+    evidence:
+      trace_name_pattern: "moonlab_statistical"
+      max_age_days: 180
     class: fake-gate
     statement: >
       A verification gate must consume the artifact it certifies. A Bell/DI
@@ -157,6 +211,15 @@ invariants:
   - id: parser-memory-safety
     kind: intended-invariant
     invariant_name: parser-memory-safety
+    impl:
+      path: src/control/control_plane.c
+      symbol: handle_one_request
+    guard:
+      path: src/control/control_plane.c
+      pattern: "parse_seed_hex64"
+    evidence:
+      trace_name_pattern: "moonlab_fuzz"
+      max_age_days: 180
     class: untrusted-input-crash
     statement: >
       No path that consumes untrusted bytes (control-plane wire protocol,
@@ -170,6 +233,15 @@ invariants:
   - id: cross-implementation-equivalence
     kind: intended-invariant
     invariant_name: cross-implementation-equivalence
+    impl:
+      path: src/algorithms/tensor_network/tn_gates.c
+      symbol: tn_apply_gate_2q
+    guard:
+      path: src/algorithms/tensor_network/tn_gates.c
+      pattern: "tn_apply_gate_2q"
+    evidence:
+      trace_name_pattern: "moonlab_differential"
+      max_age_days: 180
     class: divergence
     statement: >
       The same program yields the same result on every backend (dense, MPS,
@@ -183,6 +255,15 @@ invariants:
   - id: real-time-evolution-correctness
     kind: intended-invariant
     invariant_name: real-time-evolution-correctness
+    impl:
+      path: src/algorithms/tensor_network/tdvp.c
+      symbol: tdvp_step
+    guard:
+      path: src/algorithms/tensor_network/tdvp.c
+      pattern: "tdvp_step"
+    evidence:
+      trace_name_pattern: "moonlab_oracles"
+      max_age_days: 180
     class: mislabeled-algorithm
     statement: >
       An integrator named TDVP must be projector-splitting TDVP (forward and
@@ -196,6 +277,15 @@ invariants:
   - id: determinism
     kind: intended-invariant
     invariant_name: determinism
+    impl:
+      path: src/algorithms/tensor_network/dmrg.c
+      symbol: dmrg_init_random_mps
+    guard:
+      path: src/algorithms/tensor_network/dmrg.c
+      pattern: "dmrg_init_random_mps_seeded"
+    evidence:
+      trace_name_pattern: "moonlab_oracles"
+      max_age_days: 180
     class: irreproducible
     statement: >
       Every generative corpus (oracle, fuzz seed, differential) is a pure
@@ -207,6 +297,15 @@ invariants:
   - id: distributed-platform-capability
     kind: intended-invariant
     invariant_name: distributed-platform-capability
+    impl:
+      path: src/distributed/distributed_gates.c
+      symbol: dist_gate_2q
+    guard:
+      path: src/distributed/distributed_gates.c
+      pattern: "dist_shard_to_host"
+    evidence:
+      trace_name_pattern: "moonlab_mpi_gpu"
+      max_age_days: 180
     class: unfinished-flagship
     statement: >
       The distributed layer delivers what the platform vision claims: a sharded
@@ -220,6 +319,15 @@ invariants:
   - id: ci-tells-the-truth
     kind: intended-invariant
     invariant_name: ci-tells-the-truth
+    impl:
+      path: src/applications/moonlab_export_lean.c
+      symbol: moonlab_qwz_chern
+    guard:
+      path: scripts/run_moonlab_release_smoke.sh
+      pattern: "ctest_log_green"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: hidden-red
     statement: >
       Every CI job on HEAD is green with no result masking (no || true, no dead
@@ -233,6 +341,15 @@ invariants:
   - id: thread-safety
     kind: intended-invariant
     invariant_name: thread-safety
+    impl:
+      path: src/utils/audit_buffer.c
+      symbol: moonlab_audit_buffer_destroy
+    guard:
+      path: src/utils/audit_buffer.c
+      pattern: "moonlab_audit_buffer_destroy"
+    evidence:
+      trace_name_pattern: "moonlab_tsan"
+      max_age_days: 180
     class: concurrency
     statement: >
       Shared mutable state is never touched from more than one thread without
@@ -246,6 +363,15 @@ invariants:
   - id: mps-norm-preservation
     kind: intended-invariant
     invariant_name: mps-norm-preservation
+    impl:
+      path: src/algorithms/tensor_network/tn_gates.c
+      symbol: tn_apply_gate_2q
+    guard:
+      path: src/algorithms/tensor_network/tn_state.c
+      pattern: "tn_mps_normalize"
+    evidence:
+      trace_name_pattern: "moonlab_scaling"
+      max_age_days: 180
     class: numerical-correctness
     statement: >
       A unitary gate applied to a normalized MPS leaves the state norm at 1 in
@@ -258,6 +384,15 @@ invariants:
   - id: tdvp-correctness-at-scale
     kind: intended-invariant
     invariant_name: tdvp-correctness-at-scale
+    impl:
+      path: src/algorithms/tensor_network/tdvp.c
+      symbol: tdvp_step
+    guard:
+      path: src/algorithms/tensor_network/tdvp.c
+      pattern: "tdvp_step"
+    evidence:
+      trace_name_pattern: "moonlab_scaling"
+      max_age_days: 180
     class: numerical-correctness
     statement: >
       Real-time TDVP evolution matches dense exp(-iHt) for chains longer than two
@@ -270,6 +405,15 @@ invariants:
   - id: svd-isometry
     kind: intended-invariant
     invariant_name: svd-isometry
+    impl:
+      path: src/algorithms/tensor_network/tensor.c
+      symbol: tensor_svd
+    guard:
+      path: src/algorithms/tensor_network/tensor.c
+      pattern: "tensor_svd"
+    evidence:
+      trace_name_pattern: "moonlab_numerical"
+      max_age_days: 180
     class: numerical-correctness
     statement: >
       Every SVD code path, including the no-LAPACK one-sided Jacobi fallback used
@@ -281,6 +425,15 @@ invariants:
   - id: mesh-hardware-validation
     kind: intended-invariant
     invariant_name: mesh-hardware-validation
+    impl:
+      path: src/quantum/state.c
+      symbol: quantum_state_sync_to_host
+    guard:
+      path: scripts/run_moonlab_release_smoke.sh
+      pattern: "moonlab_smoke"
+    evidence:
+      trace_name_pattern: "moonlab_smoke"
+      max_age_days: 180
     class: hidden-red
     statement: >
       A hardware-relevant fix is validated on the real fleet (Metal on atlas/enki,
@@ -295,6 +448,15 @@ invariants:
   - id: attributable-remote-sampling
     kind: intended-invariant
     invariant_name: attributable-remote-sampling
+    impl:
+      path: src/control/control_plane.c
+      symbol: parse_seed_hex64
+    guard:
+      path: src/control/control_plane.c
+      pattern: "control_assigned_seed"
+    evidence:
+      trace_name_pattern: "moonlab_seeded_shots"
+      max_age_days: 180
     runtime_evidence_required: true
     class: unverifiable-compute
     statement: >
@@ -313,6 +475,15 @@ invariants:
   - id: quantum-annealing-honesty
     kind: intended-invariant
     invariant_name: quantum-annealing-honesty
+    impl:
+      path: src/algorithms/quantum_annealing.c
+      symbol: moonlab_quantum_anneal_ising
+    guard:
+      path: src/algorithms/quantum_annealing.c
+      pattern: "moonlab_anneal_schedule_values"
+    evidence:
+      trace_name_pattern: "moonlab_quantum_annealing"
+      max_age_days: 180
     runtime_evidence_required: true
     class: mislabeled-algorithm
     statement: >

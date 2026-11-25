@@ -12,7 +12,7 @@ the end.
 
 ## 1. Design Philosophy
 
-Moonlab is organised as a **C core + language-level safe wrappers**.
+Moonlab (stable C ABI **0.9.0**) is organised as a **C core + language-level safe wrappers**.
 The C core is the source of truth: every public capability is
 exercised by at least one C unit test before any binding is added,
 and the stable ABI surface (`src/applications/moonlab_export.h`) is

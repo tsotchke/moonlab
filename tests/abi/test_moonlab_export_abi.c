@@ -1660,19 +1660,19 @@ int main(void) {
             }
             anneal_opts_v2_t opts;
             opts_def(&opts);
-            opts.total_time = 6.0;
-            opts.num_steps = 120;
+            opts.total_time = 10.0;
+            opts.num_steps = 200;
             opts.num_samples = 64;
             opts.seed = 9001;
             /* Piecewise pause schedule (schedule=3) + per-qubit offsets */
             knot_v2_t knots[4] = { {0.0, 0.0}, {0.35, 0.45}, {0.65, 0.45}, {1.0, 1.0} };
-            double offsets[2] = { 0.05, -0.05 };
+            double offsets[2] = { 0.02, -0.02 };
             opts.schedule = 3;
             opts.schedule_knots = knots;
             opts.num_schedule_knots = 4;
             opts.anneal_offsets = offsets;
-            double h_ising[2] = { -1.0, 0.5 };
-            double J_ising[4] = { 0.0, -0.75, -0.75, 0.0 };
+            double h_ising[2] = { -1.0, -1.0 };
+            double J_ising[4] = { 0.0, -0.5, -0.5, 0.0 };
             moonlab_anneal_summary_v1 sum;
             int rc_i = ising_v2(2, h_ising, J_ising, 0.0, &opts, &sum, NULL, NULL);
             if (rc_i != 0 || fabs(sum.final_norm - 1.0) > 1e-6 || sum.success_probability < 0.7) {

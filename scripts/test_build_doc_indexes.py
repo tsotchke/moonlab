@@ -38,6 +38,14 @@ class BuildDocIndexesFailureTest(TestCase):
             for path, contents in existing.items():
                 self.assertEqual(path.read_text(), contents)
 
+    def test_repository_index_md_exists_and_lists_docs(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        index_text = (repo_root / "INDEX.md").read_text(encoding="utf-8")
+        docs_index_text = (repo_root / "docs/INDEX.md").read_text(encoding="utf-8")
+        self.assertIn("#", index_text)
+        self.assertIn("README.md", index_text)
+        self.assertIn("#", docs_index_text)
+
 
 if __name__ == "__main__":
     main()

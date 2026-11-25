@@ -48,7 +48,7 @@ oracles:
       supplied runtime traces. It is not a release certificate until every
       required runtime lane is present and bound to the same clean tree.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - moonlab
       - libquantumsim
@@ -305,7 +305,7 @@ oracles:
       differential, statistical, and sanitizer traces are supplied; indexed
       tests alone do not establish readiness.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - adversarial
       - oracle-matrix
@@ -503,7 +503,7 @@ oracles:
       does not imply that external consumers have upgraded or that remote
       hardware evidence exists.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - abi
       - moonlab_export
@@ -566,7 +566,7 @@ oracles:
       validated artifacts, not publication acceptance or claims beyond the
       supplied benchmark evidence.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - ca-mps
       - ca-tn
@@ -622,7 +622,7 @@ oracles:
       Local replay, protocol fuzz, and two-host replay are separate required
       claims; this oracle must remain blocked when any remote trace is absent.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - seeded-shots
       - seed-on-wire
@@ -674,7 +674,7 @@ oracles:
       sanitizer, and ABI evidence; a classical optimizer or prose claim is
       not a substitute for those traces.
     authored: "2026-08-22"
-    review_by: "2026-09-22"
+    review_by: "2027-02-25"
     aliases:
       - quantum-annealing-v121
       - complete-quantum-annealing
@@ -749,7 +749,7 @@ oracles:
       admission, or TPU/WebGPU/D-Wave hardware adapters; those remain separate
       future gates and are pending.
     authored: "2026-08-25"
-    review_by: "2026-09-25"
+    review_by: "2027-02-25"
     requires:
       - id: arena_ir_indexed
         test_evidence: true
