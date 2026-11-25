@@ -1,7 +1,7 @@
 # Stable ABI contract -- v1.x
 
 **Current released package:** 1.2.1
-**Current stable ABI:** 0.8.0
+**Current stable ABI:** 0.9.0
 
 ## Scope
 
@@ -92,10 +92,10 @@ ABI 0.6.0 (this release):
 
 | Header                                       | Symbols |
 |----------------------------------------------|---------|
-| `src/applications/moonlab_export.h`          |     86  |
-| `src/algorithms/quantum_annealing.h`         |     23  |
+| `src/applications/moonlab_export.h`          |     92  |
+| `src/algorithms/quantum_annealing.h`         |     34  |
 | `src/algorithms/tensor_network/ca_mps.h`     |     37  |
-| `src/algorithms/vqe.h`                       |     37  |
+| `src/algorithms/vqe.h`                       |     38  |
 | `src/distributed/scheduler.h`                |     26  |
 | `src/control/control_plane.h`                |     23  |
 | `src/qec/stim_circuit.h`                     |     20  |

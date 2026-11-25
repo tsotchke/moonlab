@@ -103,3 +103,23 @@ int moonlab_vqe_natural_gradient(moonlab_vqe_solver_t* solver,
     }
     return 0;
 }
+
+int moonlab_vqe_set_allow_stochastic_gradient(moonlab_vqe_solver_t* solver,
+                                              int allow)
+{
+    if (!solver) {
+        return -1;
+    }
+    vqe_solver_set_allow_stochastic_gradient(solver, allow);
+    return 0;
+}
+
+int moonlab_vqe_set_allow_approximate_gradient(moonlab_vqe_solver_t* solver,
+                                               int allow)
+{
+    if (!solver) {
+        return -1;
+    }
+    vqe_solver_set_allow_approximate_gradient(solver, allow);
+    return 0;
+}

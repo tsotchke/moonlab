@@ -19,6 +19,12 @@
  */
 
 #include "moonlab_export.h"
+#if defined(__has_include)
+#if __has_include("moonlab_features.h")
+#include "moonlab_features.h"
+#endif
+#endif
+#include "../quantum/state.h"
 #include "../algorithms/quantum_geometry/qgt.h"
 #include "../algorithms/tensor_network/dmrg.h"
 #include "../algorithms/tensor_network/tn_state.h"
@@ -33,11 +39,57 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h>
 
 void moonlab_abi_version(int* major, int* minor, int* patch) {
     if (major) *major = MOONLAB_ABI_VERSION_MAJOR;
     if (minor) *minor = MOONLAB_ABI_VERSION_MINOR;
     if (patch) *patch = MOONLAB_ABI_VERSION_PATCH;
+}
+
+int moonlab_get_runtime_capabilities(moonlab_runtime_capabilities_v1* out) {
+    if (!out) return -1;
+    memset(out, 0, sizeof(*out));
+    out->struct_size = (uint32_t)sizeof(*out);
+    out->api_version = 1u;
+    out->abi_major = MOONLAB_ABI_VERSION_MAJOR;
+    out->abi_minor = MOONLAB_ABI_VERSION_MINOR;
+    out->abi_patch = MOONLAB_ABI_VERSION_PATCH;
+    out->state_dtype = MOONLAB_DTYPE_COMPLEX128;
+    out->max_qubits = (uint32_t)MAX_QUBITS;
+
+    uint64_t flags = MOONLAB_CAP_FP64_COMPLEX128 |
+                     MOONLAB_CAP_ANNEAL_V2 |
+                     MOONLAB_CAP_VQE_QGT |
+                     MOONLAB_CAP_TDVP_ADAPTIVE |
+                     MOONLAB_CAP_QRNG_STATUS |
+                     MOONLAB_CAP_QGTL_CCX;
+#if defined(MOONLAB_HAS_OPENMP) && MOONLAB_HAS_OPENMP
+    flags |= MOONLAB_CAP_OPENMP;
+#endif
+#if defined(HAS_ACCELERATE) && HAS_ACCELERATE
+    flags |= MOONLAB_CAP_ACCELERATE;
+#endif
+#if defined(MOONLAB_HAS_METAL) && MOONLAB_HAS_METAL
+    flags |= MOONLAB_CAP_METAL;
+#endif
+#if defined(MOONLAB_HAS_CUDA) && MOONLAB_HAS_CUDA
+    flags |= MOONLAB_CAP_CUDA;
+#endif
+#if defined(MOONLAB_HAS_MPI) && MOONLAB_HAS_MPI
+    flags |= MOONLAB_CAP_MPI;
+#endif
+#if defined(MOONLAB_HAS_NEON) && MOONLAB_HAS_NEON
+    flags |= MOONLAB_CAP_SIMD_NEON;
+#endif
+#if defined(MOONLAB_HAS_AVX2) && MOONLAB_HAS_AVX2
+    flags |= MOONLAB_CAP_SIMD_AVX2;
+#endif
+#if defined(MOONLAB_HAS_AVX512) && MOONLAB_HAS_AVX512
+    flags |= MOONLAB_CAP_SIMD_AVX512;
+#endif
+    out->feature_flags = flags;
+    return 0;
 }
 
 int moonlab_qwz_chern(double m, size_t N, double* out_chern) {

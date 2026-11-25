@@ -349,8 +349,8 @@ static int test_version(void* h) {
                         "%d.%d.%d\n", major, minor, patch);
         return 1;
     }
-    if (major != 0 || minor != 8 || patch != 0) {
-        fprintf(stderr, "moonlab_abi_version = %d.%d.%d, expected 0.8.0\n",
+    if (major != 0 || minor != 9 || patch != 0) {
+        fprintf(stderr, "moonlab_abi_version = %d.%d.%d, expected 0.9.0\n",
                 major, minor, patch);
         return 1;
     }
@@ -1586,6 +1586,119 @@ int main(void) {
                 failures++;
             }
             if (!failures) fprintf(stdout, "topology one-shots OK\n");
+        }
+    }
+
+    /* ABI 0.9.0: runtime precision/capabilities, VQE exact-or-error setters,
+     * and 2026 D-Wave advanced annealing options (piecewise pause + reverse). */
+    ABI_STEP("ABI 0.9.0 capabilities, VQE setters, and annealing v2");
+    {
+        typedef struct {
+            uint32_t struct_size;
+            uint32_t api_version;
+            int abi_major;
+            int abi_minor;
+            int abi_patch;
+            uint32_t state_dtype;
+            uint32_t max_qubits;
+            uint64_t feature_flags;
+        } caps_v1_t;
+        typedef int (*get_caps_fn)(caps_v1_t*);
+
+        typedef struct { double t; double s; } knot_v2_t;
+        typedef struct {
+            uint32_t struct_size;
+            uint32_t api_version;
+            double total_time;
+            size_t num_steps;
+            size_t num_samples;
+            uint64_t seed;
+            int schedule;
+            double driver_strength;
+            double problem_strength;
+            int second_order;
+            const knot_v2_t* schedule_knots;
+            size_t num_schedule_knots;
+            int reverse_anneal;
+            uint64_t initial_bitstring;
+            double reverse_s_target;
+            double reverse_hold_fraction;
+            const double* anneal_offsets;
+        } anneal_opts_v2_t;
+        typedef void (*anneal_opts_def_fn)(anneal_opts_v2_t*);
+        typedef int (*anneal_ising_v2_fn)(size_t, const double*, const double*, double,
+                                          const anneal_opts_v2_t*, moonlab_anneal_summary_v1*,
+                                          uint64_t*, double*);
+        typedef int (*anneal_qubo_v2_fn)(size_t, const double*, double,
+                                         const anneal_opts_v2_t*, moonlab_anneal_summary_v1*,
+                                         uint64_t*, double*);
+        typedef int (*vqe_set_flag_fn)(void*, int);
+
+        get_caps_fn get_caps = (get_caps_fn)dlsym(h, "moonlab_get_runtime_capabilities");
+        anneal_opts_def_fn opts_def = (anneal_opts_def_fn)dlsym(h, "moonlab_anneal_options_v2_default");
+        anneal_ising_v2_fn ising_v2 = (anneal_ising_v2_fn)dlsym(h, "moonlab_anneal_ising_v2");
+        anneal_qubo_v2_fn qubo_v2 = (anneal_qubo_v2_fn)dlsym(h, "moonlab_anneal_qubo_v2");
+        vqe_set_flag_fn set_stoch = (vqe_set_flag_fn)dlsym(h, "moonlab_vqe_set_allow_stochastic_gradient");
+        vqe_set_flag_fn set_approx = (vqe_set_flag_fn)dlsym(h, "moonlab_vqe_set_allow_approximate_gradient");
+
+        if (!get_caps || !opts_def || !ising_v2 || !qubo_v2 || !set_stoch || !set_approx) {
+            fprintf(stderr, "dlsym for one or more ABI 0.9.0 symbols failed\n");
+            failures++;
+        } else {
+            caps_v1_t caps;
+            if (get_caps(NULL) != -1 || get_caps(&caps) != 0 ||
+                caps.struct_size != sizeof(caps) || caps.api_version != 1u ||
+                caps.abi_major != 0 || caps.abi_minor != 9 ||
+                caps.state_dtype != 1u || caps.max_qubits < 20 ||
+                (caps.feature_flags & 1u) == 0 || (caps.feature_flags & (1ULL << 9)) == 0) {
+                fprintf(stderr, "moonlab_get_runtime_capabilities validation failed\n");
+                failures++;
+            }
+            if (set_stoch(NULL, 1) != -1 || set_approx(NULL, 1) != -1) {
+                fprintf(stderr, "VQE gradient setters must reject NULL solver\n");
+                failures++;
+            }
+            anneal_opts_v2_t opts;
+            opts_def(&opts);
+            opts.total_time = 6.0;
+            opts.num_steps = 120;
+            opts.num_samples = 64;
+            opts.seed = 9001;
+            /* Piecewise pause schedule (schedule=3) + per-qubit offsets */
+            knot_v2_t knots[4] = { {0.0, 0.0}, {0.35, 0.45}, {0.65, 0.45}, {1.0, 1.0} };
+            double offsets[2] = { 0.05, -0.05 };
+            opts.schedule = 3;
+            opts.schedule_knots = knots;
+            opts.num_schedule_knots = 4;
+            opts.anneal_offsets = offsets;
+            double h_ising[2] = { -1.0, 0.5 };
+            double J_ising[4] = { 0.0, -0.75, -0.75, 0.0 };
+            moonlab_anneal_summary_v1 sum;
+            int rc_i = ising_v2(2, h_ising, J_ising, 0.0, &opts, &sum, NULL, NULL);
+            if (rc_i != 0 || fabs(sum.final_norm - 1.0) > 1e-6 || sum.success_probability < 0.7) {
+                fprintf(stderr, "moonlab_anneal_ising_v2 pause+offset smoke failed (rc=%d p=%.4f norm=%.6f)\n",
+                        rc_i, sum.success_probability, sum.final_norm);
+                failures++;
+            }
+            /* Reverse annealing QUBO smoke */
+            anneal_opts_v2_t ropts;
+            opts_def(&ropts);
+            ropts.total_time = 5.0;
+            ropts.num_steps = 100;
+            ropts.num_samples = 32;
+            ropts.seed = 9002;
+            ropts.reverse_anneal = 1;
+            ropts.initial_bitstring = 0;
+            ropts.reverse_s_target = 0.4;
+            ropts.reverse_hold_fraction = 0.2;
+            double Q[4] = { -1.0, 0.0, 0.0, -1.0 };
+            int rc_q = qubo_v2(2, Q, 0.0, &ropts, &sum, NULL, NULL);
+            if (rc_q != 0 || fabs(sum.final_norm - 1.0) > 1e-6 || sum.best_energy > -1.9) {
+                fprintf(stderr, "moonlab_anneal_qubo_v2 reverse smoke failed (rc=%d best=%.4f norm=%.6f)\n",
+                        rc_q, sum.best_energy, sum.final_norm);
+                failures++;
+            }
+            if (!failures) fprintf(stdout, "ABI 0.9.0 capabilities + annealing v2 OK\n");
         }
     }
 

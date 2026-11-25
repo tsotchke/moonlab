@@ -42,6 +42,14 @@
  *
  * VERSION HISTORY
  * ---------------
+ *  - 0.9.0  Runtime precision/dtype & backend capability introspection
+ *           (`moonlab_get_runtime_capabilities`), 2026 D-Wave Advantage2
+ *           advanced annealing options (`moonlab_anneal_options_v2_default`,
+ *           `moonlab_anneal_ising_v2`, `moonlab_anneal_qubo_v2` supporting
+ *           piecewise pause/quench schedules, reverse annealing, and per-qubit
+ *           anneal offsets), and stable VQE exact-or-error opt-in setters
+ *           (`moonlab_vqe_set_allow_stochastic_gradient`,
+ *           `moonlab_vqe_set_allow_approximate_gradient`).
  *  - 0.8.0  Complete closed-system transverse-field quantum annealing for
  *           Ising and full-matrix QUBO inputs (`moonlab_anneal_*_v1`).
  *  - 0.7.0  VQE quantum geometry (`moonlab_vqe_qgt`,
@@ -125,7 +133,7 @@ _Static_assert(sizeof(moonlab_complex_double) == 2 * sizeof(double),
  * package version. Consumers should check (major, minor) and refuse to
  * bind if they require a newer minor than the installed library. */
 #define MOONLAB_ABI_VERSION_MAJOR 0
-#define MOONLAB_ABI_VERSION_MINOR 8
+#define MOONLAB_ABI_VERSION_MINOR 9
 #define MOONLAB_ABI_VERSION_PATCH 0
 
 /**
@@ -142,6 +150,55 @@ _Static_assert(sizeof(moonlab_complex_double) == 2 * sizeof(double),
  * @stability stable
  */
 MOONLAB_API void moonlab_abi_version(int* major, int* minor, int* patch);
+
+/* ---- Runtime precision & capability contract (stable from ABI 0.9.0) - */
+
+/** Complex128 IEEE-754 fp64 state-vector amplitude storage (2 x double). */
+#define MOONLAB_DTYPE_COMPLEX128    1u
+
+#define MOONLAB_CAP_FP64_COMPLEX128 (UINT64_C(1) << 0)
+#define MOONLAB_CAP_OPENMP          (UINT64_C(1) << 1)
+#define MOONLAB_CAP_ACCELERATE      (UINT64_C(1) << 2)
+#define MOONLAB_CAP_METAL           (UINT64_C(1) << 3)
+#define MOONLAB_CAP_CUDA            (UINT64_C(1) << 4)
+#define MOONLAB_CAP_MPI             (UINT64_C(1) << 5)
+#define MOONLAB_CAP_SIMD_NEON       (UINT64_C(1) << 6)
+#define MOONLAB_CAP_SIMD_AVX2       (UINT64_C(1) << 7)
+#define MOONLAB_CAP_SIMD_AVX512     (UINT64_C(1) << 8)
+#define MOONLAB_CAP_ANNEAL_V2       (UINT64_C(1) << 9)
+#define MOONLAB_CAP_VQE_QGT         (UINT64_C(1) << 10)
+#define MOONLAB_CAP_TDVP_ADAPTIVE   (UINT64_C(1) << 11)
+#define MOONLAB_CAP_QRNG_STATUS     (UINT64_C(1) << 12)
+#define MOONLAB_CAP_QGTL_CCX        (UINT64_C(1) << 13)
+
+/**
+ * @brief Versioned runtime precision and feature-capability descriptor.
+ *
+ * Lets downstream consumers (QGTL, Eshkol, Selene, tsotchke.ai) verify
+ * Moonlab's exact numeric precision contract (complex128 / fp64) and compiled
+ * backend feature set over dlsym with zero allocations before issuing work.
+ */
+typedef struct {
+    uint32_t struct_size;   /**< sizeof(moonlab_runtime_capabilities_v1) */
+    uint32_t api_version;   /**< Descriptor version (1) */
+    int abi_major;          /**< MOONLAB_ABI_VERSION_MAJOR */
+    int abi_minor;          /**< MOONLAB_ABI_VERSION_MINOR */
+    int abi_patch;          /**< MOONLAB_ABI_VERSION_PATCH */
+    uint32_t state_dtype;   /**< MOONLAB_DTYPE_COMPLEX128 */
+    uint32_t max_qubits;    /**< Compiled MAX_QUBITS limit */
+    uint64_t feature_flags; /**< MOONLAB_CAP_* bitmask */
+} moonlab_runtime_capabilities_v1;
+
+/**
+ * @brief Populate @p out with Moonlab's runtime precision and feature flags.
+ *
+ * @param[out] out Non-NULL descriptor to populate.
+ * @return 0 on success, -1 if @p out is NULL.
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API int moonlab_get_runtime_capabilities(
+    moonlab_runtime_capabilities_v1* out);
 
 /**
  * @brief Fill a buffer with cryptographically conditioned hybrid random bytes.
@@ -1556,6 +1613,86 @@ MOONLAB_API int moonlab_anneal_qubo_v1(
     double total_time, size_t num_steps, size_t num_samples, uint64_t seed,
     int schedule, double driver_strength, double problem_strength,
     int second_order, moonlab_anneal_summary_v1* summary_out,
+    uint64_t* samples_out, double* sample_energies_out);
+
+/* ---- VQE gradient contract setters (stable from ABI 0.9.0) ---------- */
+
+/**
+ * @brief Opt into (or out of) stochastic gradients when a noise model is active.
+ * @return 0 on success, -1 if @p solver is NULL.
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API int moonlab_vqe_set_allow_stochastic_gradient(
+    moonlab_vqe_solver_t* solver, int allow);
+
+/**
+ * @brief Opt into (or out of) central-difference gradients for custom ansätze.
+ * @return 0 on success, -1 if @p solver is NULL.
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API int moonlab_vqe_set_allow_approximate_gradient(
+    moonlab_vqe_solver_t* solver, int allow);
+
+/* ---- Advanced quantum annealing v2 (stable from ABI 0.9.0) ---------- */
+
+/** Piecewise schedule knot (t, s) in [0, 1] x [0, 1]. */
+typedef struct {
+    double t; /**< Dimensionless time fraction in [0, 1]. */
+    double s; /**< Anneal fraction in [0, 1]. */
+} moonlab_anneal_knot_v2;
+
+/** Versioned options struct for 2026 D-Wave Advantage2 annealing extensions. */
+typedef struct {
+    uint32_t struct_size; /**< sizeof(moonlab_anneal_options_v2) */
+    uint32_t api_version; /**< Options struct version (2) */
+    double total_time;
+    size_t num_steps;
+    size_t num_samples;
+    uint64_t seed;
+    int schedule; /**< 0 linear, 1 quadratic, 2 cosine, 3 piecewise */
+    double driver_strength;
+    double problem_strength;
+    int second_order;
+    const moonlab_anneal_knot_v2* schedule_knots; /**< Optional piecewise knots */
+    size_t num_schedule_knots;
+    int reverse_anneal;            /**< Nonzero enables reverse annealing */
+    uint64_t initial_bitstring;    /**< Classical start state for reverse anneal */
+    double reverse_s_target;       /**< Minimum s fraction in reverse anneal */
+    double reverse_hold_fraction;  /**< Hold fraction at reverse_s_target */
+    const double* anneal_offsets;  /**< Optional per-qubit offsets delta_s_i */
+} moonlab_anneal_options_v2;
+
+/**
+ * @brief Populate @p out with Moonlab's default ABI 0.9.0 annealing options.
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API void moonlab_anneal_options_v2_default(
+    moonlab_anneal_options_v2* out);
+
+/**
+ * @brief Anneal a symmetric Ising model with 2026 options (piecewise pause/quench,
+ *        reverse annealing, per-qubit anneal offsets).
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API int moonlab_anneal_ising_v2(
+    size_t num_qubits, const double* h, const double* J, double offset,
+    const moonlab_anneal_options_v2* options,
+    moonlab_anneal_summary_v1* summary_out,
+    uint64_t* samples_out, double* sample_energies_out);
+
+/**
+ * @brief Anneal @f$E(x)=x^TQx+offset@f$ with 2026 options.
+ * @since ABI 0.9.0
+ * @stability stable
+ */
+MOONLAB_API int moonlab_anneal_qubo_v2(
+    size_t num_variables, const double* Q, double offset,
+    const moonlab_anneal_options_v2* options,
+    moonlab_anneal_summary_v1* summary_out,
     uint64_t* samples_out, double* sample_energies_out);
 
 /* ---- Diagnostic stringifier (stable from 0.2.1) -------------------- */
