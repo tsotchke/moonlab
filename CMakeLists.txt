@@ -786,6 +786,7 @@ set(QSIM_ALGORITHMS_SOURCES
     src/algorithms/tensor_network/ca_mps_var_d.c
     src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.c
     src/algorithms/tensor_network/ca_peps.c
+    src/algorithms/tensor_network/tn_frontier.c
     # Chemistry (Jordan-Wigner, UCCSD, molecular Hamiltonians).
     src/algorithms/chemistry/chemistry.c
     # Topological QC: Fibonacci/Ising anyons, fusion trees, surface/toric codes.
