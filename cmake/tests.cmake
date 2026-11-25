@@ -117,6 +117,12 @@ add_test(NAME unit_k5_ir_compiler_qre COMMAND test_k5_ir_compiler_qre)
 add_executable(test_k6_pqc_suite tests/unit/test_k6_pqc_suite.c)
 target_link_libraries(test_k6_pqc_suite PRIVATE quantumsim m)
 add_test(NAME unit_k6_pqc_suite COMMAND test_k6_pqc_suite)
+add_executable(test_domains_fab_materials_chem tests/unit/test_domains_fab_materials_chem.c)
+target_link_libraries(test_domains_fab_materials_chem PRIVATE quantumsim m)
+add_test(NAME unit_domains_fab_materials_chem COMMAND test_domains_fab_materials_chem)
+add_executable(test_domains_qsp_net_hep_bio tests/unit/test_domains_qsp_net_hep_bio.c)
+target_link_libraries(test_domains_qsp_net_hep_bio PRIVATE quantumsim m)
+add_test(NAME unit_domains_qsp_net_hep_bio COMMAND test_domains_qsp_net_hep_bio)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

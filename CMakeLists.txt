@@ -828,6 +828,11 @@ set(QSIM_ALGORITHMS_SOURCES
     src/algorithms/mbl/mbl.c
     src/algorithms/dynamics/open_systems.c
     src/ir/circuit_ir.c
+    src/applications/chip_fab_tcad.c
+    src/algorithms/materials/materials_frontier.c
+    src/algorithms/chemistry/chemistry_frontier.c
+    src/algorithms/sciml/qsp_pde_verify.c
+    src/applications/network_hep_bio.c
 )
 
 # Visualization: circuit diagrams + Feynman diagrams.  Pure-render
