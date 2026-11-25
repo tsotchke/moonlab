@@ -108,6 +108,9 @@ add_test(NAME unit_k2_tn_frontier COMMAND test_k2_tn_frontier)
 add_executable(test_k3_dynamics_control_metrology tests/unit/test_k3_dynamics_control_metrology.c)
 target_link_libraries(test_k3_dynamics_control_metrology PRIVATE quantumsim m)
 add_test(NAME unit_k3_dynamics_control_metrology COMMAND test_k3_dynamics_control_metrology)
+add_executable(test_k4_qldpc_cultivation tests/unit/test_k4_qldpc_cultivation.c)
+target_link_libraries(test_k4_qldpc_cultivation PRIVATE quantumsim m)
+add_test(NAME unit_k4_qldpc_cultivation COMMAND test_k4_qldpc_cultivation)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

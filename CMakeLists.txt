@@ -754,6 +754,7 @@ set(QSIM_BACKEND_SOURCES
     src/qec/uf_decoder.c
     src/qec/stim_circuit.c
     src/qec/stim_dem.c
+    src/qec/qldpc_decoders.c
 )
 
 set(QSIM_ALGORITHMS_SOURCES
