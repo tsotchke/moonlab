@@ -746,6 +746,11 @@ set(QSIM_QUANTUM_SOURCES
 set(QSIM_BACKEND_SOURCES
     src/backends/clifford/clifford.c
     src/backends/clifford/pauli_frame.c
+    src/backends/nondense/sparse_bitstring.c
+    src/backends/nondense/symmetry_sector.c
+    src/backends/nondense/limdd.c
+    src/backends/nondense/compressed_ooc.c
+    src/backends/nondense/adaptive_router.c
     src/qec/uf_decoder.c
     src/qec/stim_circuit.c
     src/qec/stim_dem.c

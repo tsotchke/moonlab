@@ -95,6 +95,12 @@
     target_link_libraries(test_quantum_gates PRIVATE quantumsim)
     add_test(NAME unit_quantum_gates COMMAND test_quantum_gates)
 
+    # K0 Non-dense & adaptive statevector backends (v1.4.0)
+    add_executable(test_nondense_backends tests/unit/test_nondense_backends.c)
+    target_link_libraries(test_nondense_backends PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_nondense_backends COMMAND test_nondense_backends)
+    set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
+
     add_executable(test_memory_align tests/unit/test_memory_align.c
                    src/optimization/memory_align.c)
     target_include_directories(test_memory_align PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
