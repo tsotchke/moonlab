@@ -105,6 +105,9 @@ add_test(NAME unit_k1_pauli_spd_mitigation COMMAND test_k1_pauli_spd_mitigation)
 add_executable(test_k2_tn_frontier tests/unit/test_k2_tn_frontier.c)
 target_link_libraries(test_k2_tn_frontier PRIVATE quantumsim m)
 add_test(NAME unit_k2_tn_frontier COMMAND test_k2_tn_frontier)
+add_executable(test_k3_dynamics_control_metrology tests/unit/test_k3_dynamics_control_metrology.c)
+target_link_libraries(test_k3_dynamics_control_metrology PRIVATE quantumsim m)
+add_test(NAME unit_k3_dynamics_control_metrology COMMAND test_k3_dynamics_control_metrology)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

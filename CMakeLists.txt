@@ -824,6 +824,7 @@ set(QSIM_ALGORITHMS_SOURCES
     src/crypto/drbg/ctr_drbg.c
     # Many-body localization.
     src/algorithms/mbl/mbl.c
+    src/algorithms/dynamics/open_systems.c
 )
 
 # Visualization: circuit diagrams + Feynman diagrams.  Pure-render
