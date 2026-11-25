@@ -149,6 +149,10 @@ void fuse_circuit_free(fuse_circuit_t* c) {
 
 size_t fuse_circuit_len(const fuse_circuit_t* c) { return c ? c->len : 0; }
 size_t fuse_circuit_num_qubits(const fuse_circuit_t* c) { return c ? c->n : 0; }
+const fuse_gate_t* fuse_circuit_gate(const fuse_circuit_t* c, size_t i) {
+    if (!c || i >= c->len) return NULL;
+    return &c->gates[i];
+}
 
 static int push_gate(fuse_circuit_t* c, const fuse_gate_t* g) {
     if (!c) return -1;

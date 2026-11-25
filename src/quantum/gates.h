@@ -265,9 +265,16 @@ MOONLAB_API qs_error_t gate_mcz(quantum_state_t *state, const int *controls, siz
 
 /**
  * @brief Quantum Fourier Transform
- * Implements QFT on specified qubits
- * Critical for Shor's algorithm and phase estimation
- * @param qubits Array of qubit indices to transform
+ * Implements QFT on specified qubits.
+ * Critical for Shor's algorithm and phase estimation.
+ *
+ * Bit-order convention: treats @p qubits[0] as the most significant bit of
+ * both the input and output register. On Moonlab's LSB-first state vector,
+ * calling gate_qft(state, {0, 1, ..., k-1}, k) therefore applies R * F * R
+ * (where R is bit-reversal and F is the standard DFT on LSB-encoded basis
+ * indices); pass {k-1, ..., 1, 0} to apply standard LSB-ordered F directly.
+ *
+ * @param qubits Array of qubit indices to transform (qubits[0] = MSB)
  * @param num_qubits Number of qubits
  * @stability evolving
  */
@@ -275,7 +282,11 @@ MOONLAB_API qs_error_t gate_qft(quantum_state_t *state, const int *qubits, size_
 
 /**
  * @brief Inverse Quantum Fourier Transform
- * @param qubits Array of qubit indices
+ *
+ * Exact inverse of ::gate_qft using the same MSB-first @p qubits ordering
+ * (@p qubits[0] = MSB).
+ *
+ * @param qubits Array of qubit indices to transform (qubits[0] = MSB)
  * @param num_qubits Number of qubits
  * @stability evolving
  */

@@ -8,6 +8,12 @@
  * - Expectation values
  * - Sampling from probability distribution
  *
+ * Bit-order convention: MPS bitstrings and computational-basis indices in this
+ * header (@c tn_measure_bitstring_probability, @c tn_sample_*) are MSB-first
+ * (site/qubit 0 is the most significant bit), whereas Moonlab's state-vector,
+ * CA-MPS, Clifford tableau, and @c moonlab_diff APIs are LSB-first (qubit 0 is
+ * bit 0).
+ *
  * @stability evolving
  * @since v0.1.2
  *

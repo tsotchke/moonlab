@@ -207,11 +207,67 @@ static void test_u3_round_trip(void) {
     fuse_circuit_free(src);
 }
 
+static void test_fuse_circuit_gate_accessor(void) {
+    fprintf(stdout, "\n-- Fusion: fuse_circuit_gate read-only accessor (Issue #49) --\n");
+    CHECK(fuse_circuit_gate(NULL, 0) == NULL, "NULL circuit returns NULL");
+
+    fuse_circuit_t* src = fuse_circuit_create(2);
+    fuse_append_h(src, 0);
+    fuse_append_t(src, 0);
+    fuse_append_h(src, 0);
+    fuse_append_cnot(src, 0, 1);
+
+    CHECK(fuse_circuit_len(src) == 4, "unfused circuit has 4 gates");
+    CHECK(fuse_circuit_gate(src, 4) == NULL, "out-of-range index on unfused circuit returns NULL");
+    const fuse_gate_t* s0 = fuse_circuit_gate(src, 0);
+    const fuse_gate_t* s3 = fuse_circuit_gate(src, 3);
+    CHECK(s0 != NULL && s0->kind == FUSE_GATE_H && s0->q[0] == 0,
+          "unfused record 0 is H on q0");
+    CHECK(s3 != NULL && s3->kind == FUSE_GATE_CNOT && s3->q[0] == 0 && s3->q[1] == 1,
+          "unfused record 3 is CNOT(0, 1)");
+
+    fuse_stats_t stats;
+    fuse_circuit_t* fc = fuse_compile(src, &stats);
+    CHECK(fc != NULL, "fuse_compile succeeded");
+    CHECK(fuse_circuit_len(fc) == 2, "H T H + CNOT compiles to 2 records (got %zu)",
+          fuse_circuit_len(fc));
+    CHECK(fuse_circuit_gate(fc, 2) == NULL, "out-of-range index on fused circuit returns NULL");
+
+    const fuse_gate_t* g0 = fuse_circuit_gate(fc, 0);
+    const fuse_gate_t* g1 = fuse_circuit_gate(fc, 1);
+    CHECK(g0 != NULL && g0->kind == FUSE_GATE_FUSED_1Q && g0->q[0] == 0,
+          "fused record 0 is FUSED_1Q on q0");
+    CHECK(g1 != NULL && g1->kind == FUSE_GATE_CNOT && g1->q[0] == 0 && g1->q[1] == 1,
+          "fused record 1 is CNOT(0, 1)");
+
+    /* Expected product H * T * H = (1/2) * [[1 + e^{i pi/4}, 1 - e^{i pi/4}],
+     *                                       [1 - e^{i pi/4}, 1 + e^{i pi/4}]] */
+    complex_t t_phase = cos(M_PI_4) + _Complex_I * sin(M_PI_4);
+    complex_t diag    = 0.5 * (1.0 + t_phase);
+    complex_t offdiag = 0.5 * (1.0 - t_phase);
+    if (g0) {
+        double err = 0.0;
+        double e00 = cabs(g0->u[0][0] - diag);
+        double e01 = cabs(g0->u[0][1] - offdiag);
+        double e10 = cabs(g0->u[1][0] - offdiag);
+        double e11 = cabs(g0->u[1][1] - diag);
+        if (e00 > err) err = e00;
+        if (e01 > err) err = e01;
+        if (e10 > err) err = e10;
+        if (e11 > err) err = e11;
+        CHECK(err < 1e-12, "fused H*T*H matrix matches analytic product (max err=%.3e)", err);
+    }
+
+    fuse_circuit_free(fc);
+    fuse_circuit_free(src);
+}
+
 int main(void) {
     fprintf(stdout, "=== Gate-fusion DAG ===\n");
     test_bell_fused();
     test_pauli_identity_fuses();
     test_u3_round_trip();
+    test_fuse_circuit_gate_accessor();
     test_random_equiv(4, 80);
     test_random_equiv(5, 120);
     test_random_equiv(6, 200);

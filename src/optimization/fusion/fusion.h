@@ -159,6 +159,20 @@ MOONLAB_API size_t          fuse_circuit_len(const fuse_circuit_t* c);
 MOONLAB_API size_t          fuse_circuit_num_qubits(const fuse_circuit_t* c);
 
 /**
+ * @brief Read-only view of gate record @p i of @p c.
+ *
+ * Valid for 0 <= i < fuse_circuit_len(c) until @p c is modified or freed.
+ * For FUSE_GATE_FUSED_1Q records, u[2][2] holds the fused 2x2 unitary matrix.
+ *
+ * @param c  Circuit to query.
+ * @param i  Zero-based gate record index.
+ * @return Pointer to the gate record, or NULL if @p c is NULL or @p i is out
+ *         of range.
+ * @stability evolving
+ */
+MOONLAB_API const fuse_gate_t* fuse_circuit_gate(const fuse_circuit_t* c, size_t i);
+
+/**
  * @brief Append a Hadamard gate on qubit @p q.
  *
  * @param c  Circuit to append to.

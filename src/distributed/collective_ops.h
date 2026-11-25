@@ -235,8 +235,14 @@ MOONLAB_API void collective_free_distribution(probability_distribution_t* dist);
  *
  * Computes ⟨ψ|P|ψ⟩ for Pauli operator P (e.g., "XYZZ").
  *
+ * Bit-order convention: @p pauli_string is indexed MSB-first, so
+ * @c pauli_string[num_qubits - 1 - q] acts on qubit @c q (character 0 acts on
+ * qubit @c num_qubits - 1 and the last character acts on qubit 0). By contrast,
+ * Moonlab's VQE, CA-MPS, and Z2-LGT Pauli strings index character @c q onto
+ * qubit @c q directly.
+ *
  * @param state Partitioned state
- * @param pauli_string Pauli operators (X, Y, Z, I per qubit)
+ * @param pauli_string Pauli operators (X, Y, Z, I per qubit, MSB-first)
  * @param expectation Output expectation value
  * @return COLLECTIVE_SUCCESS or error code
  * @stability evolving

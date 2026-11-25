@@ -11,6 +11,7 @@
  */
 
 #include "../../src/algorithms/vqe.h"
+#include "../../src/quantum/gates.h"
 #include "../../src/utils/quantum_entropy.h"
 #include "../../src/applications/hardware_entropy.h"
 
@@ -19,6 +20,21 @@
 #include <stdlib.h>
 
 static int failures = 0;
+
+/* Issue #49 reproducer: RY(t) applied twice on qubit 0 gives E(t) = cos(2t),
+ * frequency = 2, so the 4-term {1/2, 1} shift rule cancels identically to 0. */
+static qs_error_t custom_double_ry(quantum_state_t *state,
+                                   const double *parameters,
+                                   size_t num_parameters,
+                                   const noise_model_t *noise,
+                                   quantum_entropy_ctx_t *entropy,
+                                   void *user_data) {
+    (void)noise; (void)entropy; (void)user_data;
+    if (!state || !parameters || num_parameters != 1) return QS_ERROR_INVALID_PARAM;
+    qs_error_t rc = gate_ry(state, 0, parameters[0]);
+    if (rc != QS_SUCCESS) return rc;
+    return gate_ry(state, 0, parameters[0]);
+}
 
 #define CHECK(cond, fmt, ...) do { \
     if (!(cond)) { \
@@ -78,6 +94,49 @@ int main(void) {
     vqe_result_t result = vqe_solve(solver);
     vqe_result_free(&result);
     CHECK(result.optimal_parameters == NULL, "vqe_result_free nulls owned array");
+
+    /* 6. Issue #49 regression: VQE_ANSATZ_CUSTOM with frequency-2 parameter
+     *    (RY(t) applied twice, H = Z, t = 0.4, dE/dt = -2 sin(0.8)).
+     *    Must refuse by default (exact-or-error, leaving output untouched)
+     *    and compute accurate central differences when opted in. */
+    {
+        pauli_hamiltonian_t *Hz = pauli_hamiltonian_create(1, 1);
+        CHECK(Hz != NULL, "1q Z Hamiltonian");
+        if (Hz) {
+            pauli_hamiltonian_add_term(Hz, 1.0, "Z", 0);
+            Hz->hf_reference = 0;
+            vqe_ansatz_t *ca = vqe_create_custom_ansatz(1, 1, custom_double_ry, NULL);
+            vqe_optimizer_t *co = vqe_optimizer_create(VQE_OPTIMIZER_GRADIENT_DESCENT);
+            vqe_solver_t *cs = vqe_solver_create(Hz, ca, co, &e);
+            CHECK(ca && co && cs, "custom frequency-2 solver created");
+            if (ca && co && cs) {
+                double theta = 0.4;
+                double cgrad = 1234.5;
+                int crc0 = vqe_compute_gradient(cs, &theta, &cgrad);
+                fprintf(stdout, "  custom default rc = %d (expect %d)\n",
+                        crc0, VQE_GRADIENT_ERR_NOT_EXACT);
+                CHECK(crc0 == VQE_GRADIENT_ERR_NOT_EXACT,
+                      "custom ansatz must refuse by default (got %d)", crc0);
+                CHECK(cgrad == 1234.5,
+                      "refused custom gradient must not overwrite output");
+
+                vqe_solver_set_allow_approximate_gradient(cs, 1);
+                int crc1 = vqe_compute_gradient(cs, &theta, &cgrad);
+                double expected = -2.0 * sin(2.0 * theta);
+                fprintf(stdout, "  custom opted-in rc = %d, grad = %.12f (expect %.12f)\n",
+                        crc1, cgrad, expected);
+                CHECK(crc1 == VQE_GRADIENT_SUCCESS,
+                      "opted-in custom gradient must succeed (got %d)", crc1);
+                CHECK(fabs(cgrad - expected) < 1e-7,
+                      "opted-in custom central-diff matches -2*sin(0.8) (err=%.3e)",
+                      fabs(cgrad - expected));
+            }
+            vqe_solver_free(cs);
+            vqe_optimizer_free(co);
+            vqe_ansatz_free(ca);
+            pauli_hamiltonian_free(Hz);
+        }
+    }
 
     free(grad);
     vqe_solver_free(solver);

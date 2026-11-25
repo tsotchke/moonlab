@@ -60,7 +60,7 @@ qs_error_t quantum_state_create_gpu(size_t num_qubits, quantum_state_t **out_sta
         free(s);
         /* Map cuda status onto qs_error_t.  Most likely cause is
          * cudaMallocManaged out-of-memory or no CUDA device. */
-        return (rc == MOONLAB_CUDA_ERR_DRIVER)
+        return (rc == MOONLAB_CUDA_ERR_DRIVER || rc == MOONLAB_CUDA_ERR_NO_DEVICE)
             ? QS_ERROR_NOT_SUPPORTED
             : QS_ERROR_OUT_OF_MEMORY;
     }

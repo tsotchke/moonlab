@@ -1200,13 +1200,18 @@ vqe_solver_t* vqe_solver_create(
     
     solver->total_measurements = 0;
     solver->total_time = 0.0;
-    solver->allow_stochastic_gradient = 0;  // exact-or-error by default
+    solver->allow_stochastic_gradient = 0;   // exact-or-error by default
+    solver->allow_approximate_gradient = 0;  // exact-or-error by default
 
     return solver;
 }
 
 void vqe_solver_set_allow_stochastic_gradient(vqe_solver_t *solver, int allow) {
     if (solver) solver->allow_stochastic_gradient = allow ? 1 : 0;
+}
+
+void vqe_solver_set_allow_approximate_gradient(vqe_solver_t *solver, int allow) {
+    if (solver) solver->allow_approximate_gradient = allow ? 1 : 0;
 }
 
 void vqe_result_free(vqe_result_t *result) {
@@ -1663,8 +1668,17 @@ vqe_result_t vqe_solve(vqe_solver_t *solver) {
         if (solver->optimizer->type == VQE_OPTIMIZER_GRADIENT_DESCENT ||
             solver->optimizer->type == VQE_OPTIMIZER_ADAM) {
             
-            // Parameter shift rule for exact gradients
-            vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+            // Exact gradient for built-ins, central differences for opaque custom ansätze
+            if (vqe_compute_gradient(solver, solver->ansatz->parameters, gradient)
+                    == VQE_GRADIENT_ERR_NOT_EXACT &&
+                solver->ansatz->type == VQE_ANSATZ_CUSTOM &&
+                (!solver->noise_model || !solver->noise_model->enabled ||
+                 solver->allow_stochastic_gradient)) {
+                int saved_approx = solver->allow_approximate_gradient;
+                solver->allow_approximate_gradient = 1;
+                vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+                solver->allow_approximate_gradient = saved_approx;
+            }
             
             if (solver->optimizer->type == VQE_OPTIMIZER_ADAM) {
                 // ADAM optimizer update
@@ -1694,11 +1708,20 @@ vqe_result_t vqe_solve(vqe_solver_t *solver) {
                 }
             }
         } else if (solver->optimizer->type == VQE_OPTIMIZER_QNG) {
-            // Quantum natural gradient: precondition the parameter-shift
-            // gradient by the regularized Fubini-Study metric of the ansatz
-            // state, theta <- theta - lr * (g + eps*I)^{-1} grad.  On a
-            // singular metric, fall back to the plain gradient.
-            vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+            // Quantum natural gradient: precondition the gradient by the
+            // regularized Fubini-Study metric of the ansatz state,
+            // theta <- theta - lr * (g + eps*I)^{-1} grad.  On a singular
+            // metric, fall back to the plain gradient.
+            if (vqe_compute_gradient(solver, solver->ansatz->parameters, gradient)
+                    == VQE_GRADIENT_ERR_NOT_EXACT &&
+                solver->ansatz->type == VQE_ANSATZ_CUSTOM &&
+                (!solver->noise_model || !solver->noise_model->enabled ||
+                 solver->allow_stochastic_gradient)) {
+                int saved_approx = solver->allow_approximate_gradient;
+                solver->allow_approximate_gradient = 1;
+                vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+                solver->allow_approximate_gradient = saved_approx;
+            }
 
             double *nat_dir = malloc(result.num_parameters * sizeof(double));
             int have_dir = (nat_dir != NULL) &&
@@ -1742,7 +1765,16 @@ vqe_result_t vqe_solve(vqe_solver_t *solver) {
             }
 
             // Compute gradient
-            vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+            if (vqe_compute_gradient(solver, solver->ansatz->parameters, gradient)
+                    == VQE_GRADIENT_ERR_NOT_EXACT &&
+                solver->ansatz->type == VQE_ANSATZ_CUSTOM &&
+                (!solver->noise_model || !solver->noise_model->enabled ||
+                 solver->allow_stochastic_gradient)) {
+                int saved_approx = solver->allow_approximate_gradient;
+                solver->allow_approximate_gradient = 1;
+                vqe_compute_gradient(solver, solver->ansatz->parameters, gradient);
+                solver->allow_approximate_gradient = saved_approx;
+            }
 
             if (iter > 0 && prev_params && prev_grad) {
                 // Store s_k = x_k - x_{k-1} and y_k = g_k - g_{k-1}
@@ -2030,6 +2062,46 @@ static int vqe_compute_gradient_adjoint(vqe_solver_t *solver,
     return (rc == 0) ? 0 : -9;
 }
 
+static int vqe_compute_gradient_central_diff(
+    vqe_solver_t *solver,
+    const double *parameters,
+    double *gradient
+) {
+    const size_t nparam = solver->ansatz->num_parameters;
+    const double h = 1e-6;
+    double *base         = malloc(nparam * sizeof(double));
+    double *params_plus  = malloc(nparam * sizeof(double));
+    double *params_minus = malloc(nparam * sizeof(double));
+
+    if (!base || !params_plus || !params_minus) {
+        free(base);
+        free(params_plus);
+        free(params_minus);
+        return VQE_GRADIENT_ERR_INVALID;
+    }
+
+    memcpy(base, parameters, nparam * sizeof(double));
+    memcpy(params_plus, base, nparam * sizeof(double));
+    memcpy(params_minus, base, nparam * sizeof(double));
+
+    for (size_t i = 0; i < nparam; i++) {
+        params_plus[i]  = base[i] + h;
+        params_minus[i] = base[i] - h;
+        double ep = vqe_compute_energy(solver, params_plus);
+        double em = vqe_compute_energy(solver, params_minus);
+        gradient[i] = (ep - em) / (2.0 * h);
+        params_plus[i]  = base[i];
+        params_minus[i] = base[i];
+    }
+
+    memcpy(solver->ansatz->parameters, base, nparam * sizeof(double));
+
+    free(base);
+    free(params_plus);
+    free(params_minus);
+    return VQE_GRADIENT_SUCCESS;
+}
+
 int vqe_compute_gradient(
     vqe_solver_t *solver,
     const double *parameters,
@@ -2042,10 +2114,14 @@ int vqe_compute_gradient(
      *   via moonlab_diff_backward_pauli_sum.  Cost is O(1) forward
      *   passes in the parameter count.  See src/algorithms/diff/.
      *
-     * Fallback: parameter-shift rule (Mitarai et al. 2018), 2 * N_params
-     *   forward passes.  Used for UCCSD, symmetry-preserving, and
-     *   any noisy simulation (adjoint via unitary generators doesn't
-     *   apply when the channel isn't unitary).
+     * Exact parameter-shift fallback:
+     *   - HEA: 2-term rule (frequency {1})
+     *   - UCCSD / symmetry-preserving: 4-term rule (frequencies {1/2, 1})
+     *
+     * Custom ansatz (VQE_ANSATZ_CUSTOM):
+     *   Generator spectrum is opaque, so no fixed shift rule is guaranteed
+     *   exact. Refuse with VQE_GRADIENT_ERR_NOT_EXACT unless the caller
+     *   opted into central differences via allow_approximate_gradient.
      */
     if (!solver || !parameters || !gradient || !solver->ansatz) {
         return VQE_GRADIENT_ERR_INVALID;
@@ -2057,12 +2133,23 @@ int vqe_compute_gradient(
         return VQE_GRADIENT_SUCCESS;
     }
 
-    /* Exact-or-error: with an enabled noise model the parameter-shift energy is
-     * stochastic and the result is not the exact gradient of the ideal energy.
-     * Refuse unless the caller explicitly opted into stochastic PSR. */
+    /* Exact-or-error: with an enabled noise model the gradient is stochastic
+     * and the result is not the exact gradient of the ideal energy.
+     * Refuse unless the caller explicitly opted into stochastic gradients. */
     if (solver->noise_model && solver->noise_model->enabled &&
         !solver->allow_stochastic_gradient) {
         return VQE_GRADIENT_ERR_NOT_EXACT;
+    }
+
+    /* Exact-or-error: a custom circuit's generator spectrum is opaque (a
+     * parameter may appear multiple times, scaled, or in non-Pauli gates), so
+     * parameter-shift can silently return the wrong derivative. Refuse unless
+     * the caller opted into central differences. */
+    if (solver->ansatz->type == VQE_ANSATZ_CUSTOM) {
+        if (!solver->allow_approximate_gradient) {
+            return VQE_GRADIENT_ERR_NOT_EXACT;
+        }
+        return vqe_compute_gradient_central_diff(solver, parameters, gradient);
     }
 
     const size_t nparam = solver->ansatz->num_parameters;

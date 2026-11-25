@@ -563,17 +563,22 @@ typedef struct vqe_solver {
     double total_time;                     // Total optimization time
 
     // Gradient contract: when a noise model is attached the parameter-shift
-    // gradient is stochastic and no longer the exact gradient of the ideal
-    // energy.  By default vqe_compute_gradient refuses that case
-    // (VQE_GRADIENT_ERR_NOT_EXACT); set this to opt into stochastic PSR.
+    // gradient is stochastic, and for VQE_ANSATZ_CUSTOM the callback's
+    // generator spectrum is opaque so no parameter-shift rule is guaranteed
+    // exact. By default vqe_compute_gradient refuses those cases with
+    // VQE_GRADIENT_ERR_NOT_EXACT; set these flags to opt into stochastic PSR
+    // or central-difference gradients respectively.
     int allow_stochastic_gradient;         // 0 = exact-or-error (default)
+    int allow_approximate_gradient;        // 0 = exact-or-error (default)
 } vqe_solver_t;
 
 /* Return codes for vqe_compute_gradient (exact-or-error contract). */
-#define VQE_GRADIENT_SUCCESS       0   /**< Exact gradient computed. */
+#define VQE_GRADIENT_SUCCESS       0   /**< Gradient computed per contract. */
 #define VQE_GRADIENT_ERR_INVALID  (-1) /**< NULL solver/ansatz/args. */
-#define VQE_GRADIENT_ERR_NOT_EXACT (-2)/**< Cannot be exact (noise attached)
-                                         *   and stochastic PSR not opted in. */
+#define VQE_GRADIENT_ERR_NOT_EXACT (-2)/**< Cannot be guaranteed exact (noise
+                                         *   attached without stochastic opt-in,
+                                         *   or VQE_ANSATZ_CUSTOM without
+                                         *   approximate opt-in). */
 
 /**
  * @brief VQE result
@@ -715,22 +720,33 @@ MOONLAB_API void vqe_result_free(vqe_result_t *result);
  * @brief Compute the exact gradient of the energy with respect to the
  *        variational parameters
  *
- * Dispatches between two exact paths; neither is a finite difference:
+ * Dispatches between exact analytic paths for built-in ansätze and honors the
+ * exact-or-error contract (Eshkol RFC 4.4):
  *
  * 1. Reverse-mode adjoint autograd (fast path) for noise-free
- *    hardware-efficient ansaetze: builds a moonlab_diff circuit tape
+ *    hardware-efficient ansätze: builds a moonlab_diff circuit tape
  *    and back-propagates the Pauli-sum cotangent. Cost is ~2 forward
  *    passes per Hamiltonian term, independent of parameter count.
- * 2. Analytic parameter-shift rule (fallback) for UCCSD, symmetry-
- *    preserving, and custom ansaetze in the NOISE-FREE case:
- *    ∂E/∂θᵢ = (E(θ + π/2 eᵢ) - E(θ - π/2 eᵢ)) / 2.
+ *    (Falls back to the exact two-term parameter-shift rule
+ *    ∂E/∂θᵢ = [E(θ + π/2 eᵢ) - E(θ - π/2 eᵢ)] / 2 if adjoint setup declines.)
+ * 2. Exact four-term analytic parameter-shift rule for noise-free UCCSD and
+ *    symmetry-preserving ansätze (whose Givens / double-excitation generators
+ *    have frequency spectrum {1/2, 1}):
+ *    ∂E/∂θᵢ = c₁ [E(θ + π/2 eᵢ) - E(θ - π/2 eᵢ)]
+ *           + c₂ [E(θ + 3π/2 eᵢ) - E(θ - 3π/2 eᵢ)],
+ *    with c₁ = 1/4 + √2/8, c₂ = √2/8 - 1/4.
+ * 3. VQE_ANSATZ_CUSTOM: because a user callback's generator spectrum is opaque
+ *    (a parameter may enter multiple gates, scaled angles, or multi-qubit
+ *    generators), no fixed parameter-shift rule is guaranteed exact. By default
+ *    this function returns VQE_GRADIENT_ERR_NOT_EXACT and writes nothing,
+ *    UNLESS the caller opts into 2nd-order central differences (h = 1e-6) via
+ *    vqe_solver_set_allow_approximate_gradient(solver, 1).
  *
- * Exact-or-error contract (Eshkol RFC 4.4): when a noise model is attached and
- * enabled the parameter-shift rule runs on a stochastic energy and is no longer
- * the exact gradient of the ideal energy.  In that case this function returns
- * VQE_GRADIENT_ERR_NOT_EXACT and writes nothing, UNLESS the caller has opted in
- * via vqe_solver_set_allow_stochastic_gradient(solver, 1), in which case the
- * stochastic PSR is run and 0 is returned.
+ * Noise contract: when a noise model is attached and enabled, the energy is
+ * stochastic and no longer the exact gradient of the ideal energy. In that
+ * case this function returns VQE_GRADIENT_ERR_NOT_EXACT and writes nothing,
+ * UNLESS the caller has opted in via
+ * vqe_solver_set_allow_stochastic_gradient(solver, 1).
  *
  * @param solver VQE solver context
  * @param parameters Current parameters
@@ -749,12 +765,29 @@ MOONLAB_API int vqe_compute_gradient(
  * @brief Opt into (or out of) stochastic parameter-shift gradients under noise.
  *
  * @param solver VQE solver context
- * @param allow  Non-zero to permit stochastic PSR when a noise model is
+ * @param allow  Non-zero to permit stochastic gradients when a noise model is
  *               attached; zero (default) to keep the exact-or-error contract.
  * @stability evolving
  */
 MOONLAB_API void vqe_solver_set_allow_stochastic_gradient(vqe_solver_t *solver,
                                                           int allow);
+
+/**
+ * @brief Opt into (or out of) central-difference gradients for custom ansätze.
+ *
+ * Because a VQE_ANSATZ_CUSTOM callback's generator spectrum is opaque to the
+ * library, exact parameter-shift rules cannot be guaranteed. Opting in directs
+ * vqe_compute_gradient to compute a 2nd-order central difference (h = 1e-6),
+ * consistent with vqe_compute_qgt and vqe_compute_berry_curvature.
+ *
+ * @param solver VQE solver context
+ * @param allow  Non-zero to permit central-difference gradients on
+ *               VQE_ANSATZ_CUSTOM; zero (default) to keep the exact-or-error
+ *               contract.
+ * @stability evolving
+ */
+MOONLAB_API void vqe_solver_set_allow_approximate_gradient(vqe_solver_t *solver,
+                                                           int allow);
 
 /**
  * @brief Quantum geometric (Fubini-Study) tensor of the ansatz state.

@@ -55,6 +55,11 @@
  *
  * LIMITATIONS
  * -----------
+ * - Bit-order convention: MPS basis indices are MSB-first (site/qubit 0 is the
+ *   most significant bit in @c tn_mps_create_basis, @c tn_mps_amplitude,
+ *   @c tn_mps_to_statevector, @c tn_measure_bitstring_probability, and
+ *   @c tn_sample_*). By contrast, Moonlab's state-vector, CA-MPS, Clifford
+ *   tableau, and @c moonlab_diff APIs are LSB-first (qubit 0 is bit 0).
  * - Accuracy depends entirely on the truncated Schmidt spectrum
  *   across every bipartition; a single saturated bond silently breaks
  *   the rest of the simulation.  Track the truncation error field of

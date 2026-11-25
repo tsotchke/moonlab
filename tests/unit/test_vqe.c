@@ -1265,14 +1265,19 @@ static void test_custom_ansatz_end_to_end(void) {
 
         double grad_cus[4], grad_hea[4];
         rc = vqe_compute_gradient(s_cus, p, grad_cus);
-        CHECK(rc == 0, "vqe_compute_gradient succeeded on the custom ansatz");
+        CHECK(rc == VQE_GRADIENT_ERR_NOT_EXACT,
+              "vqe_compute_gradient refuses custom ansatz by default (exact-or-error, rc=%d)", rc);
+        vqe_solver_set_allow_approximate_gradient(s_cus, 1);
+        rc = vqe_compute_gradient(s_cus, p, grad_cus);
+        CHECK(rc == VQE_GRADIENT_SUCCESS,
+              "vqe_compute_gradient succeeds on custom ansatz when approximate gradient opted in");
         vqe_compute_gradient(s_hea, p, grad_hea);
         double dgr = 0.0;
         for (size_t i = 0; i < n; i++) {
             double d = fabs(grad_cus[i] - grad_hea[i]);
             if (d > dgr) dgr = d;
         }
-        CHECK(dgr < 1e-8, "custom gradient matches the built-in circuit (%.2e)", dgr);
+        CHECK(dgr < 1e-7, "custom central-diff gradient matches built-in circuit (%.2e)", dgr);
 
         CHECK(ctx.invocations > 0,
               "custom callback ran for every evaluation (%ld invocations)",
