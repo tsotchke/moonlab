@@ -826,6 +826,7 @@ set(QSIM_ALGORITHMS_SOURCES
     # Many-body localization.
     src/algorithms/mbl/mbl.c
     src/algorithms/dynamics/open_systems.c
+    src/ir/circuit_ir.c
 )
 
 # Visualization: circuit diagrams + Feynman diagrams.  Pure-render

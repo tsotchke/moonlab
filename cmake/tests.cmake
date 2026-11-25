@@ -111,6 +111,9 @@ add_test(NAME unit_k3_dynamics_control_metrology COMMAND test_k3_dynamics_contro
 add_executable(test_k4_qldpc_cultivation tests/unit/test_k4_qldpc_cultivation.c)
 target_link_libraries(test_k4_qldpc_cultivation PRIVATE quantumsim m)
 add_test(NAME unit_k4_qldpc_cultivation COMMAND test_k4_qldpc_cultivation)
+add_executable(test_k5_ir_compiler_qre tests/unit/test_k5_ir_compiler_qre.c)
+target_link_libraries(test_k5_ir_compiler_qre PRIVATE quantumsim m)
+add_test(NAME unit_k5_ir_compiler_qre COMMAND test_k5_ir_compiler_qre)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
