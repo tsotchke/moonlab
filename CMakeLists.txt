@@ -807,7 +807,10 @@ set(QSIM_ALGORITHMS_SOURCES
     # Native autograd for parameterized circuits (P5.19).
     src/algorithms/diff/differentiable.c
     # Error mitigation: zero-noise extrapolation (v0.2).
+    src/core/pauli_sparse.c
+    src/algorithms/chemistry/fermion_maps.c
     src/mitigation/zne.c
+    src/mitigation/primitive_mitigation.c
     # Cryptographic primitives: SHA3 + SHAKE (FIPS 202) -- foundation
     # for PQC (FIPS 203/204/205) and for extractor seeding in DI-QRNG.
     src/crypto/sha3/sha3.c

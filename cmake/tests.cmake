@@ -99,6 +99,9 @@
     add_executable(test_nondense_backends tests/unit/test_nondense_backends.c)
     target_link_libraries(test_nondense_backends PRIVATE quantumsim ${MATH_LIBRARY})
     add_test(NAME unit_nondense_backends COMMAND test_nondense_backends)
+add_executable(test_k1_pauli_spd_mitigation tests/unit/test_k1_pauli_spd_mitigation.c)
+target_link_libraries(test_k1_pauli_spd_mitigation PRIVATE quantumsim m)
+add_test(NAME unit_k1_pauli_spd_mitigation COMMAND test_k1_pauli_spd_mitigation)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
