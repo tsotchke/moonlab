@@ -9,6 +9,14 @@
 
 #include <complex.h>
 #include <math.h>
+#include <stdio.h>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 
@@ -1101,6 +1109,10 @@ int moonlab_qrng_probe_os_entropy(uint8_t* buf, size_t len, double* out_shannon_
     if (!buf || len == 0u) return -1;
 #if defined(__APPLE__) || defined(__FreeBSD__) || defined(__OpenBSD__)
     arc4random_buf(buf, len);
+#elif defined(_WIN32)
+    if (BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
+        return -1;
+    }
 #else
     FILE* f = fopen("/dev/urandom", "rb");
     if (!f) return -1;

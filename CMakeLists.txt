@@ -1055,6 +1055,13 @@ if(QSIM_BUILD_SHARED)
         # explicitly retain the same complete native ABI for GNU consumers.
         if(MINGW)
             target_link_options(quantumsim PRIVATE "-Wl,--export-all-symbols")
+            # Windows High-Entropy ASLR can place libquantumsim.dll >2 GiB away
+            # from MinGW-w64 consumer executables, overflowing 32-bit auto-import
+            # pseudo-relocations (exit code 0xc0000409). Keep DLL and consumers
+            # within the low 2 GiB address window on MinGW-w64.
+            target_link_options(quantumsim PUBLIC
+                "-Wl,--disable-high-entropy-va"
+                "-Wl,--default-image-base-low")
         endif()
     endif()
     # Linux shared builds have an explicit process-lifetime residency

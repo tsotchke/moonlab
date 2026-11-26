@@ -171,17 +171,17 @@ def pep440_version(version: str) -> str:
 
 
 def replace_one(path: Path, pattern: str, replacement: str) -> None:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     updated, count = re.subn(pattern, replacement, text, count=1, flags=re.MULTILINE)
     if count != 1:
         raise RuntimeError(f"could not update the expected version field in {path}")
-    path.write_text(updated)
+    path.write_text(updated, encoding="utf-8")
 
 
 def replace_version_matches(
     path: Path, pattern: str, version: str, expected_count: int
 ) -> None:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     updated, count = re.subn(
         pattern,
         lambda match: match.group(0).replace(match.group(1), version, 1),
@@ -192,7 +192,7 @@ def replace_version_matches(
         raise RuntimeError(
             f"expected {expected_count} version fields in {path}, found {count}"
         )
-    path.write_text(updated)
+    path.write_text(updated, encoding="utf-8")
 
 
 def set_version(version: str) -> None:
@@ -230,7 +230,7 @@ def set_version(version: str) -> None:
     )
     package_files.append(ROOT / "bindings/javascript/demo/package.json")
     for path in package_files:
-        payload = json.loads(path.read_text())
+        payload = json.loads(path.read_text(encoding="utf-8"))
         payload["version"] = version
         path.write_text(json.dumps(payload, indent=2) + "\n")
 
@@ -269,14 +269,14 @@ def set_version(version: str) -> None:
 
 
 def first_match(path: Path, pattern: str) -> str:
-    match = re.search(pattern, path.read_text(), flags=re.MULTILINE)
+    match = re.search(pattern, path.read_text(encoding="utf-8"), flags=re.MULTILINE)
     if not match:
         return "<missing>"
     return match.group(1)
 
 
 def check_version(tag: str | None) -> None:
-    version = (ROOT / "VERSION.txt").read_text().strip()
+    version = (ROOT / "VERSION.txt").read_text(encoding="utf-8").strip()
     python_version = pep440_version(version)
     errors: list[str] = []
 
@@ -329,7 +329,7 @@ def check_version(tag: str | None) -> None:
     for path in package_files:
         expect(
             f"npm {path.parent.name}",
-            str(json.loads(path.read_text()).get("version", "<missing>")),
+            str(json.loads(path.read_text(encoding="utf-8")).get("version", "<missing>")),
             version,
         )
 
@@ -366,7 +366,7 @@ def check_version(tag: str | None) -> None:
     )
     for label, relative_path, pattern, expected_count in CURRENT_VERSION_FIELDS:
         matches = re.findall(
-            pattern, (ROOT / relative_path).read_text(), re.MULTILINE
+            pattern, (ROOT / relative_path).read_text(encoding="utf-8"), re.MULTILINE
         )
         if len(matches) != expected_count:
             errors.append(
@@ -377,7 +377,7 @@ def check_version(tag: str | None) -> None:
             expect(f"{label} #{index}", actual, version)
     for label, relative_path, pattern, expected_count in VERSION_DEFAULTS:
         matches = re.findall(
-            pattern, (ROOT / relative_path).read_text(), re.MULTILINE
+            pattern, (ROOT / relative_path).read_text(encoding="utf-8"), re.MULTILINE
         )
         if len(matches) != expected_count:
             errors.append(

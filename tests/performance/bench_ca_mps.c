@@ -421,7 +421,11 @@ int main(int argc, char** argv) {
      * setup.  Caller can override by exporting MOONLAB_DISABLE_GPU
      * themselves before launch. */
     if (profile_sales && getenv("MOONLAB_DISABLE_GPU") == NULL) {
+        #ifdef _WIN32
+        if (!getenv("MOONLAB_DISABLE_GPU")) _putenv_s("MOONLAB_DISABLE_GPU", "1");
+#else
         setenv("MOONLAB_DISABLE_GPU", "1", 0);
+#endif
     }
     FILE* json = fopen(out_path, "w");
     if (!json) { fprintf(stderr, "cannot open %s for writing\n", out_path); return 1; }

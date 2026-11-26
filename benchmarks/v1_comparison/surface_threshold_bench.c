@@ -35,7 +35,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <psapi.h>
+#else
 #include <sys/resource.h>
+#endif
 #include <time.h>
 #include <limits.h>
 
@@ -72,13 +80,21 @@ static double now_s(void) {
 }
 
 static uint64_t peak_rss_bytes(void) {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS pmc;
+    if (K32GetProcessMemoryInfo(GetCurrentProcess(), &pmc, sizeof(pmc))) {
+        return (uint64_t)pmc.PeakWorkingSetSize;
+    }
+    return 0;
+#else
     struct rusage ru;
     if (getrusage(RUSAGE_SELF, &ru) != 0) return 0;
     uint64_t r = (uint64_t)ru.ru_maxrss;
 #if defined(__APPLE__)
-    return r;
+    return r;                /* already bytes */
 #else
-    return r * 1024ULL;
+    return r * 1024ULL;      /* Linux returns KiB */
+#endif
 #endif
 }
 

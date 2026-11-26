@@ -1636,27 +1636,60 @@ static tensor_qr_result_t *tensor_qr_householder_fallback(const tensor_t *mat) {
     for (uint32_t j = 0; j < k; j++) {
         uint32_t L = m - j;
         double complex *x = hh_W + j * m + j;
-        double xnorm = 0.0;
-        for (uint32_t i = 0; i < L; i++)
-            xnorm += creal(x[i]) * creal(x[i]) + cimag(x[i]) * cimag(x[i]);
-        xnorm = sqrt(xnorm);
+        double scale = 0.0;
+        for (uint32_t i = 0; i < L; i++) {
+            double ar = fabs(creal(x[i]));
+            double ai = fabs(cimag(x[i]));
+            if (ar > scale) scale = ar;
+            if (ai > scale) scale = ai;
+        }
 
-        if (xnorm < 1e-300) {
+        if (scale == 0.0 || !isfinite(scale)) {
             hh_vs[j * m] = 1.0;
             hh_tau[j] = 0.0;
             continue;
         }
 
-        double abs0 = cabs(x[0]);
-        double complex sign0 = (abs0 > 0.0) ? (x[0] / abs0) : 1.0;
-        for (uint32_t i = 0; i < L; i++) hh_vs[j * m + i] = x[i];
-        hh_vs[j * m] = x[0] + sign0 * xnorm;
+        double inv_scale = 1.0 / scale;
+        double xnorm_scaled = 0.0;
+        for (uint32_t i = 0; i < L; i++) {
+            double xr = creal(x[i]) * inv_scale;
+            double xi = cimag(x[i]) * inv_scale;
+            xnorm_scaled += xr * xr + xi * xi;
+        }
+        xnorm_scaled = sqrt(xnorm_scaled);
+        if (xnorm_scaled == 0.0 || !isfinite(xnorm_scaled)) {
+            hh_vs[j * m] = 1.0;
+            hh_tau[j] = 0.0;
+            continue;
+        }
+
+        double x0r = creal(x[0]) * inv_scale;
+        double x0i = cimag(x[0]) * inv_scale;
+        double abs0 = hypot(x0r, x0i);
+        double complex sign0 = (abs0 > 0.0) ? ((x0r + x0i * I) / abs0) : 1.0;
+        for (uint32_t i = 0; i < L; i++) {
+            hh_vs[j * m + i] = (creal(x[i]) * inv_scale) + (cimag(x[i]) * inv_scale) * I;
+        }
+        hh_vs[j * m] = (x0r + x0i * I) + sign0 * xnorm_scaled;
 
         double vnorm2 = 0.0;
-        for (uint32_t i = 0; i < L; i++)
-            vnorm2 += creal(hh_vs[j*m+i]) * creal(hh_vs[j*m+i])
-                    + cimag(hh_vs[j*m+i]) * cimag(hh_vs[j*m+i]);
-        hh_tau[j] = (vnorm2 > 0.0) ? 2.0 / vnorm2 : 0.0;
+        for (uint32_t i = 0; i < L; i++) {
+            double vr = creal(hh_vs[j*m+i]), vi = cimag(hh_vs[j*m+i]);
+            vnorm2 += vr * vr + vi * vi;
+        }
+        double vnorm = sqrt(vnorm2);
+        if (vnorm > 0.0 && isfinite(vnorm)) {
+            double inv_vnorm = 1.0 / vnorm;
+            for (uint32_t i = 0; i < L; i++) {
+                hh_vs[j * m + i] = (creal(hh_vs[j * m + i]) * inv_vnorm)
+                                 + (cimag(hh_vs[j * m + i]) * inv_vnorm) * I;
+            }
+            hh_tau[j] = 2.0;
+        } else {
+            hh_vs[j * m] = 1.0;
+            hh_tau[j] = 0.0;
+        }
 
         for (uint32_t c = j; c < n; c++) {
             double complex *col = hh_W + c * m + j;

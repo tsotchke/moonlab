@@ -70,7 +70,11 @@ static void bench(uint32_t M, uint32_t K, uint32_t N) {
 
     /* CPU reference: force the threshold to infinity so we never
      * dispatch to the GPU path. */
+    #ifdef _WIN32
+    _putenv_s("MOONLAB_TENSOR_GPU_THRESHOLD_MUL", "99999999999999999");
+#else
     setenv("MOONLAB_TENSOR_GPU_THRESHOLD_MUL", "99999999999999999", 1);
+#endif
     tensor_t* Cref = tensor_matmul(A, B);
     for (int r = 0; r < n_runs; r++) {
         double t0 = now_us();
@@ -81,7 +85,11 @@ static void bench(uint32_t M, uint32_t K, uint32_t N) {
     bench_stats_t cpu_s = bench_stats_compute(cpu_samples, n_runs);
 
     /* GPU: restore the tier-aware threshold default. */
+    #ifdef _WIN32
+    _putenv_s("MOONLAB_TENSOR_GPU_THRESHOLD_MUL", "");
+#else
     unsetenv("MOONLAB_TENSOR_GPU_THRESHOLD_MUL");
+#endif
     tensor_t* Cgpu = tensor_matmul(A, B);
     for (int r = 0; r < n_runs; r++) {
         double t0 = now_us();

@@ -303,7 +303,124 @@ qs_error_t sparse_hamiltonian_diagonalize(sparse_hamiltonian_t *h) {
     if (h->eigensystem_computed) return QS_SUCCESS;
 
 #if !MBL_HAS_LAPACK
-    return QS_ERROR_INVALID_STATE;
+    /* Portable in-tree cyclic Jacobi Hermitian eigensolver (Windows / WASM /
+     * no-LAPACK builds). Converges to machine precision for all Hermitian
+     * dense matrices of exact-diagonalisation size (L <= 10). */
+    uint32_t dim = h->dim;
+    if (dim == 0) return QS_ERROR_INVALID_STATE;
+
+    double complex *A = calloc((size_t)dim * dim, sizeof(double complex));
+    double complex *V = calloc((size_t)dim * dim, sizeof(double complex));
+    h->eigenvalues = malloc(dim * sizeof(double));
+    h->eigenvectors = malloc((size_t)dim * dim * sizeof(double complex));
+    if (!A || !V || !h->eigenvalues || !h->eigenvectors) {
+        free(A); free(V); free(h->eigenvalues); free(h->eigenvectors);
+        h->eigenvalues = NULL; h->eigenvectors = NULL;
+        return QS_ERROR_OUT_OF_MEMORY;
+    }
+
+    for (uint32_t row = 0; row < dim; row++) {
+        V[row + (size_t)row * dim] = 1.0 + 0.0 * I;
+        for (uint32_t idx = h->row_ptr[row]; idx < h->row_ptr[row + 1]; idx++) {
+            uint32_t col = h->col_indices[idx];
+            A[row + (size_t)col * dim] = h->values[idx];
+        }
+    }
+    /* Symmetrize Hermitian A[p,q] = conj(A[q,p]) */
+    for (uint32_t p_i = 0; p_i < dim; p_i++) {
+        A[p_i + (size_t)p_i * dim] = creal(A[p_i + (size_t)p_i * dim]);
+        for (uint32_t q_i = p_i + 1; q_i < dim; q_i++) {
+            double complex avg = 0.5 * (A[p_i + (size_t)q_i * dim] + conj(A[q_i + (size_t)p_i * dim]));
+            A[p_i + (size_t)q_i * dim] = avg;
+            A[q_i + (size_t)p_i * dim] = conj(avg);
+        }
+    }
+
+    const int max_sweeps = 60;
+    for (int sweep = 0; sweep < max_sweeps; sweep++) {
+        double off_norm = 0.0;
+        for (uint32_t p_i = 0; p_i < dim; p_i++) {
+            for (uint32_t q_i = p_i + 1; q_i < dim; q_i++) {
+                double mag = cabs(A[p_i + (size_t)q_i * dim]);
+                off_norm += mag * mag;
+            }
+        }
+        if (sqrt(2.0 * off_norm) < 1e-13) break;
+
+        for (uint32_t p_i = 0; p_i < dim; p_i++) {
+            for (uint32_t q_i = p_i + 1; q_i < dim; q_i++) {
+                double complex apq = A[p_i + (size_t)q_i * dim];
+                double mag = cabs(apq);
+                if (mag < 1e-15) continue;
+
+                double app = creal(A[p_i + (size_t)p_i * dim]);
+                double aqq = creal(A[q_i + (size_t)q_i * dim]);
+                double tau = (aqq - app) / (2.0 * mag);
+                double t_rot = (tau >= 0.0)
+                    ? (1.0 / (tau + sqrt(1.0 + tau * tau)))
+                    : (-1.0 / (-tau + sqrt(1.0 + tau * tau)));
+                double c_rot = 1.0 / sqrt(1.0 + t_rot * t_rot);
+                double s_rot = t_rot * c_rot;
+                double complex phase = apq / mag;
+                double complex s_c = s_rot * phase;
+
+                /* Update rows/cols k != p, q: A' = U^H A U with U = [[c, s*phase], [-s*conj(phase), c]] */
+                for (uint32_t k = 0; k < dim; k++) {
+                    if (k == p_i || k == q_i) continue;
+                    double complex akp = A[k + (size_t)p_i * dim];
+                    double complex akq = A[k + (size_t)q_i * dim];
+                    double complex new_kp = c_rot * akp - conj(s_c) * akq;
+                    double complex new_kq = s_c * akp + c_rot * akq;
+                    A[k + (size_t)p_i * dim] = new_kp;
+                    A[p_i + (size_t)k * dim] = conj(new_kp);
+                    A[k + (size_t)q_i * dim] = new_kq;
+                    A[q_i + (size_t)k * dim] = conj(new_kq);
+                }
+                A[p_i + (size_t)p_i * dim] = app - t_rot * mag;
+                A[q_i + (size_t)q_i * dim] = aqq + t_rot * mag;
+                A[p_i + (size_t)q_i * dim] = 0.0;
+                A[q_i + (size_t)p_i * dim] = 0.0;
+
+                for (uint32_t k = 0; k < dim; k++) {
+                    double complex vkp = V[k + (size_t)p_i * dim];
+                    double complex vkq = V[k + (size_t)q_i * dim];
+                    V[k + (size_t)p_i * dim] = c_rot * vkp - conj(s_c) * vkq;
+                    V[k + (size_t)q_i * dim] = s_c * vkp + c_rot * vkq;
+                }
+            }
+        }
+    }
+
+    /* Extract and sort eigenvalues ascending along with eigenvector columns */
+    uint32_t *order = malloc(dim * sizeof(uint32_t));
+    if (!order) {
+        free(A); free(V); free(h->eigenvalues); free(h->eigenvectors);
+        h->eigenvalues = NULL; h->eigenvectors = NULL;
+        return QS_ERROR_OUT_OF_MEMORY;
+    }
+    for (uint32_t i = 0; i < dim; i++) order[i] = i;
+    for (uint32_t i = 0; i < dim; i++) {
+        uint32_t best = i;
+        for (uint32_t j = i + 1; j < dim; j++) {
+            if (creal(A[order[j] + (size_t)order[j] * dim]) <
+                creal(A[order[best] + (size_t)order[best] * dim])) {
+                best = j;
+            }
+        }
+        uint32_t tmp = order[i]; order[i] = order[best]; order[best] = tmp;
+    }
+    for (uint32_t col = 0; col < dim; col++) {
+        uint32_t src = order[col];
+        h->eigenvalues[col] = creal(A[src + (size_t)src * dim]);
+        for (uint32_t row = 0; row < dim; row++) {
+            h->eigenvectors[row + (size_t)col * dim] = V[row + (size_t)src * dim];
+        }
+    }
+    free(order);
+    free(A);
+    free(V);
+    h->eigensystem_computed = true;
+    return QS_SUCCESS;
 #else
     uint32_t dim = h->dim;
 

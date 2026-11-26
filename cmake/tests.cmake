@@ -1606,10 +1606,13 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     # version field matches VERSION.txt at the repo root.  Cheap and
     # fast; runs on every ctest invocation because version skew is the
     # kind of mistake that hides until release time.
-    add_test(NAME bindings_version_sync
-             COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_binding_versions.sh)
-    set_tests_properties(bindings_version_sync PROPERTIES
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    find_program(QSIM_BASH_EXECUTABLE NAMES bash sh)
+    if(QSIM_BASH_EXECUTABLE)
+        add_test(NAME bindings_version_sync
+                 COMMAND ${QSIM_BASH_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/check_binding_versions.sh)
+        set_tests_properties(bindings_version_sync PROPERTIES
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+    endif()
 
     # Rust bindings smoke — cargo test in bindings/rust/moonlab, only
     # if the crate root and a toolchain meeting Cargo.toml's Rust 1.86
