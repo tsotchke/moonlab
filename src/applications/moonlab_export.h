@@ -132,8 +132,8 @@ _Static_assert(sizeof(moonlab_complex_double) == 2 * sizeof(double),
  * feature-discovery by downstream consumers; it is NOT linked to the
  * package version. Consumers should check (major, minor) and refuse to
  * bind if they require a newer minor than the installed library. */
-#define MOONLAB_ABI_VERSION_MAJOR 0
-#define MOONLAB_ABI_VERSION_MINOR 9
+#define MOONLAB_ABI_VERSION_MAJOR 1
+#define MOONLAB_ABI_VERSION_MINOR 0
 #define MOONLAB_ABI_VERSION_PATCH 0
 
 /**
@@ -170,6 +170,14 @@ MOONLAB_API void moonlab_abi_version(int* major, int* minor, int* patch);
 #define MOONLAB_CAP_TDVP_ADAPTIVE   (UINT64_C(1) << 11)
 #define MOONLAB_CAP_QRNG_STATUS     (UINT64_C(1) << 12)
 #define MOONLAB_CAP_QGTL_CCX        (UINT64_C(1) << 13)
+#define MOONLAB_CAP_NONDENSE_K0     (UINT64_C(1) << 14)
+#define MOONLAB_CAP_SPARSE_PAULI    (UINT64_C(1) << 15)
+#define MOONLAB_CAP_TN_FRONTIER     (UINT64_C(1) << 16)
+#define MOONLAB_CAP_OPEN_SYSTEMS    (UINT64_C(1) << 17)
+#define MOONLAB_CAP_QLDPC_DECODERS  (UINT64_C(1) << 18)
+#define MOONLAB_CAP_OPENQASM3_QIR   (UINT64_C(1) << 19)
+#define MOONLAB_CAP_PQC_SUITE       (UINT64_C(1) << 20)
+#define MOONLAB_CAP_ML_ADJOINT_DLPACK (UINT64_C(1) << 21)
 
 /**
  * @brief Versioned runtime precision and feature-capability descriptor.
@@ -188,6 +196,11 @@ typedef struct {
     uint32_t max_qubits;    /**< Compiled MAX_QUBITS limit */
     uint64_t feature_flags; /**< MOONLAB_CAP_* bitmask */
 } moonlab_runtime_capabilities_v1;
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(moonlab_runtime_capabilities_v1) == 40u,
+               "ABI 1.0.0 lock: moonlab_runtime_capabilities_v1 size must stay 40 bytes");
+#endif
 
 /**
  * @brief Populate @p out with Moonlab's runtime precision and feature flags.

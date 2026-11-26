@@ -349,8 +349,8 @@ static int test_version(void* h) {
                         "%d.%d.%d\n", major, minor, patch);
         return 1;
     }
-    if (major != 0 || minor != 9 || patch != 0) {
-        fprintf(stderr, "moonlab_abi_version = %d.%d.%d, expected 0.9.0\n",
+    if (major != 1 || minor != 0 || patch != 0) {
+        fprintf(stderr, "moonlab_abi_version = %d.%d.%d, expected 1.0.0\n",
                 major, minor, patch);
         return 1;
     }
@@ -1648,7 +1648,7 @@ int main(void) {
             caps_v1_t caps;
             if (get_caps(NULL) != -1 || get_caps(&caps) != 0 ||
                 caps.struct_size != sizeof(caps) || caps.api_version != 1u ||
-                caps.abi_major != 0 || caps.abi_minor != 9 ||
+                caps.abi_major != 1 || caps.abi_minor != 0 ||
                 caps.state_dtype != 1u || caps.max_qubits < 20 ||
                 (caps.feature_flags & 1u) == 0 || (caps.feature_flags & (1ULL << 9)) == 0) {
                 fprintf(stderr, "moonlab_get_runtime_capabilities validation failed\n");
@@ -1698,7 +1698,9 @@ int main(void) {
                         rc_q, sum.best_energy, sum.final_norm);
                 failures++;
             }
-            if (!failures) fprintf(stdout, "ABI 0.9.0 capabilities + annealing v2 OK\n");
+            if (!dlsym(h, "moonlab_ml_qnn_forward_backward_batch")) { fprintf(stderr, "ABI 1.0.0 missing D11 ML adjoint symbol\n"); failures++; }
+            if ((caps.feature_flags & (UINT64_C(1) << 14)) == 0 || (caps.feature_flags & (UINT64_C(1) << 21)) == 0) { fprintf(stderr, "ABI 1.0.0 missing K0/D11 capability bits\n"); failures++; }
+            if (!failures) fprintf(stdout, "ABI 1.0.0 capabilities + K0-K6 + D11 ML + annealing v2 OK\n");
         }
     }
 

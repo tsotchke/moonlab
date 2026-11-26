@@ -833,6 +833,7 @@ set(QSIM_ALGORITHMS_SOURCES
     src/algorithms/chemistry/chemistry_frontier.c
     src/algorithms/sciml/qsp_pde_verify.c
     src/applications/network_hep_bio.c
+    src/algorithms/ml/quantum_ml_substrate.c
 )
 
 # Visualization: circuit diagrams + Feynman diagrams.  Pure-render

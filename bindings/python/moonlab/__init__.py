@@ -388,3 +388,30 @@ if _DECODER_AVAILABLE:
         'decoder_slot_available',
         'decoder_slot_name',
     ]
+
+try:
+    from .ml_substrate import (
+        MoonlabTensor,
+        BatchedAdjointQNN,
+        TTLoRALinear,
+        MPSBornMachine,
+        diagnose_trainability,
+        projected_quantum_kernel,
+        equivariant_qnn_forward,
+        quantum_reservoir_features,
+        qbm_free_energy,
+    )
+    _ML_SUBSTRATE_AVAILABLE = True
+    __all__ += [
+        "MoonlabTensor",
+        "BatchedAdjointQNN",
+        "TTLoRALinear",
+        "MPSBornMachine",
+        "diagnose_trainability",
+        "projected_quantum_kernel",
+        "equivariant_qnn_forward",
+        "quantum_reservoir_features",
+        "qbm_free_energy",
+    ]
+except Exception:
+    _ML_SUBSTRATE_AVAILABLE = False

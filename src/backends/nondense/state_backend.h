@@ -36,6 +36,10 @@ typedef struct moonlab_bitvec {
     uint64_t words[MOONLAB_BITVEC_WORDS];
 } moonlab_bitvec_t;
 
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(moonlab_bitvec_t) == 128u, "ABI 1.0.0 lock: moonlab_bitvec_t must be 128 bytes");
+#endif
+
 static inline void moonlab_bitvec_zero(moonlab_bitvec_t* b) {
     for (size_t i = 0; i < MOONLAB_BITVEC_WORDS; ++i) b->words[i] = 0ULL;
 }
@@ -176,6 +180,10 @@ typedef struct moonlab_nd_vtable {
     moonlab_nd_status_t (*import_sparse)(void* impl, const moonlab_bitvec_t* keys,
                                          const double _Complex* vals, size_t nnz);
 } moonlab_nd_vtable_t;
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(moonlab_nd_vtable_t) == sizeof(void*) * 15u, "ABI 1.0.0 lock: moonlab_nd_vtable_t layout pinned");
+#endif
 
 /* ---- Public K0 API -------------------------------------------------- */
 

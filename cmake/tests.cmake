@@ -123,6 +123,9 @@ add_test(NAME unit_domains_fab_materials_chem COMMAND test_domains_fab_materials
 add_executable(test_domains_qsp_net_hep_bio tests/unit/test_domains_qsp_net_hep_bio.c)
 target_link_libraries(test_domains_qsp_net_hep_bio PRIVATE quantumsim m)
 add_test(NAME unit_domains_qsp_net_hep_bio COMMAND test_domains_qsp_net_hep_bio)
+add_executable(test_d11_ml_substrate tests/unit/test_d11_ml_substrate.c)
+target_link_libraries(test_d11_ml_substrate PRIVATE quantumsim m)
+add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
