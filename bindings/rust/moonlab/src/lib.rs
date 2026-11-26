@@ -38,7 +38,6 @@
 //! All memory is automatically managed through Rust's ownership system.
 
 pub mod admission_hook;
-pub mod annealing;
 pub mod bell;
 pub mod ca_mps;
 pub mod ca_peps;

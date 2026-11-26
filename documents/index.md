@@ -89,5 +89,5 @@ Moonlab Quantum Simulator is open-source software. See the LICENSE file for deta
 
 ---
 
-**Version**: 1.2.1 (ABI 0.8.0)
+**Version**: 1.4.0 (ABI 0.8.0)
 **Last Updated**: August 2026

@@ -1,7 +1,7 @@
 # Moonlab Debian Debug Build
 FROM debian:12-slim
 
-ARG VERSION=1.2.1
+ARG VERSION=1.4.0
 LABEL org.opencontainers.image.version="${VERSION}"
 ENV DEBIAN_FRONTEND=noninteractive
 

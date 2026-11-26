@@ -30,12 +30,12 @@
 //! // probs[7] ≈ 0.5 (|111⟩)
 //! ```
 
-use crate::error::{QuantumError, Result};
-use moonlab_sys as ffi;
-use num_complex::Complex64;
 use std::marker::PhantomData;
-use std::mem::MaybeUninit;
 use std::ptr::NonNull;
+use std::mem::MaybeUninit;
+use num_complex::Complex64;
+use moonlab_sys as ffi;
+use crate::error::{QuantumError, Result};
 
 /// Maximum number of qubits supported by the simulator.
 pub const MAX_QUBITS: usize = 32;
@@ -139,9 +139,13 @@ impl StateView<'_> {
     /// This is the only constructor, and it is crate-private: outside the
     /// crate a `StateView` can only be obtained as a callback argument,
     /// where the trampoline has already discharged these obligations.
-    pub(crate) unsafe fn from_raw(ptr: *mut ffi::quantum_state_t, num_qubits: usize) -> Self {
+    pub(crate) unsafe fn from_raw(
+        ptr: *mut ffi::quantum_state_t,
+        num_qubits: usize,
+    ) -> Self {
         Self {
-            inner: NonNull::new(ptr).expect("StateView::from_raw called with a null state pointer"),
+            inner: NonNull::new(ptr)
+                .expect("StateView::from_raw called with a null state pointer"),
             num_qubits,
             _marker: PhantomData,
         }
@@ -249,10 +253,7 @@ macro_rules! impl_state_ops {
             pub fn prob_zero(&self, qubit: usize) -> Result<f64> {
                 self.check_qubit(qubit)?;
                 unsafe {
-                    Ok(ffi::measurement_probability_zero(
-                        self.as_ptr(),
-                        qubit as i32,
-                    ))
+                    Ok(ffi::measurement_probability_zero(self.as_ptr(), qubit as i32))
                 }
             }
 
@@ -260,10 +261,7 @@ macro_rules! impl_state_ops {
             pub fn prob_one(&self, qubit: usize) -> Result<f64> {
                 self.check_qubit(qubit)?;
                 unsafe {
-                    Ok(ffi::measurement_probability_one(
-                        self.as_ptr(),
-                        qubit as i32,
-                    ))
+                    Ok(ffi::measurement_probability_one(self.as_ptr(), qubit as i32))
                 }
             }
 
@@ -291,7 +289,9 @@ macro_rules! impl_state_ops {
             /// Returns Err for states with num_qubits != 2.
             pub fn concurrence(&self) -> Result<f64> {
                 if self.num_qubits != 2 {
-                    return Err(QuantumError::InvalidQubit { index: 0, max: 2 });
+                    return Err(QuantumError::InvalidQubit {
+                        index: 0, max: 2,
+                    });
                 }
                 Ok(unsafe { ffi::entanglement_concurrence_2qubit(self.as_ptr()) })
             }
@@ -300,7 +300,9 @@ macro_rules! impl_state_ops {
             /// Returns Err for states with num_qubits != 2.
             pub fn negativity(&self) -> Result<f64> {
                 if self.num_qubits != 2 {
-                    return Err(QuantumError::InvalidQubit { index: 0, max: 2 });
+                    return Err(QuantumError::InvalidQubit {
+                        index: 0, max: 2,
+                    });
                 }
                 Ok(unsafe { ffi::entanglement_negativity_2qubit(self.as_ptr()) })
             }
@@ -360,9 +362,7 @@ macro_rules! impl_state_ops {
             /// Apply Pauli-X (NOT) gate to a qubit.
             pub fn x(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_pauli_x(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_pauli_x(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -370,9 +370,7 @@ macro_rules! impl_state_ops {
             /// Apply Pauli-Y gate to a qubit.
             pub fn y(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_pauli_y(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_pauli_y(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -380,9 +378,7 @@ macro_rules! impl_state_ops {
             /// Apply Pauli-Z gate to a qubit.
             pub fn z(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_pauli_z(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_pauli_z(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -392,9 +388,7 @@ macro_rules! impl_state_ops {
             /// Creates superposition: H|0⟩ = (|0⟩ + |1⟩)/√2
             pub fn h(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_hadamard(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_hadamard(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -402,9 +396,7 @@ macro_rules! impl_state_ops {
             /// Apply S gate (phase gate, √Z) to a qubit.
             pub fn s(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_s(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_s(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -412,9 +404,7 @@ macro_rules! impl_state_ops {
             /// Apply S† gate (inverse of S) to a qubit.
             pub fn sdg(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_s_dagger(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_s_dagger(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -422,9 +412,7 @@ macro_rules! impl_state_ops {
             /// Apply T gate (π/8 gate, √S) to a qubit.
             pub fn t(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_t(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_t(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -432,9 +420,7 @@ macro_rules! impl_state_ops {
             /// Apply T† gate (inverse of T) to a qubit.
             pub fn tdg(&mut self, qubit: usize) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_t_dagger(self.as_ptr(), qubit as i32);
-                    }
+                    unsafe { ffi::gate_t_dagger(self.as_ptr(), qubit as i32); }
                 }
                 self
             }
@@ -442,9 +428,7 @@ macro_rules! impl_state_ops {
             /// Apply rotation around X-axis by angle theta.
             pub fn rx(&mut self, qubit: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_rx(self.as_ptr(), qubit as i32, theta);
-                    }
+                    unsafe { ffi::gate_rx(self.as_ptr(), qubit as i32, theta); }
                 }
                 self
             }
@@ -452,9 +436,7 @@ macro_rules! impl_state_ops {
             /// Apply rotation around Y-axis by angle theta.
             pub fn ry(&mut self, qubit: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_ry(self.as_ptr(), qubit as i32, theta);
-                    }
+                    unsafe { ffi::gate_ry(self.as_ptr(), qubit as i32, theta); }
                 }
                 self
             }
@@ -462,9 +444,7 @@ macro_rules! impl_state_ops {
             /// Apply rotation around Z-axis by angle theta.
             pub fn rz(&mut self, qubit: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_rz(self.as_ptr(), qubit as i32, theta);
-                    }
+                    unsafe { ffi::gate_rz(self.as_ptr(), qubit as i32, theta); }
                 }
                 self
             }
@@ -472,9 +452,7 @@ macro_rules! impl_state_ops {
             /// Apply phase gate with custom phase angle.
             pub fn phase(&mut self, qubit: usize, phi: f64) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_phase(self.as_ptr(), qubit as i32, phi);
-                    }
+                    unsafe { ffi::gate_phase(self.as_ptr(), qubit as i32, phi); }
                 }
                 self
             }
@@ -482,9 +460,7 @@ macro_rules! impl_state_ops {
             /// Apply arbitrary single-qubit unitary U3(θ, φ, λ).
             pub fn u3(&mut self, qubit: usize, theta: f64, phi: f64, lambda: f64) -> &mut Self {
                 if self.check_qubit(qubit).is_ok() {
-                    unsafe {
-                        ffi::gate_u3(self.as_ptr(), qubit as i32, theta, phi, lambda);
-                    }
+                    unsafe { ffi::gate_u3(self.as_ptr(), qubit as i32, theta, phi, lambda); }
                 }
                 self
             }
@@ -499,9 +475,7 @@ macro_rules! impl_state_ops {
             pub fn cnot(&mut self, control: usize, target: usize) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_cnot(self.as_ptr(), control as i32, target as i32);
-                        }
+                        unsafe { ffi::gate_cnot(self.as_ptr(), control as i32, target as i32); }
                     }
                 }
                 self
@@ -517,9 +491,7 @@ macro_rules! impl_state_ops {
             pub fn cz(&mut self, control: usize, target: usize) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_cz(self.as_ptr(), control as i32, target as i32);
-                        }
+                        unsafe { ffi::gate_cz(self.as_ptr(), control as i32, target as i32); }
                     }
                 }
                 self
@@ -529,9 +501,7 @@ macro_rules! impl_state_ops {
             pub fn cy(&mut self, control: usize, target: usize) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_cy(self.as_ptr(), control as i32, target as i32);
-                        }
+                        unsafe { ffi::gate_cy(self.as_ptr(), control as i32, target as i32); }
                     }
                 }
                 self
@@ -541,9 +511,7 @@ macro_rules! impl_state_ops {
             pub fn swap(&mut self, qubit1: usize, qubit2: usize) -> &mut Self {
                 if self.check_qubit(qubit1).is_ok() && self.check_qubit(qubit2).is_ok() {
                     if qubit1 != qubit2 {
-                        unsafe {
-                            ffi::gate_swap(self.as_ptr(), qubit1 as i32, qubit2 as i32);
-                        }
+                        unsafe { ffi::gate_swap(self.as_ptr(), qubit1 as i32, qubit2 as i32); }
                     }
                 }
                 self
@@ -553,9 +521,7 @@ macro_rules! impl_state_ops {
             pub fn crx(&mut self, control: usize, target: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_crx(self.as_ptr(), control as i32, target as i32, theta);
-                        }
+                        unsafe { ffi::gate_crx(self.as_ptr(), control as i32, target as i32, theta); }
                     }
                 }
                 self
@@ -565,9 +531,7 @@ macro_rules! impl_state_ops {
             pub fn cry(&mut self, control: usize, target: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_cry(self.as_ptr(), control as i32, target as i32, theta);
-                        }
+                        unsafe { ffi::gate_cry(self.as_ptr(), control as i32, target as i32, theta); }
                     }
                 }
                 self
@@ -577,9 +541,7 @@ macro_rules! impl_state_ops {
             pub fn crz(&mut self, control: usize, target: usize, theta: f64) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_crz(self.as_ptr(), control as i32, target as i32, theta);
-                        }
+                        unsafe { ffi::gate_crz(self.as_ptr(), control as i32, target as i32, theta); }
                     }
                 }
                 self
@@ -589,9 +551,7 @@ macro_rules! impl_state_ops {
             pub fn cphase(&mut self, control: usize, target: usize, phi: f64) -> &mut Self {
                 if self.check_qubit(control).is_ok() && self.check_qubit(target).is_ok() {
                     if control != target {
-                        unsafe {
-                            ffi::gate_cphase(self.as_ptr(), control as i32, target as i32, phi);
-                        }
+                        unsafe { ffi::gate_cphase(self.as_ptr(), control as i32, target as i32, phi); }
                     }
                 }
                 self
@@ -602,24 +562,12 @@ macro_rules! impl_state_ops {
             // ================================================================
 
             /// Apply Toffoli (CCNOT) gate.
-            pub fn toffoli(
-                &mut self,
-                control1: usize,
-                control2: usize,
-                target: usize,
-            ) -> &mut Self {
+            pub fn toffoli(&mut self, control1: usize, control2: usize, target: usize) -> &mut Self {
                 if self.check_qubit(control1).is_ok()
                     && self.check_qubit(control2).is_ok()
                     && self.check_qubit(target).is_ok()
                 {
-                    unsafe {
-                        ffi::gate_toffoli(
-                            self.as_ptr(),
-                            control1 as i32,
-                            control2 as i32,
-                            target as i32,
-                        );
-                    }
+                    unsafe { ffi::gate_toffoli(self.as_ptr(), control1 as i32, control2 as i32, target as i32); }
                 }
                 self
             }
@@ -636,14 +584,7 @@ macro_rules! impl_state_ops {
                     && self.check_qubit(target1).is_ok()
                     && self.check_qubit(target2).is_ok()
                 {
-                    unsafe {
-                        ffi::gate_fredkin(
-                            self.as_ptr(),
-                            control as i32,
-                            target1 as i32,
-                            target2 as i32,
-                        );
-                    }
+                    unsafe { ffi::gate_fredkin(self.as_ptr(), control as i32, target1 as i32, target2 as i32); }
                 }
                 self
             }
@@ -699,19 +640,25 @@ macro_rules! impl_state_ops {
             /// Returns ⟨ψ|Z|ψ⟩ ∈ [-1, 1].
             pub fn expectation_z(&self, qubit: usize) -> Result<f64> {
                 self.check_qubit(qubit)?;
-                unsafe { Ok(ffi::measurement_expectation_z(self.as_ptr(), qubit as i32)) }
+                unsafe {
+                    Ok(ffi::measurement_expectation_z(self.as_ptr(), qubit as i32))
+                }
             }
 
             /// Compute expectation value of X operator on a qubit.
             pub fn expectation_x(&self, qubit: usize) -> Result<f64> {
                 self.check_qubit(qubit)?;
-                unsafe { Ok(ffi::measurement_expectation_x(self.as_ptr(), qubit as i32)) }
+                unsafe {
+                    Ok(ffi::measurement_expectation_x(self.as_ptr(), qubit as i32))
+                }
             }
 
             /// Compute expectation value of Y operator on a qubit.
             pub fn expectation_y(&self, qubit: usize) -> Result<f64> {
                 self.check_qubit(qubit)?;
-                unsafe { Ok(ffi::measurement_expectation_y(self.as_ptr(), qubit as i32)) }
+                unsafe {
+                    Ok(ffi::measurement_expectation_y(self.as_ptr(), qubit as i32))
+                }
             }
 
             /// Compute ZZ correlation between two qubits.
@@ -721,11 +668,7 @@ macro_rules! impl_state_ops {
                 self.check_qubit(qubit_i)?;
                 self.check_qubit(qubit_j)?;
                 unsafe {
-                    Ok(ffi::measurement_correlation_zz(
-                        self.as_ptr(),
-                        qubit_i as i32,
-                        qubit_j as i32,
-                    ))
+                    Ok(ffi::measurement_correlation_zz(self.as_ptr(), qubit_i as i32, qubit_j as i32))
                 }
             }
         }
@@ -860,11 +803,7 @@ impl NoiseContext<'_> {
         noise: *const ffi::noise_model_t,
         entropy: *mut ffi::quantum_entropy_ctx_t,
     ) -> Self {
-        Self {
-            noise,
-            entropy,
-            _marker: PhantomData,
-        }
+        Self { noise, entropy, _marker: PhantomData }
     }
 
     /// Whether a noise model is attached.

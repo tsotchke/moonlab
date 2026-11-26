@@ -12,7 +12,7 @@ import {
 
 describe('@tsotchkecorp/moonlab-react public surface', () => {
   it('reports the release version and exports hooks', () => {
-    expect(VERSION).toBe('1.2.1');
+    expect(VERSION).toBe('1.4.0');
     expect(useQuantumState).toBeTypeOf('function');
     expect(useCircuit).toBeTypeOf('function');
   });

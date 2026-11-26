@@ -1,6 +1,6 @@
 # Stable ABI contract -- v1.x
 
-**Current released package:** 1.2.1
+**Current released package:** 1.4.0
 **Current stable ABI:** 0.9.0
 
 ## Scope
@@ -491,13 +491,13 @@ mechanism (Python `DeprecationWarning`, Rust `#[deprecated]`, JS
 
 | Language | Crate / package                   | Current version |
 |----------|-----------------------------------|------------------|
-| C        | `libquantumsim.{so,dylib,dll}`    | released package 1.2.1 / ABI 0.8.0 |
-| Python   | `moonlab` (pip)                   | follows the package version (1.2.1) |
-| Rust     | `moonlab` + `moonlab-sys` crates  | follows the package version (1.2.1) |
-| JS       | `@tsotchkecorp/moonlab`           | follows the package version (1.2.1) |
+| C        | `libquantumsim.{so,dylib,dll}`    | released package 1.4.0 / ABI 0.8.0 |
+| Python   | `moonlab` (pip)                   | follows the package version (1.4.0) |
+| Rust     | `moonlab` + `moonlab-sys` crates  | follows the package version (1.4.0) |
+| JS       | `@tsotchkecorp/moonlab`           | follows the package version (1.4.0) |
 
 Each binding crate/package revs alongside the C library's package version
-(currently 1.2.1) and stays within the same 1.x compatibility line as the
+(currently 1.4.0) and stays within the same 1.x compatibility line as the
 stable C ABI (currently 0.8.0). Breaking changes in the language idiom of a
 single binding (e.g. switching Rust's `Vec<f64>` to `Box<[f64]>`) are
 allowed but rare; each binding's CHANGELOG records them with semver

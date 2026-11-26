@@ -1,7 +1,7 @@
 # Moonlab Platform Specification
 
 **Original baseline:** 0.2.0-dev.
-**Current shipping version:** 1.2.1.
+**Current shipping version:** 1.4.0.
 **Status:** prescriptive design contract. Roadmap/status statements below that
 name v0.3 are historical targets, not current release claims. For the shipping
 surface use `docs/README.md`, `docs/release/v1.2.1-release-notes.md`, and

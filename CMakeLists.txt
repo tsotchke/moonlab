@@ -755,6 +755,9 @@ set(QSIM_BACKEND_SOURCES
     src/qec/stim_circuit.c
     src/qec/stim_dem.c
     src/qec/qldpc_decoders.c
+    src/qec/dem_graph.c
+    src/qec/sparse_blossom.c
+    src/qec/mwpm_decoder.c
 )
 
 set(QSIM_ALGORITHMS_SOURCES

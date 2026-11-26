@@ -30,16 +30,19 @@
 use crate::error::{QuantumError, Result};
 use crate::state::{NoiseContext, StateView, MAX_QUBITS};
 use moonlab_sys::{
-    moonlab_vqe_berry_curvature, moonlab_vqe_natural_gradient, moonlab_vqe_qgt, noise_model_t,
-    pauli_hamiltonian_add_term, pauli_hamiltonian_create, pauli_hamiltonian_free,
-    pauli_hamiltonian_t, qs_error_t, qs_error_t_QS_ERROR_INVALID_PARAM,
-    qs_error_t_QS_ERROR_INVALID_STATE, qs_error_t_QS_SUCCESS, quantum_entropy_ctx_create_hw,
-    quantum_entropy_ctx_destroy, quantum_entropy_ctx_t, quantum_state_t, vqe_ansatz_free,
-    vqe_ansatz_t, vqe_compute_energy, vqe_create_custom_ansatz, vqe_create_h2_hamiltonian,
+    moonlab_vqe_berry_curvature, moonlab_vqe_natural_gradient,
+    moonlab_vqe_qgt, noise_model_t, pauli_hamiltonian_add_term,
+    pauli_hamiltonian_create, pauli_hamiltonian_free, pauli_hamiltonian_t,
+    qs_error_t, qs_error_t_QS_ERROR_INVALID_PARAM,
+    qs_error_t_QS_ERROR_INVALID_STATE, qs_error_t_QS_SUCCESS,
+    quantum_entropy_ctx_create_hw, quantum_entropy_ctx_destroy,
+    quantum_entropy_ctx_t, quantum_state_t, vqe_ansatz_free, vqe_ansatz_t,
+    vqe_compute_energy, vqe_create_custom_ansatz, vqe_create_h2_hamiltonian,
     vqe_create_hardware_efficient_ansatz, vqe_create_lih_hamiltonian,
-    vqe_exact_ground_state_energy, vqe_hartree_to_kcalmol, vqe_optimizer_create,
-    vqe_optimizer_free, vqe_optimizer_t, vqe_optimizer_type_t, vqe_result_t, vqe_solve,
-    vqe_solver_create, vqe_solver_free, vqe_solver_t,
+    vqe_exact_ground_state_energy, vqe_hartree_to_kcalmol,
+    vqe_optimizer_create, vqe_optimizer_free, vqe_optimizer_t,
+    vqe_optimizer_type_t, vqe_result_t, vqe_solve, vqe_solver_create,
+    vqe_solver_free, vqe_solver_t,
 };
 use std::ffi::CString;
 use std::os::raw::c_void;
@@ -136,11 +139,7 @@ impl PauliHamiltonian {
                 "pauli_hamiltonian_create returned NULL".to_string(),
             ));
         }
-        Ok(PauliHamiltonianBuilder {
-            ptr,
-            num_terms,
-            next: 0,
-        })
+        Ok(PauliHamiltonianBuilder { ptr, num_terms, next: 0 })
     }
 
     /// Number of qubits the Hamiltonian acts on.
@@ -189,10 +188,16 @@ impl PauliHamiltonianBuilder {
                 self.num_terms
             )));
         }
-        let c_pauli = CString::new(pauli)
-            .map_err(|e| QuantumError::Ffi(format!("Pauli string contains NUL: {e}")))?;
+        let c_pauli = CString::new(pauli).map_err(|e| {
+            QuantumError::Ffi(format!("Pauli string contains NUL: {e}"))
+        })?;
         let rc = unsafe {
-            pauli_hamiltonian_add_term(self.ptr, coefficient, c_pauli.as_ptr(), self.next)
+            pauli_hamiltonian_add_term(
+                self.ptr,
+                coefficient,
+                c_pauli.as_ptr(),
+                self.next,
+            )
         };
         if rc != 0 {
             return Err(QuantumError::Ffi(format!(
@@ -305,7 +310,8 @@ impl CustomAnsatz {
     /// or when the C constructor rejects the request.
     pub fn new<F>(num_qubits: usize, num_parameters: usize, f: F) -> Result<Self>
     where
-        F: FnMut(&mut StateView<'_>, &[f64], &NoiseContext<'_>) -> Result<()> + 'static,
+        F: FnMut(&mut StateView<'_>, &[f64], &NoiseContext<'_>) -> Result<()>
+            + 'static,
     {
         if num_qubits == 0 || num_qubits > MAX_QUBITS {
             return Err(QuantumError::InvalidQubit {
@@ -340,12 +346,7 @@ impl CustomAnsatz {
             ));
         }
 
-        Ok(Self {
-            ansatz,
-            closure: user_data,
-            num_qubits,
-            num_parameters,
-        })
+        Ok(Self { ansatz, closure: user_data, num_qubits, num_parameters })
     }
 
     /// Number of qubits the circuit acts on.
@@ -516,10 +517,13 @@ impl Ansatz {
     fn into_owned(self, num_qubits: usize) -> Result<OwnedAnsatz> {
         match self {
             Self::HardwareEfficient { num_layers } => {
-                let ptr = unsafe { vqe_create_hardware_efficient_ansatz(num_qubits, num_layers) };
+                let ptr = unsafe {
+                    vqe_create_hardware_efficient_ansatz(num_qubits, num_layers)
+                };
                 if ptr.is_null() {
                     return Err(QuantumError::Ffi(
-                        "vqe_create_hardware_efficient_ansatz returned NULL".to_string(),
+                        "vqe_create_hardware_efficient_ansatz returned NULL"
+                            .to_string(),
                     ));
                 }
                 Ok(OwnedAnsatz::Builtin(ptr))
@@ -618,15 +622,23 @@ impl VqeSolver {
         // drops it, freeing the C ansatz and any closure box with it.
         let ansatz = ansatz.into_owned(num_qubits)?;
 
-        let optimizer = unsafe { vqe_optimizer_create(optimizer_type as vqe_optimizer_type_t) };
+        let optimizer = unsafe {
+            vqe_optimizer_create(optimizer_type as vqe_optimizer_type_t)
+        };
         if optimizer.is_null() {
             return Err(QuantumError::Ffi(
                 "vqe_optimizer_create returned NULL".to_string(),
             ));
         }
 
-        let solver =
-            unsafe { vqe_solver_create(hamiltonian.ptr, ansatz.as_ptr(), optimizer, entropy.ctx) };
+        let solver = unsafe {
+            vqe_solver_create(
+                hamiltonian.ptr,
+                ansatz.as_ptr(),
+                optimizer,
+                entropy.ctx,
+            )
+        };
         if solver.is_null() {
             unsafe { vqe_optimizer_free(optimizer) };
             return Err(QuantumError::Ffi(
@@ -652,10 +664,18 @@ impl VqeSolver {
     pub fn solve(&mut self) -> Result<VqeResult> {
         let r: vqe_result_t = unsafe { vqe_solve(self.solver) };
 
-        let optimal_parameters = if r.optimal_parameters.is_null() || r.num_parameters == 0 {
+        let optimal_parameters = if r.optimal_parameters.is_null()
+            || r.num_parameters == 0
+        {
             Vec::new()
         } else {
-            unsafe { std::slice::from_raw_parts(r.optimal_parameters, r.num_parameters).to_vec() }
+            unsafe {
+                std::slice::from_raw_parts(
+                    r.optimal_parameters,
+                    r.num_parameters,
+                )
+                .to_vec()
+            }
         };
 
         let energy_kcal = unsafe { vqe_hartree_to_kcalmol(r.ground_state_energy) };
@@ -696,7 +716,9 @@ impl VqeSolver {
     pub fn quantum_geometric_tensor(&self, parameters: &[f64]) -> Result<Vec<f64>> {
         let n = parameters.len();
         let mut out = vec![0.0_f64; n * n];
-        let rc = unsafe { moonlab_vqe_qgt(self.solver, parameters.as_ptr(), out.as_mut_ptr(), n) };
+        let rc = unsafe {
+            moonlab_vqe_qgt(self.solver, parameters.as_ptr(), out.as_mut_ptr(), n)
+        };
         geometry_rc("moonlab_vqe_qgt", rc, n, self.num_parameters())?;
         Ok(out)
     }
@@ -713,7 +735,12 @@ impl VqeSolver {
         let n = parameters.len();
         let mut out = vec![0.0_f64; n * n];
         let rc = unsafe {
-            moonlab_vqe_berry_curvature(self.solver, parameters.as_ptr(), out.as_mut_ptr(), n)
+            moonlab_vqe_berry_curvature(
+                self.solver,
+                parameters.as_ptr(),
+                out.as_mut_ptr(),
+                n,
+            )
         };
         geometry_rc("moonlab_vqe_berry_curvature", rc, n, self.num_parameters())?;
         Ok(out)
@@ -866,10 +893,7 @@ mod tests {
         let n = THETA.len();
         let g = solver.quantum_geometric_tensor(&THETA).unwrap();
         assert_eq!(g.len(), n * n);
-        assert!(
-            g.iter().all(|x| x.is_finite()),
-            "QGT has non-finite entries"
-        );
+        assert!(g.iter().all(|x| x.is_finite()), "QGT has non-finite entries");
 
         // Symmetric to round-off.
         for i in 0..n {
@@ -1043,7 +1067,10 @@ mod tests {
     fn solver_rejects_a_custom_ansatz_of_the_wrong_width() {
         let a = CustomAnsatz::new(3, 4, hea_2q_1layer).unwrap();
         let h = PauliHamiltonian::h2(0.74).unwrap();
-        assert!(VqeSolver::with_ansatz(h, Ansatz::Custom(a), OptimizerType::Qng).is_err());
+        assert!(
+            VqeSolver::with_ansatz(h, Ansatz::Custom(a), OptimizerType::Qng)
+                .is_err()
+        );
     }
 
     /// A closure that panics must not unwind into C: the trampoline
@@ -1094,8 +1121,12 @@ mod tests {
             OptimizerType::Qng,
         )
         .unwrap();
-        let s_hea =
-            VqeSolver::new(PauliHamiltonian::h2(0.74).unwrap(), 1, OptimizerType::Qng).unwrap();
+        let s_hea = VqeSolver::new(
+            PauliHamiltonian::h2(0.74).unwrap(),
+            1,
+            OptimizerType::Qng,
+        )
+        .unwrap();
 
         assert_eq!(s_cus.num_parameters(), 4);
         assert_eq!(s_hea.num_parameters(), 4);
@@ -1134,7 +1165,8 @@ mod tests {
         let h = PauliHamiltonian::h2(0.74).unwrap();
         let exact = h.exact_ground_state_energy();
         let mut solver =
-            VqeSolver::with_ansatz(h, Ansatz::Custom(custom), OptimizerType::Qng).unwrap();
+            VqeSolver::with_ansatz(h, Ansatz::Custom(custom), OptimizerType::Qng)
+                .unwrap();
 
         let result = solver.solve().unwrap();
         assert_eq!(result.optimal_parameters.len(), 4);
@@ -1171,10 +1203,7 @@ mod tests {
 
         let entropy = EntropyGuard::new().unwrap();
         let noise = unsafe { vqe_create_depolarizing_noise(0.02, 0.04, 0.0) };
-        assert!(
-            !noise.is_null(),
-            "vqe_create_depolarizing_noise returned NULL"
-        );
+        assert!(!noise.is_null(), "vqe_create_depolarizing_noise returned NULL");
 
         let mut custom = CustomAnsatz::new(2, 4, hea_2q_1layer).unwrap();
         custom.set_parameters(&THETA).unwrap();
@@ -1182,7 +1211,11 @@ mod tests {
         let builtin = unsafe { vqe_create_hardware_efficient_ansatz(2, 1) };
         assert!(!builtin.is_null());
         unsafe {
-            ptr::copy_nonoverlapping(THETA.as_ptr(), (*builtin).parameters, THETA.len());
+            ptr::copy_nonoverlapping(
+                THETA.as_ptr(),
+                (*builtin).parameters,
+                THETA.len(),
+            );
         }
 
         // Ideal reference for the same parameters, off the built-in.
@@ -1195,13 +1228,21 @@ mod tests {
         let mut z_hea = 0.0_f64;
         for _ in 0..TRIALS {
             let sc = QuantumState::new(2).unwrap();
-            let rc =
-                unsafe { vqe_apply_ansatz_noisy(sc.as_ptr(), custom.as_ptr(), noise, entropy.ctx) };
+            let rc = unsafe {
+                vqe_apply_ansatz_noisy(
+                    sc.as_ptr(),
+                    custom.as_ptr(),
+                    noise,
+                    entropy.ctx,
+                )
+            };
             assert_eq!(rc, 0, "noisy custom trajectory failed");
             z_cus += sc.expectation_z(0).unwrap();
 
             let sh = QuantumState::new(2).unwrap();
-            let rc = unsafe { vqe_apply_ansatz_noisy(sh.as_ptr(), builtin, noise, entropy.ctx) };
+            let rc = unsafe {
+                vqe_apply_ansatz_noisy(sh.as_ptr(), builtin, noise, entropy.ctx)
+            };
             assert_eq!(rc, 0, "noisy built-in trajectory failed");
             z_hea += sh.expectation_z(0).unwrap();
         }
