@@ -41,7 +41,7 @@
     (lambda (h2)
       (let* ((nq (vqe-hamiltonian-num-qubits h2))
              (np (* 2 nq))
-             (params (make-vector np 0.25))
+             (params (make-f64-vector np 0.25))
              (op (make-custom-vjp-op 'h2-vqe (lambda (p up) (quantum-vqe-vjp h2 p up))))
              (unit (quantum-vqe-vjp h2 params 1.0))
              (e0 (car unit))

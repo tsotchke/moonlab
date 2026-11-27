@@ -135,7 +135,7 @@
          (loss (outer-fn q-val))
          (upstream (exact->inexact (outer-deriv-fn q-val)))
          (n (vector-length local-grad))
-         (total-grad (make-vector n 0.0)))
+         (total-grad (make-f64-vector n 0.0)))
     (let loop ((i 0))
       (if (< i n)
           (begin
@@ -152,7 +152,7 @@
 
 (define (vector-copy-f64 v)
   (let* ((n (vector-length v))
-         (out (make-vector n 0.0)))
+         (out (make-f64-vector n 0.0)))
     (let loop ((i 0))
       (if (< i n)
           (begin (vector-set! out i (exact->inexact (vector-ref v i)))
@@ -173,8 +173,8 @@
    quantum handles are deterministically reclaimed with zero leaks."
   (let* ((theta (vector-copy-f64 init-params))
          (n (vector-length theta))
-         (m (make-vector n 0.0))
-         (v (make-vector n 0.0))
+         (m (make-f64-vector n 0.0))
+         (v (make-f64-vector n 0.0))
          (beta1 0.9)
          (beta2 0.999)
          (eps 1e-8))

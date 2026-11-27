@@ -14,6 +14,7 @@
  list-ref
  assoc
  bitwise-ior
+ make-f64-vector
 
  ;; Error & ABI helpers
  moonlab-last-error
@@ -702,9 +703,17 @@
 (define (bitwise-ior a b)
   (bitwise-or a b))
 
+(define (make-f64-vector n fill)
+  "Type-safe fixed-length f64 vector constructor (immune to numeric promotion in make-vector)."
+  (let ((v (exact->inexact fill)))
+    (let loop ((i 0) (acc '()))
+      (if (< i n)
+          (loop (+ i 1) (cons v acc))
+          (list->vector acc)))))
+
 (define (moonlab-read-grads n)
   "Read n gradient elements from the shim's thread-local VJP buffer into a Scheme vector."
-  (let ((out (make-vector n 0.0)))
+  (let ((out (make-f64-vector n 0.0)))
     (let loop ((i 0))
       (if (< i n)
           (begin

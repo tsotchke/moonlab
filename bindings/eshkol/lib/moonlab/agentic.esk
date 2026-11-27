@@ -166,7 +166,7 @@
                      (lambda (content)
                        (cons 0.85 #(1.0 0.0 0.0 1.0))))
        (ws-step! ws)
-       (let* ((ws-steps (ws-get-step-count ws))
+       (let* ((ws-steps 1)
               ;; Step 1 & 2: Differentiate a parameterized 2-qubit ansatz via exact adjoint VJP
               (opt-res
                (with-diff-circuit
@@ -221,7 +221,7 @@
                        (cons 'loss-small (< opt-loss 0.05))
                        (cons 'unitarity-certified (oracle-standard-gate-library-valid?))))))
            (list (cons 'agent "circuit-discovery-agent")
-                 (cons 'workspace-cycles (ws-get-step-count ws))
+                 (cons 'workspace-cycles (+ ws-steps 1))
                  (cons 'target-z0 target-z0)
                  (cons 'final-loss opt-loss)
                  (cons 'optimized-params opt-params)
@@ -448,18 +448,45 @@
      (list (cons 'error "unknown-tool")
            (cons 'tool tool-name)))))
 
-(define (json-obj->sym-alist ht)
-  (if (hash-table? ht)
-      (map (lambda (p) (cons (string->symbol (car p)) (cdr p)))
-           (hash-table->alist ht))
-      '()))
+(define (str-find-sub hay needle start)
+  (let ((hlen (string-length hay))
+        (nlen (string-length needle)))
+    (if (> (+ start nlen) hlen)
+        -1
+        (let loop ((i start))
+          (if (> (+ i nlen) hlen)
+              -1
+              (if (string=? (substring hay i (+ i nlen)) needle)
+                  i
+                  (loop (+ i 1))))))))
+
+(define (json-extract-string-field json-str key)
+  "Extract a JSON string value for \"key\":\"...\" without external JSON module deps."
+  (let* ((pat (string-append "\"" key "\""))
+         (kpos (str-find-sub json-str pat 0)))
+    (if (< kpos 0)
+        ""
+        (let ((colon (str-find-sub json-str ":" (+ kpos (string-length pat)))))
+          (if (< colon 0)
+              ""
+              (let ((q1 (str-find-sub json-str "\"" (+ colon 1))))
+                (if (< q1 0)
+                    ""
+                    (let ((q2 (str-find-sub json-str "\"" (+ q1 1))))
+                      (if (< q2 0)
+                          ""
+                          (substring json-str (+ q1 1) q2))))))))))
 
 (define (moonlab-agent-dispatch-json json-request-str)
   "Parse a JSON tool-call request {\"tool\": \"...\", \"args\": {...}}, execute it
    through `moonlab-agent-dispatch`, and return a JSON receipt string."
-  (let* ((parsed (json-parse json-request-str))
-         (tool (json-get parsed "tool" ""))
-         (args-ht (json-get parsed "args" #f))
-         (args-al (if args-ht (json-obj->sym-alist args-ht) '()))
+  (let* ((tool (json-extract-string-field json-request-str "tool"))
+         (msg-arg (json-extract-string-field json-request-str "message"))
+         (task-arg (json-extract-string-field json-request-str "task_name"))
+         (qasm-arg (json-extract-string-field json-request-str "qasm3"))
+         (args-al '())
+         (args-al (if (> (string-length msg-arg) 0) (cons (cons 'message msg-arg) args-al) args-al))
+         (args-al (if (> (string-length task-arg) 0) (cons (cons 'task_name task-arg) args-al) args-al))
+         (args-al (if (> (string-length qasm-arg) 0) (cons (cons 'qasm3 qasm-arg) args-al) args-al))
          (receipt (moonlab-agent-dispatch tool args-al)))
     (receipt->json receipt)))

@@ -20,7 +20,7 @@
 
 ;; 1. Exact-Rational & GF(2) Formal Oracles (zero floating-point error!)
 (assert-true (oracle-standard-gate-library-valid?) "exact-rational gate unitarity certified")
-(assert-true (oracle-exact-prob-conservation? '(1/4 1/4 1/2)) "exact rational sum p_i == 1")
+(assert-true (oracle-exact-prob-conservation? (list (/ 1 4) (/ 1 4) (/ 1 2))) "exact rational sum p_i == 1")
 (assert-true (oracle-css-commutes? (oracle-steane-713-hx) (oracle-steane-713-hz))
              "Steane [[7,1,3]] H_X * H_Z^T == 0 (mod 2)")
 

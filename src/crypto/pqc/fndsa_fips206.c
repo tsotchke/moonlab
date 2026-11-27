@@ -107,7 +107,6 @@ static void fn_ensure_tables(void) {
         double w[19], total = 0.0;
         for (int k = 0; k < 19; ++k) {
             double wk = exp(-(double)(k * k) * FN_INV_2SMAX2);
-            if (k == 0) wk *= 0.5;
             w[k] = wk;
             total += wk;
         }

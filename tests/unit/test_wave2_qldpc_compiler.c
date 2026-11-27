@@ -385,8 +385,16 @@ static double independent_verify_clifford_t_rz(const moonlab_ir_circuit_t* c, do
     double cs = cos(0.5 * theta), sn = sin(0.5 * theta);
     double tr_r = (u00r * cs - u00i * sn) + (u11r * cs + u11i * sn);
     double tr_i = (-u00i * cs - u00r * sn) + (-u11i * cs + u11r * sn);
-    double diff_sq = 4.0 - 2.0 * hypot(tr_r, tr_i);
-    return diff_sq > 0.0 ? sqrt(diff_sq) : 0.0;
+    double abs_tr = hypot(tr_r, tr_i);
+    if (abs_tr < 1e-15) return 2.0;
+    double cp = tr_r / abs_tr, sp = tr_i / abs_tr;
+    double p00r = cp * u00r - sp * u00i, p00i = cp * u00i + sp * u00r;
+    double p11r = cp * u11r - sp * u11i, p11i = cp * u11i + sp * u11r;
+    double d00r = p00r - cs, d00i = p00i + sn;
+    double d11r = p11r - cs, d11i = p11i - sn;
+    double fsq = d00r * d00r + d00i * d00i + u01r * u01r + u01i * u01i
+               + u10r * u10r + u10i * u10i + d11r * d11r + d11i * d11i;
+    return sqrt(fsq);
 }
 
 static void test_gridsynth_exact_clifford_t(void) {

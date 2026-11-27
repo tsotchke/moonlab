@@ -994,14 +994,21 @@ static double verify_synth_error(const gs_gate_list_t* gl, double theta, size_t*
     if (out_t) *out_t = tc;
     if (out_h) *out_h = hc;
 
-    /* Tr(U^dagger * Rz(theta)) where Rz(theta) = diag(e^{-i*theta/2}, e^{i*theta/2}) */
+    /* Cancellation-free phase-invariant Frobenius norm:
+     *   phi = arg(Tr(U^dagger * Rz(theta))), then ||e^{i*phi} U - Rz(theta)||_F */
     double c = cos(0.5 * theta), s = sin(0.5 * theta);
     double tr_r = (u00r * c - u00i * s) + (u11r * c + u11i * s);
     double tr_i = (-u00i * c - u00r * s) + (-u11i * c + u11r * s);
     double abs_tr = hypot(tr_r, tr_i);
-    double diff_sq = 4.0 - 2.0 * abs_tr;
-    if (diff_sq < 0.0) diff_sq = 0.0;
-    return sqrt(diff_sq);
+    if (abs_tr < 1e-15) return 2.0;
+    double cp = tr_r / abs_tr, sp = tr_i / abs_tr;
+    double p00r = cp * u00r - sp * u00i, p00i = cp * u00i + sp * u00r;
+    double p11r = cp * u11r - sp * u11i, p11i = cp * u11i + sp * u11r;
+    double d00r = p00r - c, d00i = p00i + s;
+    double d11r = p11r - c, d11i = p11i - s;
+    double fsq = d00r * d00r + d00i * d00i + u01r * u01r + u01i * u01i
+               + u10r * u10r + u10i * u10i + d11r * d11r + d11i * d11i;
+    return sqrt(fsq);
 }
 
 int ir_gridsynth_rz_impl(double theta, double eps,
