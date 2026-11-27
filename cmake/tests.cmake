@@ -139,6 +139,23 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_executable(test_wave1_p0_bugs tests/unit/test_wave1_p0_bugs.c)
     target_link_libraries(test_wave1_p0_bugs PRIVATE quantumsim ${MATH_LIBRARY})
     add_test(NAME unit_wave1_p0_bugs COMMAND test_wave1_p0_bugs)
+    set_tests_properties(unit_wave1_p0_bugs PROPERTIES LABELS "core;wave1")
+
+    # Wave 1 ABI & bindings export regression test suite
+    add_executable(test_wave1_abi_bindings tests/unit/test_wave1_abi_bindings.c)
+    target_link_libraries(test_wave1_abi_bindings PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_wave1_abi_bindings COMMAND test_wave1_abi_bindings)
+    set_tests_properties(unit_wave1_abi_bindings PROPERTIES LABELS "abi;core;wave1")
+
+    # Wave 1 Performance, BLAS DMRG/TDVP, LIMDD, AVX-512, HEOM/TEMPO differential suite
+    add_executable(test_wave1_perf_tn tests/unit/test_wave1_perf_tn.c)
+    if(NOT QSIM_SIMD_AVX512)
+        target_sources(test_wave1_perf_tn PRIVATE src/optimization/simd_avx512.c)
+    endif()
+    target_link_libraries(test_wave1_perf_tn PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_wave1_perf_tn COMMAND test_wave1_perf_tn)
+    set_tests_properties(unit_wave1_perf_tn PROPERTIES LABELS "unit;tensor_network;perf;wave1")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
