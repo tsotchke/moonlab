@@ -755,6 +755,9 @@ set(QSIM_BACKEND_SOURCES
     src/qec/stim_circuit.c
     src/qec/stim_dem.c
     src/qec/qldpc_decoders.c
+    src/qec/qldpc_internal/qldpc_gf2_codes.c
+    src/qec/qldpc_internal/qldpc_bp_osd_lsd.c
+    src/qec/qldpc_internal/qldpc_cultivation.c
     src/qec/dem_graph.c
     src/qec/sparse_blossom.c
     src/qec/mwpm_decoder.c
@@ -827,10 +830,19 @@ set(QSIM_ALGORITHMS_SOURCES
     src/crypto/aes/aes.c
     src/crypto/drbg/ctr_drbg.c
     src/crypto/pqc_suite.c
+    src/crypto/pqc/mldsa_fips204.c
+    src/crypto/pqc/slhdsa_fips205.c
+    src/crypto/pqc/fndsa_ntru.c
+    src/crypto/pqc/fndsa_fips206.c
+    src/crypto/pqc/hqc_nist.c
     # Many-body localization.
     src/algorithms/mbl/mbl.c
     src/algorithms/dynamics/open_systems.c
     src/ir/circuit_ir.c
+    src/ir/ir_internal/ir_qasm3_qir.c
+    src/ir/ir_internal/ir_zx.c
+    src/ir/ir_internal/ir_gridsynth.c
+    src/ir/ir_internal/ir_sabre_qcec.c
     src/applications/chip_fab_tcad.c
     src/algorithms/materials/materials_frontier.c
     src/algorithms/chemistry/chemistry_frontier.c

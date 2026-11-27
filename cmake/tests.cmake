@@ -156,6 +156,18 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_wave1_perf_tn COMMAND test_wave1_perf_tn)
     set_tests_properties(unit_wave1_perf_tn PROPERTIES LABELS "unit;tensor_network;perf;wave1")
 
+    # Wave 2 FIPS 204/205/206 + NIST HQC PQC verification suite
+    add_executable(test_wave2_pqc_fips tests/unit/test_wave2_pqc_fips.c)
+    target_link_libraries(test_wave2_pqc_fips PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_wave2_pqc_fips COMMAND test_wave2_pqc_fips)
+    set_tests_properties(unit_wave2_pqc_fips PROPERTIES LABELS "crypto;pqc;wave2")
+
+    # Wave 2 K4 qLDPC (BP-LSD, Relay-BP, Cultivation) + K5 IR (QASM3, QIR, ZX, Gridsynth, SABRE, QCEC)
+    add_executable(test_wave2_qldpc_compiler tests/unit/test_wave2_qldpc_compiler.c)
+    target_link_libraries(test_wave2_qldpc_compiler PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_wave2_qldpc_compiler COMMAND test_wave2_qldpc_compiler)
+    set_tests_properties(unit_wave2_qldpc_compiler PROPERTIES LABELS "qec;compiler;wave2")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
