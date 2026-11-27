@@ -92,6 +92,18 @@ typedef int (*moonlab_qwz_chern_fn)(double m, size_t N, double* out_chern);
 typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_t* status);
 _Static_assert(sizeof(moonlab_qrng_status_t) == 64, "QRNG status ABI size changed");
 
+typedef pauli_hamiltonian_t *(*vqe_h2_fn)(double);
+typedef vqe_ansatz_t *(*vqe_hea_fn)(size_t, size_t);
+typedef vqe_optimizer_t *(*vqe_opt_create_fn)(vqe_optimizer_type_t);
+typedef quantum_entropy_ctx_t *(*entropy_hw_fn)(void);
+typedef void (*entropy_destroy_fn)(quantum_entropy_ctx_t *);
+typedef vqe_solver_t *(*vqe_solver_create_fn)(pauli_hamiltonian_t *, vqe_ansatz_t *,
+                                             vqe_optimizer_t *, quantum_entropy_ctx_t *);
+typedef void (*vqe_solver_free_fn)(vqe_solver_t *);
+typedef void (*vqe_ansatz_free_fn)(vqe_ansatz_t *);
+typedef void (*vqe_optimizer_free_fn)(vqe_optimizer_t *);
+typedef void (*vqe_hamiltonian_free_fn)(pauli_hamiltonian_t *);
+
 static const char* const LIB_CANDIDATES[] = {
 #if defined(_WIN32)
     "libquantumsim.dll",
@@ -905,16 +917,6 @@ int main(void) {
      * path under test is adjoint autograd / parameter-shift, never FD. */
     ABI_STEP("vqe gradient");
     {
-        typedef pauli_hamiltonian_t *(*vqe_h2_fn)(double);
-        typedef vqe_ansatz_t *(*vqe_hea_fn)(size_t, size_t);
-        typedef vqe_optimizer_t *(*vqe_opt_create_fn)(vqe_optimizer_type_t);
-        typedef quantum_entropy_ctx_t *(*entropy_hw_fn)(void);
-        typedef void (*entropy_destroy_fn)(quantum_entropy_ctx_t *);
-        typedef vqe_solver_t *(*vqe_solver_create_fn)(pauli_hamiltonian_t *, vqe_ansatz_t *, vqe_optimizer_t *, quantum_entropy_ctx_t *);
-        typedef void (*vqe_solver_free_fn)(vqe_solver_t *);
-        typedef void (*vqe_ansatz_free_fn)(vqe_ansatz_t *);
-        typedef void (*vqe_optimizer_free_fn)(vqe_optimizer_t *);
-        typedef void (*vqe_hamiltonian_free_fn)(pauli_hamiltonian_t *);
         typedef double (*vqe_energy_fn)(vqe_solver_t *, const double *);
         typedef int (*vqe_grad_fn)(moonlab_vqe_solver_t *, const double *, double *, size_t);
 
@@ -1042,18 +1044,8 @@ int main(void) {
      * natural-gradient direction solves (g + eps I) x = grad. */
     ABI_STEP("vqe quantum geometry");
     {
-        typedef void*  (*vqe_h2_fn)(double);
-        typedef void*  (*vqe_hea_fn)(size_t, size_t);
-        typedef void*  (*vqe_opt_create_fn)(int);
-        typedef void*  (*entropy_hw_fn)(void);
-        typedef void   (*entropy_destroy_fn)(void*);
-        typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
-        typedef void   (*vqe_solver_free_fn)(vqe_solver_t*);
-        typedef void   (*vqe_ansatz_free_fn)(vqe_ansatz_t*);
-        typedef void   (*vqe_optimizer_free_fn)(vqe_optimizer_t*);
-        typedef void   (*vqe_hamiltonian_free_fn)(pauli_hamiltonian_t*);
-        typedef int    (*geom_fn)(void*, const double*, double*, size_t);
-        typedef int    (*natgrad_fn)(void*, const double*, const double*,
+        typedef int    (*geom_fn)(moonlab_vqe_solver_t*, const double*, double*, size_t);
+        typedef int    (*natgrad_fn)(moonlab_vqe_solver_t*, const double*, const double*,
                                      double, double*, size_t);
 
         dlerror();
@@ -1591,7 +1583,9 @@ int main(void) {
             uint32_t max_qubits;
             uint64_t feature_flags;
         } caps_v1_t;
-        typedef int (*get_caps_fn)(caps_v1_t*);
+        _Static_assert(sizeof(caps_v1_t) == sizeof(moonlab_runtime_capabilities_v1),
+                       "runtime capabilities layout changed");
+        typedef int (*get_caps_fn)(moonlab_runtime_capabilities_v1*);
 
         typedef struct { double t; double s; } knot_v2_t;
         typedef struct {
@@ -1613,14 +1607,21 @@ int main(void) {
             double reverse_hold_fraction;
             const double* anneal_offsets;
         } anneal_opts_v2_t;
-        typedef void (*anneal_opts_def_fn)(anneal_opts_v2_t*);
+        _Static_assert(sizeof(anneal_opts_v2_t) == sizeof(moonlab_anneal_options_v2),
+                       "annealing v2 options layout changed");
+        _Static_assert(offsetof(anneal_opts_v2_t, schedule_knots) ==
+                       offsetof(moonlab_anneal_options_v2, schedule_knots),
+                       "annealing v2 schedule offset changed");
+        _Static_assert(sizeof(knot_v2_t) == sizeof(moonlab_anneal_knot_v2),
+                       "annealing knot layout changed");
+        typedef void (*anneal_opts_def_fn)(moonlab_anneal_options_v2*);
         typedef int (*anneal_ising_v2_fn)(size_t, const double*, const double*, double,
-                                          const anneal_opts_v2_t*, moonlab_anneal_summary_v1*,
+                                          const moonlab_anneal_options_v2*, moonlab_anneal_summary_v1*,
                                           uint64_t*, double*);
         typedef int (*anneal_qubo_v2_fn)(size_t, const double*, double,
-                                         const anneal_opts_v2_t*, moonlab_anneal_summary_v1*,
+                                         const moonlab_anneal_options_v2*, moonlab_anneal_summary_v1*,
                                          uint64_t*, double*);
-        typedef int (*vqe_set_flag_fn)(void*, int);
+        typedef int (*vqe_set_flag_fn)(moonlab_vqe_solver_t*, int);
 
         get_caps_fn get_caps = (get_caps_fn)dlsym(h, "moonlab_get_runtime_capabilities");
         anneal_opts_def_fn opts_def = (anneal_opts_def_fn)dlsym(h, "moonlab_anneal_options_v2_default");
@@ -1633,7 +1634,7 @@ int main(void) {
             fprintf(stderr, "dlsym for one or more ABI 0.9.0 symbols failed\n");
             failures++;
         } else {
-            caps_v1_t caps;
+            moonlab_runtime_capabilities_v1 caps;
             if (get_caps(NULL) != -1 || get_caps(&caps) != 0 ||
                 caps.struct_size != sizeof(caps) || caps.api_version != 1u ||
                 caps.abi_major != 1 || caps.abi_minor != 0 ||
@@ -1646,14 +1647,14 @@ int main(void) {
                 fprintf(stderr, "VQE gradient setters must reject NULL solver\n");
                 failures++;
             }
-            anneal_opts_v2_t opts;
+            moonlab_anneal_options_v2 opts;
             opts_def(&opts);
             opts.total_time = 10.0;
             opts.num_steps = 200;
             opts.num_samples = 64;
             opts.seed = 9001;
             /* Piecewise pause schedule (schedule=3) + per-qubit offsets */
-            knot_v2_t knots[4] = { {0.0, 0.0}, {0.35, 0.45}, {0.65, 0.45}, {1.0, 1.0} };
+            moonlab_anneal_knot_v2 knots[4] = { {0.0, 0.0}, {0.35, 0.45}, {0.65, 0.45}, {1.0, 1.0} };
             double offsets[2] = { 0.02, -0.02 };
             opts.schedule = 3;
             opts.schedule_knots = knots;
@@ -1669,7 +1670,7 @@ int main(void) {
                 failures++;
             }
             /* Reverse annealing QUBO smoke */
-            anneal_opts_v2_t ropts;
+            moonlab_anneal_options_v2 ropts;
             opts_def(&ropts);
             ropts.total_time = 5.0;
             ropts.num_steps = 100;
