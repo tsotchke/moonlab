@@ -1622,29 +1622,11 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
             "MOONLAB_LIB_PATH=$<TARGET_FILE:quantumsim>"
             "DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:quantumsim>:$ENV{DYLD_LIBRARY_PATH}"
             "LD_LIBRARY_PATH=$<TARGET_FILE_DIR:quantumsim>:$ENV{LD_LIBRARY_PATH}")
-        if(UNIX AND QSIM_ENABLE_SANITIZERS AND (QSIM_COMPILER_CLANG OR QSIM_COMPILER_GCC))
-            # Python must load the compiler's sanitizer runtime before the DSO.
-            if(APPLE)
-                set(_runtime_names libclang_rt.asan_osx_dynamic.dylib)
-                set(_loader_var DYLD_INSERT_LIBRARIES)
-            elseif(QSIM_COMPILER_CLANG)
-                set(_runtime_names "libclang_rt.asan-${CMAKE_SYSTEM_PROCESSOR}.so" libclang_rt.asan.so)
-                set(_loader_var LD_PRELOAD)
-            else()
-                set(_runtime_names libasan.so)
-                set(_loader_var LD_PRELOAD)
-            endif()
-            foreach(_name IN LISTS _runtime_names)
-                execute_process(COMMAND "${CMAKE_C_COMPILER}" "-print-file-name=${_name}"
-                    OUTPUT_VARIABLE _runtime OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-                if(IS_ABSOLUTE "${_runtime}" AND EXISTS "${_runtime}")
-                    break()
-                endif()
-            endforeach()
-            if(NOT IS_ABSOLUTE "${_runtime}" OR NOT EXISTS "${_runtime}")
+        if(QSIM_HOST_ASAN_LOADER)
+            if(NOT QSIM_HOST_ASAN_RUNTIME)
                 message(FATAL_ERROR "Python bindings tests require the shared ASan runtime from ${CMAKE_C_COMPILER}")
             endif()
-            list(APPEND _qsim_python_env "${_loader_var}=${_runtime}" "PYTHONMALLOC=malloc")
+            list(APPEND _qsim_python_env "${QSIM_HOST_ASAN_LOADER}=${QSIM_HOST_ASAN_RUNTIME}" "PYTHONMALLOC=malloc")
         endif()
         add_test(NAME python_bindings_smoke
                  COMMAND ${PYTHON3_EXECUTABLE}

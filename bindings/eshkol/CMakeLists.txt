@@ -189,6 +189,9 @@ if(MOONLAB_ESHKOL_BUILD_TESTS)
         else()
             set(_ml_qsim_dir "${MOONLAB_BUILD_DIR}")
         endif()
+        if(QSIM_HOST_ASAN_LOADER AND NOT QSIM_HOST_ASAN_RUNTIME)
+            message(FATAL_ERROR "Eshkol binding tests require the shared ASan runtime from ${CMAKE_C_COMPILER}")
+        endif()
         foreach(_esk_test
             test_linear_quantum
             test_kernels_domains
@@ -202,6 +205,8 @@ if(MOONLAB_ESHKOL_BUILD_TESTS)
                         "-DTEST_SRC=${CMAKE_CURRENT_SOURCE_DIR}/tests/${_esk_test}.esk"
                         "-DSHIM_DIR=$<TARGET_FILE_DIR:moonlab_eshkol>"
                         "-DQSIM_DIR=${_ml_qsim_dir}"
+                        "-DASAN_RUNTIME=${QSIM_HOST_ASAN_RUNTIME}"
+                        "-DASAN_LOADER=${QSIM_HOST_ASAN_LOADER}"
                         "-DOUT_BIN=${CMAKE_CURRENT_BINARY_DIR}/esk_${_esk_test}"
                         -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_esk_test.cmake"
             )

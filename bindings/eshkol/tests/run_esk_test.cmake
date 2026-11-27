@@ -7,6 +7,13 @@
 #   QSIM_DIR    - directory containing libquantumsim
 #   OUT_BIN     - output binary path
 
+if(ASAN_RUNTIME)
+    get_filename_component(_asan_dir "${ASAN_RUNTIME}" DIRECTORY)
+    get_filename_component(_asan_file "${ASAN_RUNTIME}" NAME)
+    string(REGEX REPLACE "^lib(.*)\\.(so|dylib)$" "\\1" _asan_name "${_asan_file}")
+    set(_asan_link "-L${_asan_dir}" "-l${_asan_name}")
+endif()
+
 execute_process(
     COMMAND "${ESHKOL_RUN}"
             -I "${LIB_DIR}"
@@ -15,6 +22,7 @@ execute_process(
             "-L${QSIM_DIR}"
             -lmoonlab_eshkol
             -lquantumsim
+            ${_asan_link}
             -o "${OUT_BIN}"
     RESULT_VARIABLE _compile_rc
 )
@@ -28,6 +36,9 @@ elseif(UNIX)
     set(ENV{LD_LIBRARY_PATH} "${SHIM_DIR}:${QSIM_DIR}:$ENV{LD_LIBRARY_PATH}")
 endif()
 
+if(ASAN_RUNTIME)
+    set(ENV{${ASAN_LOADER}} "${ASAN_RUNTIME}")
+endif()
 execute_process(
     COMMAND "${OUT_BIN}"
     RESULT_VARIABLE _run_rc
