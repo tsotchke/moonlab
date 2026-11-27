@@ -162,6 +162,12 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_wave2_pqc_fips COMMAND test_wave2_pqc_fips)
     set_tests_properties(unit_wave2_pqc_fips PROPERTIES LABELS "crypto;pqc;wave2")
 
+    # NIST ACVP FIPS 204 raw KeyGen interoperability (44/65/87).
+    add_executable(test_mldsa_acvp_keygen tests/unit/test_mldsa_acvp_keygen.c)
+    target_link_libraries(test_mldsa_acvp_keygen PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_mldsa_acvp_keygen COMMAND test_mldsa_acvp_keygen)
+    set_tests_properties(unit_mldsa_acvp_keygen PROPERTIES LABELS "crypto;pqc;acvp;interoperability")
+
     # Wave 2 K4 qLDPC (BP-LSD, Relay-BP, Cultivation) + K5 IR (QASM3, QIR, ZX, Gridsynth, SABRE, QCEC)
     add_executable(test_wave2_qldpc_compiler tests/unit/test_wave2_qldpc_compiler.c)
     target_link_libraries(test_wave2_qldpc_compiler PRIVATE quantumsim ${MATH_LIBRARY})
