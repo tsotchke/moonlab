@@ -24,6 +24,7 @@
 #ifdef __APPLE__
 #include <Accelerate/Accelerate.h>
 #define HAS_BLAS 1
+#define HAS_CBLAS 1
 #define HAS_LAPACK 1
 #include "../../optimization/gpu_metal.h"
 #define HAS_METAL 1
@@ -35,19 +36,22 @@
 #include <f2c.h>
 #pragma pop_macro("complex")
 #define HAS_BLAS 1
+#define HAS_CBLAS 0
 #define HAS_LAPACK 1
 #define HAS_METAL 0
-#elif defined(QSIM_HAS_OPENBLAS) || defined(__linux__)
+#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || defined(__linux__)
 // OpenBLAS provides both CBLAS and LAPACKE interfaces
 #include <cblas.h>
 #include <lapacke.h>
 #define HAS_BLAS 1
+#define HAS_CBLAS 1
 #define HAS_LAPACK 1
 #define HAS_METAL 0
 // Type compatibility for LAPACKE
 typedef lapack_complex_double lapack_complex_t;
 #else
 #define HAS_BLAS 0
+#define HAS_CBLAS 0
 #define HAS_LAPACK 0
 #define HAS_METAL 0
 #endif
@@ -809,18 +813,18 @@ tensor_t *tensor_matmul(const tensor_t *a, const tensor_t *b) {
          * will overwrite every element. */
     }
 
-#if HAS_ACCELERATE
+#if HAS_CBLAS
     // Use BLAS zgemm for optimized matrix multiplication
     double complex alpha = 1.0;
     double complex beta = 0.0;
 
     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
-                m, n, k,
+                (int)m, (int)n, (int)k,
                 &alpha,
-                a->data, k,
-                b->data, n,
+                a->data, (int)k,
+                b->data, (int)n,
                 &beta,
-                result->data, n);
+                result->data, (int)n);
 #else
     // Standard matrix multiplication
     for (uint32_t i = 0; i < m; i++) {
@@ -848,14 +852,14 @@ tensor_t *tensor_matvec(const tensor_t *mat, const tensor_t *vec) {
     tensor_t *result = tensor_create_vector(m);
     if (!result) return NULL;
 
-#if HAS_ACCELERATE
+#if HAS_CBLAS
     double complex alpha = 1.0;
     double complex beta = 0.0;
 
     cblas_zgemv(CblasRowMajor, CblasNoTrans,
-                m, n,
+                (int)m, (int)n,
                 &alpha,
-                mat->data, n,
+                mat->data, (int)n,
                 vec->data, 1,
                 &beta,
                 result->data, 1);
@@ -990,120 +994,175 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
     if (!result) return NULL;
 
 #if HAS_LAPACK && !QSIM_SVD_USE_FALLBACK
-    // Use LAPACK zgesvd - works with both Accelerate (Apple) and OpenBLAS (Linux)
+    // Economy SVD via divide-and-conquer zgesdd("S") with automatic fallback
+    // to QR-iteration zgesvd("S", "S") if zgesdd fails to converge (info != 0).
+    // Economy sizing allocates only m*min(m,n) for U and min(m,n)*n for V^H
+    // instead of full m*m and n*n matrices.
 #if defined(QSIM_HAS_CLAPACK)
-    integer info;
+    integer info = 0;
 #else
-    int info;
+    int info = 0;
 #endif
 
-    // Allocate working arrays
-    double *s = (double *)malloc(min_mn * sizeof(double));
+    size_t m_sz = (size_t)m;
+    size_t n_sz = (size_t)n;
+    size_t min_sz = (size_t)min_mn;
+    size_t max_sz = (m_sz > n_sz) ? m_sz : n_sz;
+
+    // Allocate economy working arrays (column-major: U is m x min_mn, Vh is min_mn x n)
+    double *s = (double *)malloc(min_sz * sizeof(double));
     double complex *u_data = (double complex *)aligned_alloc_internal(
-        m * m * sizeof(double complex), TENSOR_ALIGNMENT);
+        m_sz * min_sz * sizeof(double complex), TENSOR_ALIGNMENT);
     double complex *vt_data = (double complex *)aligned_alloc_internal(
-        n * n * sizeof(double complex), TENSOR_ALIGNMENT);
-    double *superb = (double *)malloc((min_mn > 1 ? min_mn - 1 : 1) * sizeof(double));
+        min_sz * n_sz * sizeof(double complex), TENSOR_ALIGNMENT);
 
-    // Copy input (LAPACK modifies it)
+    // Copy input (LAPACK destroys a_copy in-place)
     double complex *a_copy = (double complex *)aligned_alloc_internal(
-        m * n * sizeof(double complex), TENSOR_ALIGNMENT);
+        m_sz * n_sz * sizeof(double complex), TENSOR_ALIGNMENT);
 
-    if (!s || !u_data || !vt_data || !superb || !a_copy) {
+    if (!s || !u_data || !vt_data || !a_copy) {
         free(s);
         aligned_free_internal(u_data);
         aligned_free_internal(vt_data);
-        free(superb);
         aligned_free_internal(a_copy);
         free(result);
         return NULL;
     }
 
-    // Copy data (convert to LAPACK format - column major)
+    // Copy data (convert row-major to LAPACK column-major)
     for (uint32_t i = 0; i < m; i++) {
         for (uint32_t j = 0; j < n; j++) {
-            a_copy[j * m + i] = mat->data[i * n + j];
+            a_copy[(size_t)j * m_sz + i] = mat->data[(size_t)i * n_sz + j];
         }
     }
 
 #ifdef __APPLE__
-    // Apple Accelerate interface
-    __CLPK_integer M = m, N = n, lda = m, ldu = m, ldvt = n, lwork = -1;
+    // Apple Accelerate CLAPACK interface: try economy zgesdd_("S") first
+    __CLPK_integer M = (__CLPK_integer)m, N = (__CLPK_integer)n;
+    __CLPK_integer lda = M, ldu = M, ldvt = (__CLPK_integer)min_mn;
+    __CLPK_integer lwork = -1;
     __CLPK_doublecomplex work_query;
-    double *rwork = (double *)malloc(5 * min_mn * sizeof(double));
-    if (!rwork) {
+
+    size_t rw1 = 5 * min_sz + 7;
+    size_t rw2 = 2 * max_sz + 2 * min_sz + 1;
+    size_t lrwork = min_sz * (rw1 > rw2 ? rw1 : rw2);
+    if (lrwork < 5 * min_sz + 1) lrwork = 5 * min_sz + 1;
+
+    double *rwork = (double *)malloc(lrwork * sizeof(double));
+    __CLPK_integer *iwork = (__CLPK_integer *)malloc(8 * min_sz * sizeof(__CLPK_integer));
+    if (!rwork || !iwork) {
         free(s);
         aligned_free_internal(u_data);
         aligned_free_internal(vt_data);
-        free(superb);
+        free(rwork);
+        free(iwork);
         aligned_free_internal(a_copy);
         free(result);
         return NULL;
     }
 
-    // Query workspace
-    zgesvd_("A", "A", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+    zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
             (__CLPK_doublecomplex *)u_data, &ldu,
             (__CLPK_doublecomplex *)vt_data, &ldvt,
-            &work_query, &lwork, rwork, &info);
+            &work_query, &lwork, rwork, iwork, &info);
 
-    lwork = (int)work_query.r + 1;
-    __CLPK_doublecomplex *work = malloc(lwork * sizeof(__CLPK_doublecomplex));
+    lwork = (__CLPK_integer)work_query.r + 1;
+    if (lwork < 1) lwork = 1;
+    __CLPK_doublecomplex *work = (__CLPK_doublecomplex *)malloc(
+        (size_t)lwork * sizeof(__CLPK_doublecomplex));
     if (!work) {
         free(s);
         aligned_free_internal(u_data);
         aligned_free_internal(vt_data);
-        free(superb);
         free(rwork);
+        free(iwork);
         aligned_free_internal(a_copy);
         free(result);
         return NULL;
     }
 
-    // Perform SVD
-    zgesvd_("A", "A", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
-            (__CLPK_doublecomplex *)u_data, &ldu,
-            (__CLPK_doublecomplex *)vt_data, &ldvt,
-            work, &lwork, rwork, &info);
+    if (info == 0) {
+        zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+                (__CLPK_doublecomplex *)u_data, &ldu,
+                (__CLPK_doublecomplex *)vt_data, &ldvt,
+                work, &lwork, rwork, iwork, &info);
+    }
+
+    // Automatic fallback to economy zgesvd_("S", "S") if zgesdd_ fails to converge
+    if (info != 0) {
+        for (uint32_t i = 0; i < m; i++) {
+            for (uint32_t j = 0; j < n; j++) {
+                a_copy[(size_t)j * m_sz + i] = mat->data[(size_t)i * n_sz + j];
+            }
+        }
+        __CLPK_integer lwork_svd = -1;
+        zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+                (__CLPK_doublecomplex *)u_data, &ldu,
+                (__CLPK_doublecomplex *)vt_data, &ldvt,
+                &work_query, &lwork_svd, rwork, &info);
+        lwork_svd = (__CLPK_integer)work_query.r + 1;
+        if (lwork_svd < 1) lwork_svd = 1;
+        if (lwork_svd > lwork) {
+            __CLPK_doublecomplex *work2 = (__CLPK_doublecomplex *)realloc(
+                work, (size_t)lwork_svd * sizeof(__CLPK_doublecomplex));
+            if (!work2) {
+                free(work);
+                free(rwork);
+                free(iwork);
+                free(s);
+                aligned_free_internal(u_data);
+                aligned_free_internal(vt_data);
+                aligned_free_internal(a_copy);
+                free(result);
+                return NULL;
+            }
+            work = work2;
+            lwork = lwork_svd;
+        }
+        zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+                (__CLPK_doublecomplex *)u_data, &ldu,
+                (__CLPK_doublecomplex *)vt_data, &ldvt,
+                work, &lwork, rwork, &info);
+    }
 
     free(work);
     free(rwork);
+    free(iwork);
 #elif defined(QSIM_HAS_CLAPACK)
-    // CLAPACK f2c interface
-    integer M = (integer)m, N = (integer)n, lda = (integer)m, ldu = (integer)m, ldvt = (integer)n, lwork = -1;
+    // CLAPACK f2c interface: economy zgesvd_("S", "S") (guaranteed present in CLAPACK subset)
+    (void)max_sz;
+    integer M = (integer)m, N = (integer)n;
+    integer lda = (integer)m, ldu = (integer)m, ldvt = (integer)min_mn, lwork = -1;
     doublecomplex work_query;
-    doublereal *rwork = (doublereal *)malloc(5 * min_mn * sizeof(doublereal));
+    doublereal *rwork = (doublereal *)malloc(5 * min_sz * sizeof(doublereal));
     if (!rwork) {
         free(s);
         aligned_free_internal(u_data);
         aligned_free_internal(vt_data);
-        free(superb);
         aligned_free_internal(a_copy);
         free(result);
         return NULL;
     }
 
-    // Query workspace
-    zgesvd_("A", "A", &M, &N, (doublecomplex *)a_copy, &lda, s,
+    zgesvd_("S", "S", &M, &N, (doublecomplex *)a_copy, &lda, s,
             (doublecomplex *)u_data, &ldu,
             (doublecomplex *)vt_data, &ldvt,
             &work_query, &lwork, rwork, &info);
 
     lwork = (integer)(work_query.r + 1);
+    if (lwork < 1) lwork = 1;
     doublecomplex *work = (doublecomplex *)malloc((size_t)lwork * sizeof(doublecomplex));
     if (!work) {
         free(s);
         aligned_free_internal(u_data);
         aligned_free_internal(vt_data);
-        free(superb);
         free(rwork);
         aligned_free_internal(a_copy);
         free(result);
         return NULL;
     }
 
-    // Perform SVD
-    zgesvd_("A", "A", &M, &N, (doublecomplex *)a_copy, &lda, s,
+    zgesvd_("S", "S", &M, &N, (doublecomplex *)a_copy, &lda, s,
             (doublecomplex *)u_data, &ldu,
             (doublecomplex *)vt_data, &ldvt,
             work, &lwork, rwork, &info);
@@ -1111,16 +1170,38 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
     free(work);
     free(rwork);
 #else
-    // LAPACKE interface (OpenBLAS, Intel MKL, etc.)
-    info = LAPACKE_zgesvd(LAPACK_COL_MAJOR, 'A', 'A', m, n,
-                          (lapack_complex_double *)a_copy, m, s,
-                          (lapack_complex_double *)u_data, m,
-                          (lapack_complex_double *)vt_data, n,
-                          superb);
+    // LAPACKE interface (OpenBLAS, Intel MKL, etc.): economy LAPACKE_zgesdd('S')
+    // with automatic fallback to LAPACKE_zgesvd('S', 'S') on info != 0.
+    (void)max_sz;
+    info = (int)LAPACKE_zgesdd(LAPACK_COL_MAJOR, 'S', (lapack_int)m, (lapack_int)n,
+                               (lapack_complex_double *)a_copy, (lapack_int)m, s,
+                               (lapack_complex_double *)u_data, (lapack_int)m,
+                               (lapack_complex_double *)vt_data, (lapack_int)min_mn);
+    if (info != 0) {
+        for (uint32_t i = 0; i < m; i++) {
+            for (uint32_t j = 0; j < n; j++) {
+                a_copy[(size_t)j * m_sz + i] = mat->data[(size_t)i * n_sz + j];
+            }
+        }
+        double *superb = (double *)malloc((min_mn > 1 ? min_sz - 1 : 1) * sizeof(double));
+        if (!superb) {
+            free(s);
+            aligned_free_internal(u_data);
+            aligned_free_internal(vt_data);
+            aligned_free_internal(a_copy);
+            free(result);
+            return NULL;
+        }
+        info = (int)LAPACKE_zgesvd(LAPACK_COL_MAJOR, 'S', 'S', (lapack_int)m, (lapack_int)n,
+                                   (lapack_complex_double *)a_copy, (lapack_int)m, s,
+                                   (lapack_complex_double *)u_data, (lapack_int)m,
+                                   (lapack_complex_double *)vt_data, (lapack_int)min_mn,
+                                   superb);
+        free(superb);
+    }
 #endif
 
     aligned_free_internal(a_copy);
-    free(superb);
 
     if (info != 0) {
         free(s);
@@ -1182,17 +1263,17 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
     // Copy singular values
     memcpy(result->S, s, k * sizeof(double));
 
-    // Copy U (column-major to row-major, first k columns)
+    // Copy U (column-major m x min_mn to row-major m x k, first k columns)
     for (uint32_t i = 0; i < m; i++) {
         for (uint32_t j = 0; j < k; j++) {
-            result->U->data[i * k + j] = u_data[j * m + i];
+            result->U->data[(size_t)i * k + j] = u_data[(size_t)j * m_sz + i];
         }
     }
 
-    // Copy Vh (column-major to row-major, first k rows)
+    // Copy Vh (column-major min_mn x n to row-major k x n, first k rows; ldvt = min_mn)
     for (uint32_t i = 0; i < k; i++) {
         for (uint32_t j = 0; j < n; j++) {
-            result->Vh->data[i * n + j] = vt_data[j * n + i];
+            result->Vh->data[(size_t)i * n_sz + j] = vt_data[(size_t)j * min_sz + i];
         }
     }
 
