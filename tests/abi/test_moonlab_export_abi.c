@@ -500,11 +500,11 @@ int main(void) {
      * signatures.  Two-qubit Bell-state round-trip pins the most-used
      * shape (H + CNOT, then <Z_0 Z_1> = +1 on the +Phi+ Bell state). */
     ABI_STEP("ca-mps bell");
-    typedef __typeof__(&moonlab_ca_mps_create) camps_create_fn;
-    typedef __typeof__(&moonlab_ca_mps_free) camps_free_fn;
-    typedef __typeof__(&moonlab_ca_mps_h) camps_q_fn;
-    typedef __typeof__(&moonlab_ca_mps_cnot) camps_cc_fn;
-    typedef __typeof__(&moonlab_ca_mps_expect_pauli) camps_expect_fn;
+    typedef moonlab_ca_mps_t *(*camps_create_fn)(uint32_t, uint32_t);
+    typedef void (*camps_free_fn)(moonlab_ca_mps_t *);
+    typedef int (*camps_q_fn)(moonlab_ca_mps_t *, uint32_t);
+    typedef int (*camps_cc_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t);
+    typedef int (*camps_expect_fn)(const moonlab_ca_mps_t *, const uint8_t *, double _Complex *);
 
     dlerror();
     camps_create_fn  camps_create  = (camps_create_fn)  dlsym(h, "moonlab_ca_mps_create");
@@ -548,7 +548,7 @@ int main(void) {
      * (default after create) so Q_k must equal the input string and the
      * phase is 0. */
     ABI_STEP("ca-mps conjugate_pauli");
-    typedef __typeof__(&moonlab_ca_mps_conjugate_pauli) camps_conj_fn;
+    typedef int (*camps_conj_fn)(const moonlab_ca_mps_t *, const uint8_t *, uint8_t *, int *);
     dlerror();
     camps_conj_fn camps_conj =
         (camps_conj_fn)dlsym(h, "moonlab_ca_mps_conjugate_pauli");
@@ -745,16 +745,16 @@ int main(void) {
      * a TFIM imag-time short evolve end-to-end to pin the full create
      * -> step -> history -> free lifecycle. */
     ABI_STEP("tdvp");
-    typedef __typeof__(&moonlab_tdvp_create_tfim) tdvp_create_tfim_fn;
-    typedef __typeof__(&moonlab_tdvp_create_heisenberg) tdvp_create_heis_fn;
-    typedef __typeof__(&moonlab_tdvp_step) tdvp_step_fn;
-    typedef __typeof__(&moonlab_tdvp_evolve_to) tdvp_evolve_to_fn;
-    typedef __typeof__(&moonlab_tdvp_current_time) tdvp_dbl_fn;
-    typedef __typeof__(&moonlab_tdvp_current_max_bond_dim) tdvp_u32_fn;
-    typedef __typeof__(&moonlab_tdvp_bond_chi) tdvp_bond_fn;
-    typedef __typeof__(&moonlab_tdvp_history_get_step) tdvp_hist_step_fn;
-    typedef __typeof__(&moonlab_tdvp_history_get_bond_chi) tdvp_hist_chi_fn;
-    typedef __typeof__(&moonlab_tdvp_engine_free) tdvp_free_fn;
+    typedef moonlab_tdvp_engine_t *(*tdvp_create_tfim_fn)(uint32_t, double, double, uint32_t, uint32_t, double, int, double);
+    typedef moonlab_tdvp_engine_t *(*tdvp_create_heis_fn)(uint32_t, double, double, double, uint32_t, uint32_t, double, int, double);
+    typedef int (*tdvp_step_fn)(moonlab_tdvp_engine_t *);
+    typedef int (*tdvp_evolve_to_fn)(moonlab_tdvp_engine_t *, double);
+    typedef double (*tdvp_dbl_fn)(const moonlab_tdvp_engine_t *);
+    typedef uint32_t (*tdvp_u32_fn)(const moonlab_tdvp_engine_t *);
+    typedef uint32_t (*tdvp_bond_fn)(const moonlab_tdvp_engine_t *, uint32_t);
+    typedef int (*tdvp_hist_step_fn)(const moonlab_tdvp_engine_t *, uint32_t, double *, double *, double *);
+    typedef int (*tdvp_hist_chi_fn)(const moonlab_tdvp_engine_t *, uint32_t, uint32_t *, uint32_t);
+    typedef void (*tdvp_free_fn)(moonlab_tdvp_engine_t *);
 
     tdvp_create_tfim_fn create_tfim =
         (tdvp_create_tfim_fn)dlsym(h, "moonlab_tdvp_create_tfim");
@@ -898,7 +898,7 @@ int main(void) {
         typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
         typedef void   (*vqe_free_fn)(void*);
         typedef double (*vqe_energy_fn)(void*, const double*);
-        typedef __typeof__(&moonlab_vqe_gradient) vqe_grad_fn;
+        typedef int (*vqe_grad_fn)(moonlab_vqe_solver_t *, const double *, double *, size_t);
 
         dlerror();
         vqe_grad_fn vqe_grad = (vqe_grad_fn)dlsym(h, "moonlab_vqe_gradient");
@@ -1274,21 +1274,21 @@ int main(void) {
      * the documented signature and returns success on a tiny state. */
     ABI_STEP("ca-mps full surface");
     {
-        typedef __typeof__(&moonlab_ca_mps_create) mk_fn;
-        typedef __typeof__(&moonlab_ca_mps_clone) clone_fn;
-        typedef __typeof__(&moonlab_ca_mps_free) free1_fn;
-        typedef __typeof__(&moonlab_ca_mps_num_qubits) u32_fn;
-        typedef __typeof__(&moonlab_ca_mps_s) q_fn;
-        typedef __typeof__(&moonlab_ca_mps_cz) qq_fn;
-        typedef __typeof__(&moonlab_ca_mps_rx) qt_fn;
-        typedef __typeof__(&moonlab_ca_mps_crx) cct_fn;
-        typedef __typeof__(&moonlab_ca_mps_u3) u3_fn;
-        typedef __typeof__(&moonlab_ca_mps_toffoli) ccc_fn;
-        typedef __typeof__(&moonlab_ca_mps_pauli_rotation) pr_fn;
-        typedef __typeof__(&moonlab_ca_mps_normalize) n_fn;
-        typedef __typeof__(&moonlab_ca_mps_norm) d_fn;
-        typedef __typeof__(&moonlab_ca_mps_expect_pauli_sum) esum_fn;
-        typedef __typeof__(&moonlab_ca_mps_prob_z) pz_fn;
+        typedef moonlab_ca_mps_t *(*mk_fn)(uint32_t, uint32_t);
+        typedef moonlab_ca_mps_t *(*clone_fn)(const moonlab_ca_mps_t *);
+        typedef void (*free1_fn)(moonlab_ca_mps_t *);
+        typedef uint32_t (*u32_fn)(const moonlab_ca_mps_t *);
+        typedef int (*q_fn)(moonlab_ca_mps_t *, uint32_t);
+        typedef int (*qq_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t);
+        typedef int (*qt_fn)(moonlab_ca_mps_t *, uint32_t, double);
+        typedef int (*cct_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t, double);
+        typedef int (*u3_fn)(moonlab_ca_mps_t *, uint32_t, double, double, double);
+        typedef int (*ccc_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t, uint32_t);
+        typedef int (*pr_fn)(moonlab_ca_mps_t *, const uint8_t *, double);
+        typedef int (*n_fn)(moonlab_ca_mps_t *);
+        typedef double (*d_fn)(const moonlab_ca_mps_t *);
+        typedef int (*esum_fn)(const moonlab_ca_mps_t *, const uint8_t *, const double _Complex *, uint32_t, double _Complex *);
+        typedef int (*pz_fn)(const moonlab_ca_mps_t *, uint32_t, double *);
 
         mk_fn    mk       = (mk_fn)   dlsym(h, "moonlab_ca_mps_create");
         free1_fn fr       = (free1_fn)dlsym(h, "moonlab_ca_mps_free");
