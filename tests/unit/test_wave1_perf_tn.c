@@ -500,9 +500,9 @@ static void test_dmrg_heisenberg_and_skyrmion_2d(void) {
         cfg.max_sweeps = 16;
         cfg.energy_tol = 1e-12;
         cfg.svd_cutoff = 1e-13;
-        cfg.noise_strength = 1e-5;
+        cfg.noise_strength = 0.0;
         cfg.dm_perturbation = 0.0;
-        cfg.warmup_sweeps = 2;
+        cfg.warmup_sweeps = 0;
 
         tn_state_config_t mps_cfg = tn_state_config_default();
         mps_cfg.max_bond_dim = 32;

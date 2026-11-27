@@ -87,10 +87,20 @@ static void fn_ensure_tables(void) {
             g_fn_gm1024[k]  = z;
             g_fn_igm1024[k] = fn_pow_mod(z, (uint32_t)(FN_Q - 2));
         }
-        for (uint32_t u = 0u; u < 1024u; ++u) {
-            double ang = M_PI * (double)fn_bitrev(u, 10u) / 1024.0;
-            g_fft_re[u] = cos(ang);
-            g_fft_im[u] = sin(ang);
+        /* Falcon split-complex FFT root table: for each stage m = 2^k (k = 1..9)
+         * and 0 <= i < m/2, g_fft[m + i] = exp(i * pi * (2*bitrev(i, k-1) + 1) / m),
+         * so m=2 gives +i, m=4 gives exp(i*pi/4), exp(i*3*pi/4), etc. */
+        g_fft_re[0] = 1.0; g_fft_im[0] = 0.0;
+        g_fft_re[1] = 1.0; g_fft_im[1] = 0.0;
+        for (unsigned k = 1u; k <= 9u; ++k) {
+            uint32_t m = 1u << k;
+            uint32_t hm = m >> 1;
+            for (uint32_t i = 0u; i < hm; ++i) {
+                uint32_t br = (k > 1u) ? fn_bitrev(i, k - 1u) : 0u;
+                double ang = M_PI * (double)(2u * br + 1u) / (double)m;
+                g_fft_re[m + i] = cos(ang);
+                g_fft_im[m + i] = sin(ang);
+            }
         }
         double w[19], total = 0.0;
         for (int k = 0; k < 19; ++k) {

@@ -376,6 +376,10 @@ static void rp_rhs_8(const double _Complex H[64], const double _Complex PS[64],
                      const double _Complex PT[64], double ks, double kt, double gdeph,
                      const double _Complex rho[64], double _Complex drho[64]) {
     const size_t d = 8u;
+    /* Isotropic spin-1/2 relaxation on electron 1 (bit 2) and electron 2 (bit 1):
+     * sum_{a in x,y,z} (sigma_a rho sigma_a - rho) = 4 * (0.5 * Tr_e(rho) x I_e - rho)
+     * -> rotationally invariant under SO(3) so isotropic hyperfine yields exact 0 anisotropy. */
+    const double gamma_iso = (2.0 / 3.0) * gdeph;
     for (size_t i = 0; i < d; ++i) {
         for (size_t j = 0; j < d; ++j) {
             double _Complex comm = 0.0, anti_s = 0.0, anti_t = 0.0;
@@ -384,12 +388,19 @@ static void rp_rhs_8(const double _Complex H[64], const double _Complex PS[64],
                 anti_s += PS[i * d + k] * rho[k * d + j] + rho[i * d + k] * PS[k * d + j];
                 anti_t += PT[i * d + k] * rho[k * d + j] + rho[i * d + k] * PT[k * d + j];
             }
-            /* Pure spin-Z dephasing on electron 1 (bit 2) and electron 2 (bit 1):
-             * L_a = S_{az} = +-0.5 -> 2 S_z rho S_z - 0.5 rho = -rho if electron spin differs, 0 if same */
-            double deph = 0.0;
-            if (((i >> 2) & 1u) != ((j >> 2) & 1u)) deph -= gdeph;
-            if (((i >> 1) & 1u) != ((j >> 1) & 1u)) deph -= gdeph;
-            drho[i * d + j] = -I * comm - 0.5 * ks * anti_s - 0.5 * kt * anti_t + deph * rho[i * d + j];
+            double _Complex relax = 0.0;
+            if (gamma_iso > 0.0) {
+                /* Electron 1 (bit 2) isotropic depolarization */
+                double _Complex tr1 = (((i >> 2) & 1u) == ((j >> 2) & 1u))
+                    ? 0.5 * (rho[(i & ~4u) * d + (j & ~4u)] + rho[(i | 4u) * d + (j | 4u)])
+                    : 0.0;
+                /* Electron 2 (bit 1) isotropic depolarization */
+                double _Complex tr2 = (((i >> 1) & 1u) == ((j >> 1) & 1u))
+                    ? 0.5 * (rho[(i & ~2u) * d + (j & ~2u)] + rho[(i | 2u) * d + (j | 2u)])
+                    : 0.0;
+                relax = gamma_iso * ((tr1 - rho[i * d + j]) + (tr2 - rho[i * d + j]));
+            }
+            drho[i * d + j] = -I * comm - 0.5 * ks * anti_s - 0.5 * kt * anti_t + relax;
         }
     }
 }
