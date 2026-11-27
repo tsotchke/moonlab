@@ -167,6 +167,7 @@ fn main() {
         "algorithms/vqe.h",
         "algorithms/qaoa.h",
         "algorithms/quantum_annealing.h",
+        "applications/moonlab_export.h",
         "visualization/feynman_diagram.h",
     ] {
         println!(
@@ -329,6 +330,8 @@ fn main() {
         .allowlist_function("moonlab_vqe_qgt")
         .allowlist_function("moonlab_vqe_berry_curvature")
         .allowlist_function("moonlab_vqe_natural_gradient")
+        .allowlist_function("moonlab_vqe_set_allow_stochastic_gradient")
+        .allowlist_function("moonlab_vqe_set_allow_approximate_gradient")
         // Custom ansatz: the caller-supplied circuit callback and the
         // noise helpers it interleaves between its own gates to match the
         // built-in noisy ansaetze exactly.
@@ -362,11 +365,14 @@ fn main() {
         .allowlist_function("graph_create")
         .allowlist_function("graph_free")
         .allowlist_function("graph_add_edge")
-        // Complete transverse-field quantum annealing (v1.2.1).
+        // Complete transverse-field quantum annealing (v1.2.1 + ABI 0.9.0 v2).
         .allowlist_type("moonlab_anneal_.*")
         .allowlist_function("moonlab_anneal_.*")
         .allowlist_function("moonlab_quantum_anneal_.*")
+        .allowlist_function("moonlab_quantum_reverse_anneal_.*")
         .allowlist_function("moonlab_qubo_.*")
+        .allowlist_type("moonlab_zephyr_.*")
+        .allowlist_function("moonlab_zephyr_.*")
         // Entropy context
         .allowlist_type("quantum_entropy_ctx_t")
         .allowlist_type("quantum_entropy_fn")
@@ -597,9 +603,17 @@ fn main() {
         .allowlist_function("feynman_update_bounds")
         .allowlist_function("feynman_particle_type_name")
         .allowlist_function("feynman_tikz_style")
-        // Stable ABI surface (dlsym-able across 0.x)
+        // Stable ABI surface (dlsym-able across 0.x / 1.0.0)
+        .allowlist_var("MOONLAB_ABI_VERSION_.*")
+        .allowlist_var("MOONLAB_DTYPE_.*")
+        .allowlist_var("MOONLAB_CAP_.*")
+        .allowlist_var("MOONLAB_QRNG_CAP_.*")
+        .allowlist_type("moonlab_runtime_capabilities_v1")
+        .allowlist_type("moonlab_qrng_status_t")
         .allowlist_function("moonlab_abi_version")
+        .allowlist_function("moonlab_get_runtime_capabilities")
         .allowlist_function("moonlab_qrng_bytes")
+        .allowlist_function("moonlab_qrng_get_status")
         .allowlist_function("moonlab_qwz_chern")
         // MPDO noise simulator (v0.3)
         .allowlist_type("moonlab_mpdo_t")

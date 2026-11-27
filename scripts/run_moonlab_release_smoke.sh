@@ -107,7 +107,7 @@ if ! mkdir "$LOCK_DIR" 2>/dev/null; then
 fi
 trap 'rmdir "$LOCK_DIR" 2>/dev/null || true' EXIT
 # Only the lock owner may invalidate or append the canonical smoke trace.
-: > "$TRACE"
+: > "${TRACE:?TRACE must be set}"
 
 emit() {   # emit <name> <PASS|FAIL> <detail> [artifact_path]
   local name="$1" value="$2" detail="${3:-}" artifact_path="${4:-}"

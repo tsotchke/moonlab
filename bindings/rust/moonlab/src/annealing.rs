@@ -1,8 +1,10 @@
-//! Complete transverse-field Ising/QUBO quantum annealing (Moonlab v1.2.1).
+//! Complete transverse-field Ising/QUBO quantum annealing (Moonlab v1.2.1 + ABI 0.9.0+ v2).
 
 use crate::error::{QuantumError, Result};
 use moonlab_sys::{
-    moonlab_anneal_config_t, moonlab_anneal_result_best_bitstring,
+    moonlab_anneal_config_t, moonlab_anneal_ising_v2, moonlab_anneal_knot_v2,
+    moonlab_anneal_options_v2, moonlab_anneal_options_v2_default,
+    moonlab_anneal_qubo_v2, moonlab_anneal_result_best_bitstring,
     moonlab_anneal_result_best_energy, moonlab_anneal_result_effective_seed,
     moonlab_anneal_result_expected_energy, moonlab_anneal_result_final_norm,
     moonlab_anneal_result_free, moonlab_anneal_result_ground_bitstring,
@@ -11,8 +13,10 @@ use moonlab_sys::{
     moonlab_anneal_result_num_samples, moonlab_anneal_result_problem_gap,
     moonlab_anneal_result_residual_energy, moonlab_anneal_result_sample,
     moonlab_anneal_result_success_probability, moonlab_anneal_result_t,
+    moonlab_anneal_schedule_point_t, moonlab_anneal_summary_v1,
     moonlab_quantum_anneal_ising, moonlab_quantum_anneal_qubo, moonlab_qubo_to_ising,
 };
+use std::mem::MaybeUninit;
 use std::ptr;
 
 #[repr(i32)]
@@ -21,6 +25,14 @@ pub enum AnnealSchedule {
     Linear = 0,
     Quadratic = 1,
     Cosine = 2,
+    Piecewise = 3,
+}
+
+/// Piecewise schedule knot `(t, s)` in `[0, 1] x [0, 1]`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SchedulePoint {
+    pub t: f64,
+    pub s: f64,
 }
 
 #[derive(Debug, Clone)]
@@ -33,6 +45,18 @@ pub struct AnnealConfig {
     pub driver_strength: f64,
     pub problem_strength: f64,
     pub second_order: bool,
+    /// Optional piecewise schedule knots `(t, s)` (used when `schedule == AnnealSchedule::Piecewise`).
+    pub schedule_points: Option<Vec<SchedulePoint>>,
+    /// Enable reverse annealing starting from `initial_bitstring`.
+    pub reverse_anneal: bool,
+    /// Initial classical bitstring for reverse annealing.
+    pub initial_bitstring: u64,
+    /// Minimum anneal fraction `s` in reverse annealing.
+    pub reverse_s_target: f64,
+    /// Fraction of `total_time` held at `reverse_s_target`.
+    pub reverse_hold_fraction: f64,
+    /// Optional per-qubit anneal offsets `delta_s_i` in `[-1, 1]`.
+    pub anneal_offsets: Option<Vec<f64>>,
 }
 
 impl Default for AnnealConfig {
@@ -46,13 +70,52 @@ impl Default for AnnealConfig {
             driver_strength: 1.0,
             problem_strength: 1.0,
             second_order: true,
+            schedule_points: None,
+            reverse_anneal: false,
+            initial_bitstring: 0,
+            reverse_s_target: 0.5,
+            reverse_hold_fraction: 0.0,
+            anneal_offsets: None,
         }
     }
 }
 
+struct FfiConfigStorage {
+    config: moonlab_anneal_config_t,
+    _knots: Vec<moonlab_anneal_schedule_point_t>,
+    _offsets: Vec<f64>,
+}
+
+struct FfiOptionsV2Storage {
+    options: moonlab_anneal_options_v2,
+    _knots: Vec<moonlab_anneal_knot_v2>,
+    _offsets: Vec<f64>,
+}
+
 impl AnnealConfig {
-    fn ffi(&self) -> moonlab_anneal_config_t {
-        moonlab_anneal_config_t {
+    fn to_ffi_storage(&self, num_qubits: usize) -> Result<FfiConfigStorage> {
+        let knots: Vec<moonlab_anneal_schedule_point_t> = self
+            .schedule_points
+            .as_ref()
+            .map(|pts| {
+                pts.iter()
+                    .map(|p| moonlab_anneal_schedule_point_t { t: p.t, s: p.s })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let offsets: Vec<f64> = match &self.anneal_offsets {
+            Some(v) => {
+                if v.len() != num_qubits {
+                    return Err(QuantumError::Ffi(format!(
+                        "anneal_offsets length {} must match num_qubits {num_qubits}",
+                        v.len()
+                    )));
+                }
+                v.clone()
+            }
+            None => Vec::new(),
+        };
+        let config = moonlab_anneal_config_t {
             total_time: self.total_time,
             num_steps: self.num_steps,
             num_samples: self.num_samples,
@@ -61,15 +124,103 @@ impl AnnealConfig {
             driver_strength: self.driver_strength,
             problem_strength: self.problem_strength,
             second_order: i32::from(self.second_order),
-            schedule_points: ptr::null(),
-            num_schedule_points: 0,
-            reverse_anneal: 0,
-            initial_bitstring: 0,
-            reverse_s_target: 0.5,
-            reverse_hold_fraction: 0.0,
-            anneal_offsets: ptr::null(),
-        }
+            schedule_points: if knots.is_empty() {
+                ptr::null()
+            } else {
+                knots.as_ptr()
+            },
+            num_schedule_points: knots.len(),
+            reverse_anneal: i32::from(self.reverse_anneal),
+            initial_bitstring: self.initial_bitstring,
+            reverse_s_target: self.reverse_s_target,
+            reverse_hold_fraction: self.reverse_hold_fraction,
+            anneal_offsets: if offsets.is_empty() {
+                ptr::null()
+            } else {
+                offsets.as_ptr()
+            },
+        };
+        Ok(FfiConfigStorage {
+            config,
+            _knots: knots,
+            _offsets: offsets,
+        })
     }
+
+    fn to_ffi_options_v2(&self, num_qubits: usize) -> Result<FfiOptionsV2Storage> {
+        let knots: Vec<moonlab_anneal_knot_v2> = self
+            .schedule_points
+            .as_ref()
+            .map(|pts| {
+                pts.iter()
+                    .map(|p| moonlab_anneal_knot_v2 { t: p.t, s: p.s })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let offsets: Vec<f64> = match &self.anneal_offsets {
+            Some(v) => {
+                if v.len() != num_qubits {
+                    return Err(QuantumError::Ffi(format!(
+                        "anneal_offsets length {} must match num_qubits {num_qubits}",
+                        v.len()
+                    )));
+                }
+                v.clone()
+            }
+            None => Vec::new(),
+        };
+        let mut opts = MaybeUninit::<moonlab_anneal_options_v2>::zeroed();
+        unsafe { moonlab_anneal_options_v2_default(opts.as_mut_ptr()) };
+        let mut options = unsafe { opts.assume_init() };
+        options.total_time = self.total_time;
+        options.num_steps = self.num_steps;
+        options.num_samples = self.num_samples;
+        options.seed = self.seed;
+        options.schedule = self.schedule as i32;
+        options.driver_strength = self.driver_strength;
+        options.problem_strength = self.problem_strength;
+        options.second_order = i32::from(self.second_order);
+        options.schedule_knots = if knots.is_empty() {
+            ptr::null()
+        } else {
+            knots.as_ptr()
+        };
+        options.num_schedule_knots = knots.len();
+        options.reverse_anneal = i32::from(self.reverse_anneal);
+        options.initial_bitstring = self.initial_bitstring;
+        options.reverse_s_target = self.reverse_s_target;
+        options.reverse_hold_fraction = self.reverse_hold_fraction;
+        options.anneal_offsets = if offsets.is_empty() {
+            ptr::null()
+        } else {
+            offsets.as_ptr()
+        };
+        Ok(FfiOptionsV2Storage {
+            options,
+            _knots: knots,
+            _offsets: offsets,
+        })
+    }
+}
+
+/// Summary returned by the stable ABI 0.9.0+ `moonlab_anneal_*_v2` one-shots.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AnnealSummaryV1 {
+    pub num_qubits: usize,
+    pub effective_seed: u64,
+    pub best_bitstring: u64,
+    pub most_likely_bitstring: u64,
+    pub ground_bitstring: u64,
+    pub ground_degeneracy: usize,
+    pub best_energy: f64,
+    pub ground_energy: f64,
+    pub expected_energy: f64,
+    pub success_probability: f64,
+    pub residual_energy: f64,
+    pub problem_gap: f64,
+    pub final_norm: f64,
+    pub samples: Vec<u64>,
+    pub sample_energies: Vec<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -164,7 +315,7 @@ pub fn anneal_ising(
             "fields length must match coupling matrix".to_string(),
         ));
     }
-    let ffi_config = config.ffi();
+    let storage = config.to_ffi_storage(n)?;
     let mut raw = ptr::null_mut();
     let rc = unsafe {
         moonlab_quantum_anneal_ising(
@@ -172,7 +323,7 @@ pub fn anneal_ising(
             fields.as_ptr(),
             couplings.as_ptr(),
             offset,
-            &ffi_config,
+            &storage.config,
             &mut raw,
         )
     };
@@ -186,16 +337,134 @@ pub fn anneal_ising(
 
 pub fn anneal_qubo(qubo: &[f64], offset: f64, config: &AnnealConfig) -> Result<AnnealResult> {
     let n = square_dimension(qubo)?;
-    let ffi_config = config.ffi();
+    let storage = config.to_ffi_storage(n)?;
     let mut raw = ptr::null_mut();
-    let rc =
-        unsafe { moonlab_quantum_anneal_qubo(n, qubo.as_ptr(), offset, &ffi_config, &mut raw) };
+    let rc = unsafe {
+        moonlab_quantum_anneal_qubo(n, qubo.as_ptr(), offset, &storage.config, &mut raw)
+    };
     if rc != 0 {
         return Err(QuantumError::Ffi(format!(
             "moonlab_quantum_anneal_qubo rc={rc}"
         )));
     }
     collect(raw)
+}
+
+/// Stable ABI 0.9.0+ Ising annealer supporting piecewise schedules, reverse annealing, and offsets.
+pub fn anneal_ising_v2(
+    fields: &[f64],
+    couplings: &[f64],
+    offset: f64,
+    config: &AnnealConfig,
+) -> Result<AnnealSummaryV1> {
+    let n = square_dimension(couplings)?;
+    if fields.len() != n {
+        return Err(QuantumError::Ffi(
+            "fields length must match coupling matrix".to_string(),
+        ));
+    }
+    let storage = config.to_ffi_options_v2(n)?;
+    let mut summary = MaybeUninit::<moonlab_anneal_summary_v1>::zeroed();
+    let mut samples = vec![0u64; config.num_samples];
+    let mut sample_energies = vec![0.0f64; config.num_samples];
+    let samples_ptr = if samples.is_empty() {
+        ptr::null_mut()
+    } else {
+        samples.as_mut_ptr()
+    };
+    let energies_ptr = if sample_energies.is_empty() {
+        ptr::null_mut()
+    } else {
+        sample_energies.as_mut_ptr()
+    };
+    let rc = unsafe {
+        moonlab_anneal_ising_v2(
+            n,
+            fields.as_ptr(),
+            couplings.as_ptr(),
+            offset,
+            &storage.options,
+            summary.as_mut_ptr(),
+            samples_ptr,
+            energies_ptr,
+        )
+    };
+    if rc != 0 {
+        return Err(QuantumError::Ffi(format!("moonlab_anneal_ising_v2 rc={rc}")));
+    }
+    let s = unsafe { summary.assume_init() };
+    Ok(AnnealSummaryV1 {
+        num_qubits: n,
+        effective_seed: s.effective_seed,
+        best_bitstring: s.best_bitstring,
+        most_likely_bitstring: s.most_likely_bitstring,
+        ground_bitstring: s.ground_bitstring,
+        ground_degeneracy: s.ground_degeneracy,
+        best_energy: s.best_energy,
+        ground_energy: s.ground_energy,
+        expected_energy: s.expected_energy,
+        success_probability: s.success_probability,
+        residual_energy: s.residual_energy,
+        problem_gap: s.problem_gap,
+        final_norm: s.final_norm,
+        samples,
+        sample_energies,
+    })
+}
+
+/// Stable ABI 0.9.0+ QUBO annealer supporting piecewise schedules, reverse annealing, and offsets.
+pub fn anneal_qubo_v2(
+    qubo: &[f64],
+    offset: f64,
+    config: &AnnealConfig,
+) -> Result<AnnealSummaryV1> {
+    let n = square_dimension(qubo)?;
+    let storage = config.to_ffi_options_v2(n)?;
+    let mut summary = MaybeUninit::<moonlab_anneal_summary_v1>::zeroed();
+    let mut samples = vec![0u64; config.num_samples];
+    let mut sample_energies = vec![0.0f64; config.num_samples];
+    let samples_ptr = if samples.is_empty() {
+        ptr::null_mut()
+    } else {
+        samples.as_mut_ptr()
+    };
+    let energies_ptr = if sample_energies.is_empty() {
+        ptr::null_mut()
+    } else {
+        sample_energies.as_mut_ptr()
+    };
+    let rc = unsafe {
+        moonlab_anneal_qubo_v2(
+            n,
+            qubo.as_ptr(),
+            offset,
+            &storage.options,
+            summary.as_mut_ptr(),
+            samples_ptr,
+            energies_ptr,
+        )
+    };
+    if rc != 0 {
+        return Err(QuantumError::Ffi(format!("moonlab_anneal_qubo_v2 rc={rc}")));
+    }
+    let s = unsafe { summary.assume_init() };
+    Ok(AnnealSummaryV1 {
+        num_qubits: n,
+        effective_seed: s.effective_seed,
+        best_bitstring: s.best_bitstring,
+        most_likely_bitstring: s.most_likely_bitstring,
+        ground_bitstring: s.ground_bitstring,
+        ground_degeneracy: s.ground_degeneracy,
+        best_energy: s.best_energy,
+        ground_energy: s.ground_energy,
+        expected_energy: s.expected_energy,
+        success_probability: s.success_probability,
+        residual_energy: s.residual_energy,
+        problem_gap: s.problem_gap,
+        final_norm: s.final_norm,
+        samples,
+        sample_energies,
+    })
 }
 
 pub fn qubo_to_ising(qubo: &[f64], offset: f64) -> Result<(Vec<f64>, Vec<f64>, f64)> {

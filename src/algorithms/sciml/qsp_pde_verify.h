@@ -18,6 +18,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../../applications/moonlab_api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -27,16 +29,18 @@ extern "C" {
  * @brief Evaluate QSP SU(2) sequence U_Phi(x) = e^{i phi_0 Z} prod_{k=1}^d [W(x) e^{i phi_k Z}]
  *        where W(x) = [[x, i*sqrt(1-x^2)], [i*sqrt(1-x^2), x]] (Wx convention).
  *        Returns P(x) = U_Phi(x)[0,0] (exact Chebyshev T_d(x) when all phi_k = 0!).
+ * @stability beta
  */
-double _Complex moonlab_qsp_eval_wx(double x, const double* phases, size_t degree);
+MOONLAB_API double _Complex moonlab_qsp_eval_wx(double x, const double* phases, size_t degree);
 
 /**
  * @brief Apply QSVT polynomial transformation P(A) to a Hermitian matrix A (||A|| <= 1)
  *        via exact spectral singular-value transformation using QSP phase angles!
+ * @stability beta
  */
-int moonlab_qsvt_apply_hermitian(size_t dim, const double* A_sym,
-                                 const double* phases, size_t degree,
-                                 double* out_PA);
+MOONLAB_API int moonlab_qsvt_apply_hermitian(size_t dim, const double* A_sym,
+                                             const double* phases, size_t degree,
+                                             double* out_PA);
 
 /* 2. Carleman Linearization (1D Viscous Burgers) & Schrodingerisation (1D Heat/Advection) */
 typedef struct moonlab_carleman_result {
@@ -46,18 +50,19 @@ typedef struct moonlab_carleman_result {
     size_t carleman_dim;
 } moonlab_carleman_result_t;
 
-/** @brief Carleman linearization of nonlinear Riccati/Burgers ODE du/dt = -nu*u - alpha*u^2 to order K! */
-int moonlab_pde_carleman_burgers_ode(double u0, double nu, double alpha,
-                                     double t_end, size_t carleman_order,
-                                     moonlab_carleman_result_t* out);
+/** @brief Carleman linearization of nonlinear Riccati/Burgers ODE du/dt = -nu*u - alpha*u^2 to order K! @stability beta */
+MOONLAB_API int moonlab_pde_carleman_burgers_ode(double u0, double nu, double alpha,
+                                                 double t_end, size_t carleman_order,
+                                                 moonlab_carleman_result_t* out);
 
 /**
  * @brief Schrodingerisation (Jin-Liu-Yu PRL 2024) of 1D Heat PDE du/dt = D * d^2u/dx^2:
  *        Lifts non-unitary dissipative PDE into a unitary Schrodinger evolution in an auxiliary
  *        warped-phase coordinate p via Fourier transform and recovers exact u(x, t)!
+ * @stability beta
  */
-int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_end,
-                                           const double* u_init, double* u_out);
+MOONLAB_API int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_end,
+                                                       const double* u_init, double* u_out);
 
 /* 3. Iterative Quantum Amplitude Estimation (IQAE) */
 typedef struct moonlab_iqae_result {
@@ -68,8 +73,9 @@ typedef struct moonlab_iqae_result {
     size_t max_grover_power_k;
 } moonlab_iqae_result_t;
 
-int moonlab_iqae_estimate(double true_prob_a, double eps_target, double alpha_conf,
-                          uint64_t seed, moonlab_iqae_result_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_iqae_estimate(double true_prob_a, double eps_target, double alpha_conf,
+                                      uint64_t seed, moonlab_iqae_result_t* out);
 
 /* 4. Classical Shadows (Pauli Random-Basis + Median-of-Means) */
 typedef struct moonlab_pauli_shadow_sample {
@@ -77,16 +83,16 @@ typedef struct moonlab_pauli_shadow_sample {
     uint8_t outcome[16]; /* 0 (+1 eig) or 1 (-1 eig) per qubit */
 } moonlab_pauli_shadow_sample_t;
 
-/** @brief Collect `num_snapshots` randomized Pauli shadow measurements from dense statevector psi (2^n). */
-int moonlab_shadows_collect_pauli(size_t num_qubits, const double _Complex* psi,
-                                  size_t num_snapshots, uint64_t seed,
-                                  moonlab_pauli_shadow_sample_t* out_samples);
+/** @brief Collect `num_snapshots` randomized Pauli shadow measurements from dense statevector psi (2^n). @stability beta */
+MOONLAB_API int moonlab_shadows_collect_pauli(size_t num_qubits, const double _Complex* psi,
+                                              size_t num_snapshots, uint64_t seed,
+                                              moonlab_pauli_shadow_sample_t* out_samples);
 
-/** @brief Predict <P> via median-of-means classical shadow estimator (ops: 0=I,1=X,2=Z,3=Y). */
-double moonlab_shadows_predict_pauli(size_t num_qubits,
-                                     const moonlab_pauli_shadow_sample_t* samples,
-                                     size_t num_snapshots, size_t num_groups,
-                                     const uint8_t* pauli_ops);
+/** @brief Predict <P> via median-of-means classical shadow estimator (ops: 0=I,1=X,2=Z,3=Y). @stability beta */
+MOONLAB_API double moonlab_shadows_predict_pauli(size_t num_qubits,
+                                                 const moonlab_pauli_shadow_sample_t* samples,
+                                                 size_t num_snapshots, size_t num_groups,
+                                                 const uint8_t* pauli_ops);
 
 /* 5. Gate Set Tomography (GST) Linear-Inversion 1Q Process Recovery */
 typedef struct moonlab_gst_result {
@@ -95,11 +101,11 @@ typedef struct moonlab_gst_result {
     double diamond_est;
 } moonlab_gst_result_t;
 
-/** @brief Reconstruct 1Q gate PTM from tomographically complete IC prep/meas probabilities. */
-int moonlab_gst_reconstruct_1q(const double _Complex U_actual[4],
-                               const double _Complex U_ideal[4],
-                               double depol_noise,
-                               moonlab_gst_result_t* out);
+/** @brief Reconstruct 1Q gate PTM from tomographically complete IC prep/meas probabilities. @stability beta */
+MOONLAB_API int moonlab_gst_reconstruct_1q(const double _Complex U_actual[4],
+                                           const double _Complex U_ideal[4],
+                                           double depol_noise,
+                                           moonlab_gst_result_t* out);
 
 #ifdef __cplusplus
 }

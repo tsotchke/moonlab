@@ -86,7 +86,7 @@ static bool sector_rank(const sector_impl_t* s, const moonlab_bitvec_t* b, size_
     if (s->n < 64u && (m >> s->n) != 0ULL) return false;
 
     if (!s->spin_conserved) {
-        if ((size_t)__builtin_popcountll(m) != s->n_particles) return false;
+        if (moonlab_popcount64(m) != s->n_particles) return false;
         *out_idx = comb_rank(s, m, s->n, s->n_particles);
         return true;
     } else {
@@ -94,8 +94,8 @@ static bool sector_rank(const sector_impl_t* s, const moonlab_bitvec_t* b, size_
         uint64_t half_mask = (half == 64u) ? ~0ULL : ((1ULL << half) - 1ULL);
         uint64_t up = m & half_mask;
         uint64_t dn = (m >> half) & half_mask;
-        if ((size_t)__builtin_popcountll(up) != s->n_up ||
-            (size_t)__builtin_popcountll(dn) != s->n_down) {
+        if (moonlab_popcount64(up) != s->n_up ||
+            moonlab_popcount64(dn) != s->n_down) {
             return false;
         }
         size_t ru = comb_rank(s, up, half, s->n_up);

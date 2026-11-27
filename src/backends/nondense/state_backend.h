@@ -19,12 +19,35 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#if !defined(__cplusplus) && (!defined(_MSC_VER) || defined(__clang__))
 #include <complex.h>
+#endif
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#endif
 
 #include "../../applications/moonlab_api.h"
 
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+/* Portable complex128 carrier: native C99 `double _Complex` under GCC/Clang C
+ * (preserving byte-for-byte ABI and exact type compatibility with all C99 K0
+ * implementations), and a layout-identical `{ double re; double im; }` struct
+ * under MSVC C and C++17 where C99 `double _Complex` is unavailable. */
+#if !defined(__cplusplus) && (!defined(_MSC_VER) || defined(__clang__))
+typedef double _Complex moonlab_nd_complex_t;
+#else
+typedef struct { double re; double im; } moonlab_nd_complex_t;
+#endif
+
+#if defined(__cplusplus)
+static_assert(sizeof(moonlab_nd_complex_t) == 2u * sizeof(double),
+              "moonlab_nd_complex_t must be two contiguous IEEE-754 doubles");
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(moonlab_nd_complex_t) == 2u * sizeof(double),
+               "moonlab_nd_complex_t must be two contiguous IEEE-754 doubles");
 #endif
 
 /** Maximum qubits supported by K0 non-dense wide bitstrings (16 * 64 = 1024). */
@@ -36,7 +59,9 @@ typedef struct moonlab_bitvec {
     uint64_t words[MOONLAB_BITVEC_WORDS];
 } moonlab_bitvec_t;
 
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#if defined(__cplusplus)
+static_assert(sizeof(moonlab_bitvec_t) == 128u, "ABI 1.0.0 lock: moonlab_bitvec_t must be 128 bytes");
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(moonlab_bitvec_t) == 128u, "ABI 1.0.0 lock: moonlab_bitvec_t must be 128 bytes");
 #endif
 
@@ -77,10 +102,25 @@ static inline bool moonlab_bitvec_eq(const moonlab_bitvec_t* a, const moonlab_bi
     return diff == 0ULL;
 }
 
+static inline size_t moonlab_popcount64(uint64_t x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return (size_t)__builtin_popcountll(x);
+#elif defined(_MSC_VER) && (defined(_M_X64) || defined(_M_AMD64))
+    return (size_t)__popcnt64(x);
+#elif defined(_MSC_VER) && defined(_M_ARM64)
+    return (size_t)_CountOneBits64(x);
+#else
+    x = x - ((x >> 1) & 0x5555555555555555ULL);
+    x = (x & 0x3333333333333333ULL) + ((x >> 2) & 0x3333333333333333ULL);
+    x = (x + (x >> 4)) & 0x0F0F0F0F0F0F0F0FULL;
+    return (size_t)((x * 0x0101010101010101ULL) >> 56);
+#endif
+}
+
 static inline size_t moonlab_bitvec_popcount(const moonlab_bitvec_t* b) {
     size_t c = 0;
     for (size_t i = 0; i < MOONLAB_BITVEC_WORDS; ++i) {
-        c += (size_t)__builtin_popcountll(b->words[i]);
+        c += moonlab_popcount64(b->words[i]);
     }
     return c;
 }
@@ -163,10 +203,10 @@ typedef struct moonlab_nd_vtable {
     void (*destroy)(void* impl);
     void* (*clone)(const void* impl);
     moonlab_nd_status_t (*set_basis)(void* impl, const moonlab_bitvec_t* basis);
-    moonlab_nd_status_t (*get_amplitude)(void* impl, const moonlab_bitvec_t* basis, double _Complex* out);
-    moonlab_nd_status_t (*apply_1q)(void* impl, size_t q, double _Complex u00, double _Complex u01,
-                                    double _Complex u10, double _Complex u11);
-    moonlab_nd_status_t (*apply_2q)(void* impl, size_t q0, size_t q1, const double _Complex u4[16]);
+    moonlab_nd_status_t (*get_amplitude)(void* impl, const moonlab_bitvec_t* basis, moonlab_nd_complex_t* out);
+    moonlab_nd_status_t (*apply_1q)(void* impl, size_t q, moonlab_nd_complex_t u00, moonlab_nd_complex_t u01,
+                                    moonlab_nd_complex_t u10, moonlab_nd_complex_t u11);
+    moonlab_nd_status_t (*apply_2q)(void* impl, size_t q0, size_t q1, const moonlab_nd_complex_t u4[16]);
     moonlab_nd_status_t (*apply_mcx)(void* impl, const size_t* ctrls, size_t n_ctrls, size_t target);
     moonlab_nd_status_t (*flush)(void* impl);
     moonlab_nd_status_t (*expectation_pauli)(void* impl, const moonlab_nd_pauli_t* ops,
@@ -176,12 +216,14 @@ typedef struct moonlab_nd_vtable {
     moonlab_nd_status_t (*telemetry)(void* impl, moonlab_nd_telemetry_t* out);
     /* Export/import callback interface for lossless/bounded backend migration. */
     moonlab_nd_status_t (*export_sparse)(void* impl, moonlab_bitvec_t** out_keys,
-                                         double _Complex** out_vals, size_t* out_nnz);
+                                         moonlab_nd_complex_t** out_vals, size_t* out_nnz);
     moonlab_nd_status_t (*import_sparse)(void* impl, const moonlab_bitvec_t* keys,
-                                         const double _Complex* vals, size_t nnz);
+                                         const moonlab_nd_complex_t* vals, size_t nnz);
 } moonlab_nd_vtable_t;
 
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#if defined(__cplusplus)
+static_assert(sizeof(moonlab_nd_vtable_t) == sizeof(void*) * 15u, "ABI 1.0.0 lock: moonlab_nd_vtable_t layout pinned");
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 _Static_assert(sizeof(moonlab_nd_vtable_t) == sizeof(void*) * 15u, "ABI 1.0.0 lock: moonlab_nd_vtable_t layout pinned");
 #endif
 
@@ -203,15 +245,15 @@ MOONLAB_API moonlab_nd_status_t moonlab_nd_set_basis(
     moonlab_nd_state_t* state, const moonlab_bitvec_t* basis);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_get_amplitude(
-    moonlab_nd_state_t* state, const moonlab_bitvec_t* basis, double _Complex* out);
+    moonlab_nd_state_t* state, const moonlab_bitvec_t* basis, moonlab_nd_complex_t* out);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_1q(
     moonlab_nd_state_t* state, size_t q,
-    double _Complex u00, double _Complex u01,
-    double _Complex u10, double _Complex u11);
+    moonlab_nd_complex_t u00, moonlab_nd_complex_t u01,
+    moonlab_nd_complex_t u10, moonlab_nd_complex_t u11);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_2q(
-    moonlab_nd_state_t* state, size_t q0, size_t q1, const double _Complex u4[16]);
+    moonlab_nd_state_t* state, size_t q0, size_t q1, const moonlab_nd_complex_t u4[16]);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_x(moonlab_nd_state_t* state, size_t q);
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_y(moonlab_nd_state_t* state, size_t q);
@@ -238,7 +280,7 @@ MOONLAB_API moonlab_nd_status_t moonlab_nd_expectation_pauli(
 MOONLAB_API moonlab_nd_status_t moonlab_nd_norm_sq(moonlab_nd_state_t* state, double* out_norm_sq);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_inner_product(
-    moonlab_nd_state_t* a, moonlab_nd_state_t* b, double _Complex* out_inner);
+    moonlab_nd_state_t* a, moonlab_nd_state_t* b, moonlab_nd_complex_t* out_inner);
 
 MOONLAB_API moonlab_nd_status_t moonlab_nd_sample(
     moonlab_nd_state_t* state, size_t num_shots, uint64_t seed, moonlab_bitvec_t* out_shots);

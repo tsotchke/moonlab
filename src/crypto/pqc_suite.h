@@ -22,6 +22,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../applications/moonlab_api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -62,14 +64,17 @@ typedef struct moonlab_mldsa_sig {
     size_t attempts_used;
 } moonlab_mldsa_sig_t;
 
-int moonlab_mldsa_keygen(moonlab_mldsa_level_t level, const uint8_t seed[32],
-                         moonlab_mldsa_pk_t* pk, moonlab_mldsa_sk_t* sk);
-int moonlab_mldsa_sign(const moonlab_mldsa_sk_t* sk,
-                       const uint8_t* msg, size_t msg_len,
-                       moonlab_mldsa_sig_t* sig);
-bool moonlab_mldsa_verify(const moonlab_mldsa_pk_t* pk,
-                          const uint8_t* msg, size_t msg_len,
-                          const moonlab_mldsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API int moonlab_mldsa_keygen(moonlab_mldsa_level_t level, const uint8_t seed[32],
+                                     moonlab_mldsa_pk_t* pk, moonlab_mldsa_sk_t* sk);
+/** @stability beta */
+MOONLAB_API int moonlab_mldsa_sign(const moonlab_mldsa_sk_t* sk,
+                                   const uint8_t* msg, size_t msg_len,
+                                   moonlab_mldsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API bool moonlab_mldsa_verify(const moonlab_mldsa_pk_t* pk,
+                                      const uint8_t* msg, size_t msg_len,
+                                      const moonlab_mldsa_sig_t* sig);
 
 /* =========================================================================
  * 2. FIPS 205 SLH-DSA (SPHINCS+ SHAKE) Stateless Hash-Based Signatures
@@ -106,14 +111,17 @@ typedef struct moonlab_slhdsa_sig {
     uint8_t auth_path[MOONLAB_SLHDSA_TREE_H][MOONLAB_SLHDSA_MAX_N];
 } moonlab_slhdsa_sig_t;
 
-int moonlab_slhdsa_keygen(moonlab_slhdsa_level_t level, const uint8_t seed[48],
-                          moonlab_slhdsa_pk_t* pk, moonlab_slhdsa_sk_t* sk);
-int moonlab_slhdsa_sign(const moonlab_slhdsa_sk_t* sk,
-                        const uint8_t* msg, size_t msg_len,
-                        moonlab_slhdsa_sig_t* sig);
-bool moonlab_slhdsa_verify(const moonlab_slhdsa_pk_t* pk,
-                           const uint8_t* msg, size_t msg_len,
-                           const moonlab_slhdsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API int moonlab_slhdsa_keygen(moonlab_slhdsa_level_t level, const uint8_t seed[48],
+                                      moonlab_slhdsa_pk_t* pk, moonlab_slhdsa_sk_t* sk);
+/** @stability beta */
+MOONLAB_API int moonlab_slhdsa_sign(const moonlab_slhdsa_sk_t* sk,
+                                    const uint8_t* msg, size_t msg_len,
+                                    moonlab_slhdsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API bool moonlab_slhdsa_verify(const moonlab_slhdsa_pk_t* pk,
+                                       const uint8_t* msg, size_t msg_len,
+                                       const moonlab_slhdsa_sig_t* sig);
 
 /* =========================================================================
  * 3. FIPS 206 FN-DSA (Falcon) Compact NTRU Lattice Signatures
@@ -146,14 +154,17 @@ typedef struct moonlab_fndsa_sig {
     double norm_sq;
 } moonlab_fndsa_sig_t;
 
-int moonlab_fndsa_keygen(moonlab_fndsa_level_t level, const uint8_t seed[32],
-                         moonlab_fndsa_pk_t* pk, moonlab_fndsa_sk_t* sk);
-int moonlab_fndsa_sign(const moonlab_fndsa_sk_t* sk,
-                       const uint8_t* msg, size_t msg_len,
-                       moonlab_fndsa_sig_t* sig);
-bool moonlab_fndsa_verify(const moonlab_fndsa_pk_t* pk,
-                          const uint8_t* msg, size_t msg_len,
-                          const moonlab_fndsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API int moonlab_fndsa_keygen(moonlab_fndsa_level_t level, const uint8_t seed[32],
+                                     moonlab_fndsa_pk_t* pk, moonlab_fndsa_sk_t* sk);
+/** @stability beta */
+MOONLAB_API int moonlab_fndsa_sign(const moonlab_fndsa_sk_t* sk,
+                                   const uint8_t* msg, size_t msg_len,
+                                   moonlab_fndsa_sig_t* sig);
+/** @stability beta */
+MOONLAB_API bool moonlab_fndsa_verify(const moonlab_fndsa_pk_t* pk,
+                                      const uint8_t* msg, size_t msg_len,
+                                      const moonlab_fndsa_sig_t* sig);
 
 /* =========================================================================
  * 4. HQC (NIST Round 4 Code-Based KEM with Fujisaki-Okamoto Transform)
@@ -188,12 +199,15 @@ typedef struct moonlab_hqc_ct {
     uint8_t d[32]; /* Confirmation tag */
 } moonlab_hqc_ct_t;
 
-int moonlab_hqc_keygen(moonlab_hqc_level_t level, const uint8_t seed[32],
-                       moonlab_hqc_pk_t* pk, moonlab_hqc_sk_t* sk);
-int moonlab_hqc_encaps(const moonlab_hqc_pk_t* pk, const uint8_t coins[32],
-                       moonlab_hqc_ct_t* ct, uint8_t shared_secret[32]);
-int moonlab_hqc_decaps(const moonlab_hqc_sk_t* sk, const moonlab_hqc_ct_t* ct,
-                       uint8_t shared_secret[32]);
+/** @stability beta */
+MOONLAB_API int moonlab_hqc_keygen(moonlab_hqc_level_t level, const uint8_t seed[32],
+                                   moonlab_hqc_pk_t* pk, moonlab_hqc_sk_t* sk);
+/** @stability beta */
+MOONLAB_API int moonlab_hqc_encaps(const moonlab_hqc_pk_t* pk, const uint8_t coins[32],
+                                   moonlab_hqc_ct_t* ct, uint8_t shared_secret[32]);
+/** @stability beta */
+MOONLAB_API int moonlab_hqc_decaps(const moonlab_hqc_sk_t* sk, const moonlab_hqc_ct_t* ct,
+                                   uint8_t shared_secret[32]);
 
 /* =========================================================================
  * 5. Entropy Accumulation Theorem (EAT) Finite-Size DI-QRNG Certifier
@@ -209,14 +223,15 @@ typedef struct moonlab_eat_diqrng_report {
     bool bell_violated;               /* S > 2.0 */
 } moonlab_eat_diqrng_report_t;
 
-int moonlab_eat_diqrng_certify(double observed_chsh_s,
-                               size_t num_rounds,
-                               double eps_smooth,
-                               double eps_ea,
-                               moonlab_eat_diqrng_report_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_eat_diqrng_certify(double observed_chsh_s,
+                                           size_t num_rounds,
+                                           double eps_smooth,
+                                           double eps_ea,
+                                           moonlab_eat_diqrng_report_t* out);
 
-/** @brief Non-deterministic OS/hardware entropy probe (fills buf and verifies non-zero Shannon entropy). */
-int moonlab_qrng_probe_os_entropy(uint8_t* buf, size_t len, double* out_shannon_bits_per_byte);
+/** @brief Non-deterministic OS/hardware entropy probe (fills buf and verifies non-zero Shannon entropy). @stability beta */
+MOONLAB_API int moonlab_qrng_probe_os_entropy(uint8_t* buf, size_t len, double* out_shannon_bits_per_byte);
 
 #ifdef __cplusplus
 }

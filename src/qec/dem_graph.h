@@ -27,6 +27,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../applications/moonlab_api.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* Keep optional boost kernels inside the project-wide SIMD contract.  ARM64
  * makes NEON architectural, but QSIM_ENABLE_NEON remains the user-visible
  * build switch; `_M_ARM64` covers Windows toolchains that do not advertise
@@ -134,15 +140,16 @@ typedef struct {
  * @param corr_a,corr_b,corr_joint_p,num_corr correlation links; see
  *                     ::moonlab_uf_decoder_new_correlated for their meaning.
  * @return 0 on success, -1 on invalid input or allocation failure.
+ * @stability beta
  */
-int moonlab_dem_graph_build(moonlab_dem_graph* g,
-                            size_t num_detectors, size_t num_observables,
-                            const uint32_t* edge_a, const uint32_t* edge_b,
-                            const double* edge_weight, const uint64_t* edge_obs,
-                            size_t num_edges,
-                            const double* edge_prob,
-                            const uint32_t* corr_a, const uint32_t* corr_b,
-                            const double* corr_joint_p, size_t num_corr);
+MOONLAB_API int moonlab_dem_graph_build(moonlab_dem_graph* g,
+                                        size_t num_detectors, size_t num_observables,
+                                        const uint32_t* edge_a, const uint32_t* edge_b,
+                                        const double* edge_weight, const uint64_t* edge_obs,
+                                        size_t num_edges,
+                                        const double* edge_prob,
+                                        const uint32_t* corr_a, const uint32_t* corr_b,
+                                        const double* corr_joint_p, size_t num_corr);
 
 /**
  * @brief Precompute detector-to-detector and detector-to-boundary shortest
@@ -154,12 +161,13 @@ int moonlab_dem_graph_build(moonlab_dem_graph* g,
  * @param want_pred nonzero also allocates and fills the predecessor traces
  *                  the correlated pass needs.
  * @return 1 if the tables were built, 0 if skipped or allocation failed.
+ * @stability beta
  */
-int moonlab_dem_graph_build_apsp(moonlab_dem_graph* g, int want_pred,
-                                 size_t max_detectors);
+MOONLAB_API int moonlab_dem_graph_build_apsp(moonlab_dem_graph* g, int want_pred,
+                                             size_t max_detectors);
 
-/** @brief Release every table the graph owns and zero it. */
-void moonlab_dem_graph_free(moonlab_dem_graph* g);
+/** @brief Release every table the graph owns and zero it. @stability beta */
+MOONLAB_API void moonlab_dem_graph_free(moonlab_dem_graph* g);
 
 /**
  * @brief Conditional weight of a partner edge given its correlated trigger
@@ -175,8 +183,9 @@ void moonlab_dem_graph_free(moonlab_dem_graph* g);
  * P(partner | trigger) = r(1-q_p) + (1-r)q_p.  The returned weight
  * ln((1-P)/P) is floored at a small positive value so shortest paths stay
  * well defined even when P crosses 1/2.
+ * @stability beta
  */
-double moonlab_dem_cond_weight(double p_trig, double p_par, double q);
+MOONLAB_API double moonlab_dem_cond_weight(double p_trig, double p_par, double q);
 
 /**
  * @brief Scratch for the correlated second pass's boosted distances.
@@ -226,19 +235,20 @@ typedef struct {
 /**
  * @brief Allocate boost scratch for @p g with a mini-graph cap of @p maxt.
  * @return 0 on success, -1 on allocation failure (scratch left freeable).
+ * @stability beta
  */
-int moonlab_dem_boost_init(moonlab_dem_boost* b, const moonlab_dem_graph* g,
-                           size_t maxt);
+MOONLAB_API int moonlab_dem_boost_init(moonlab_dem_boost* b, const moonlab_dem_graph* g,
+                                       size_t maxt);
 
-/** Allocate only trigger/reweight scratch for sparse physical-edge overlays. */
-int moonlab_dem_boost_init_overlay(moonlab_dem_boost* b,
-                                   const moonlab_dem_graph* g);
+/** Allocate only trigger/reweight scratch for sparse physical-edge overlays. @stability beta */
+MOONLAB_API int moonlab_dem_boost_init_overlay(moonlab_dem_boost* b,
+                                               const moonlab_dem_graph* g);
 
-/** @brief Release boost scratch. */
-void moonlab_dem_boost_free(moonlab_dem_boost* b);
+/** @brief Release boost scratch. @stability beta */
+MOONLAB_API void moonlab_dem_boost_free(moonlab_dem_boost* b);
 
-/** @brief Start a shot: bump the stamp and forget the previous shot's marks. */
-void moonlab_dem_boost_begin(moonlab_dem_boost* b);
+/** @brief Start a shot: bump the stamp and forget the previous shot's marks. @stability beta */
+MOONLAB_API void moonlab_dem_boost_begin(moonlab_dem_boost* b);
 
 /**
  * @brief Mark the edges one first-pass pairing's stored path runs through.
@@ -248,10 +258,11 @@ void moonlab_dem_boost_begin(moonlab_dem_boost* b);
  * the graph's predecessor traces.  If either trace is unavailable this is a
  * no-op; decoders that require correlated decoding must reject that state
  * before starting workers.
+ * @stability beta
  */
-void moonlab_dem_boost_mark_pair(const moonlab_dem_graph* g,
-                                 moonlab_dem_boost* b,
-                                 uint32_t u, uint32_t v);
+MOONLAB_API void moonlab_dem_boost_mark_pair(const moonlab_dem_graph* g,
+                                             moonlab_dem_boost* b,
+                                             uint32_t u, uint32_t v);
 
 /**
  * @brief Derive the shot's exact boosted distance tables.
@@ -286,9 +297,10 @@ void moonlab_dem_boost_mark_pair(const moonlab_dem_graph* g,
  *
  * @return how many candidates there are; 0 means nothing was boosted and the
  *         caller should keep its first-pass answer.
+ * @stability beta
  */
-size_t moonlab_dem_boost_reweight(const moonlab_dem_graph* g,
-                                  moonlab_dem_boost* b);
+MOONLAB_API size_t moonlab_dem_boost_reweight(const moonlab_dem_graph* g,
+                                              moonlab_dem_boost* b);
 
 /**
  * @brief Derive exact boosted distance tables over one set of defects.
@@ -319,9 +331,10 @@ size_t moonlab_dem_boost_reweight(const moonlab_dem_graph* g,
  * @return 1 when the tables were built, 0 when the caller should keep its
  *         first-pass answer (nothing improving, or the mini-graph cap
  *         exceeded).
+ * @stability beta
  */
-int moonlab_dem_boost_build(const moonlab_dem_graph* g, moonlab_dem_boost* b,
-                            const uint32_t* defs, size_t ndef, uint8_t* flags);
+MOONLAB_API int moonlab_dem_boost_build(const moonlab_dem_graph* g, moonlab_dem_boost* b,
+                                        const uint32_t* defs, size_t ndef, uint8_t* flags);
 
 /* ------------------------------------------------------------------ */
 /*  Certified adaptive local discovery                                */
@@ -397,12 +410,12 @@ typedef struct {
     double    edge_quantum;
 } moonlab_dem_router;
 
-/** @brief Allocate certified-router scratch for @p g. */
-int moonlab_dem_router_init(moonlab_dem_router* r,
-                            const moonlab_dem_graph* g);
+/** @brief Allocate certified-router scratch for @p g. @stability beta */
+MOONLAB_API int moonlab_dem_router_init(moonlab_dem_router* r,
+                                        const moonlab_dem_graph* g);
 
-/** @brief Release certified-router scratch. */
-void moonlab_dem_router_free(moonlab_dem_router* r);
+/** @brief Release certified-router scratch. @stability beta */
+MOONLAB_API void moonlab_dem_router_free(moonlab_dem_router* r);
 
 /**
  * @brief Discover the exact pruned defect metric with adaptive doubling.
@@ -411,14 +424,15 @@ void moonlab_dem_router_free(moonlab_dem_router* r);
  * construction-time multi-boundary Dijkstra results shared by all threads.
  * On success the six result arrays and ::stride form a ::moonlab_dem_dctx.
  * Missing entries are certified pruneable by the proof above.
+ * @stability beta
  */
-int moonlab_dem_router_build(const moonlab_dem_graph* g,
-                             moonlab_dem_router* r,
-                             const uint32_t* defs, size_t ndef,
-                             const double* static_bd,
-                             const uint64_t* static_bo,
-                             const double* static_blm,
-                             int want_lm);
+MOONLAB_API int moonlab_dem_router_build(const moonlab_dem_graph* g,
+                                         moonlab_dem_router* r,
+                                         const uint32_t* defs, size_t ndef,
+                                         const double* static_bd,
+                                         const uint64_t* static_bo,
+                                         const double* static_blm,
+                                         int want_lm);
 
 /* ------------------------------------------------------------------ */
 /*  Region growth: the decoding metric without all-pairs tables        */
@@ -474,13 +488,16 @@ typedef struct {
  * matching and public behaviour. */
 typedef struct moonlab_mwpm_dual_state moonlab_mwpm_dual_state;
 
-moonlab_mwpm_dual_state* moonlab_mwpm_dual_state_new(void);
-void moonlab_mwpm_dual_state_free(moonlab_mwpm_dual_state* s);
-int moonlab_mwpm_dual_solve(moonlab_mwpm_dual_state* s,
-                            const double* dist, const double* lm,
-                            const double* bd, const double* blm,
-                            size_t stride, size_t ndef, int degen,
-                            int64_t* two_alpha, uint64_t stats[3]);
+/** @stability beta */
+MOONLAB_API moonlab_mwpm_dual_state* moonlab_mwpm_dual_state_new(void);
+/** @stability beta */
+MOONLAB_API void moonlab_mwpm_dual_state_free(moonlab_mwpm_dual_state* s);
+/** @stability beta */
+MOONLAB_API int moonlab_mwpm_dual_solve(moonlab_mwpm_dual_state* s,
+                                        const double* dist, const double* lm,
+                                        const double* bd, const double* blm,
+                                        size_t stride, size_t ndef, int degen,
+                                        int64_t* two_alpha, uint64_t stats[3]);
 /**
  * @brief Per-shot scratch for deriving the defect metric by alternating
  *        region growth.
@@ -557,11 +574,12 @@ typedef struct {
 /**
  * @brief Allocate local-growth scratch for @p g.
  * @return 0 on success, -1 on allocation failure (scratch left freeable).
+ * @stability beta
  */
-int moonlab_dem_local_init(moonlab_dem_local* l, const moonlab_dem_graph* g);
+MOONLAB_API int moonlab_dem_local_init(moonlab_dem_local* l, const moonlab_dem_graph* g);
 
-/** @brief Release local-growth scratch. */
-void moonlab_dem_local_free(moonlab_dem_local* l);
+/** @brief Release local-growth scratch. @stability beta */
+MOONLAB_API void moonlab_dem_local_free(moonlab_dem_local* l);
 
 /**
  * @brief Derive this shot's defect metric by alternating region growth.
@@ -578,9 +596,10 @@ void moonlab_dem_local_free(moonlab_dem_local* l);
  *                and a log1p at every tie; zero leaves the multiplicity
  *                arrays at zero, which is what the plain metric means.
  * @return 0 on success, -1 on allocation failure.
+ * @stability beta
  */
-int moonlab_dem_local_build(const moonlab_dem_graph* g, moonlab_dem_local* l,
-                            const uint32_t* defs, size_t ndef, int want_lm);
+MOONLAB_API int moonlab_dem_local_build(const moonlab_dem_graph* g, moonlab_dem_local* l,
+                                        const uint32_t* defs, size_t ndef, int want_lm);
 
 /**
  * @brief Build one region-event candidate metric.
@@ -589,10 +608,15 @@ int moonlab_dem_local_build(const moonlab_dem_graph* g, moonlab_dem_local* l,
  * It has the same output contract as ::moonlab_dem_local_build.  Once the
  * alternating-tree path is the production implementation the wrapper above
  * delegates to this function.
+ * @stability beta
  */
-int moonlab_dem_local_build_regions(const moonlab_dem_graph* g,
-                                    moonlab_dem_local* l,
-                                    const uint32_t* defs, size_t ndef,
-                                    int want_lm);
+MOONLAB_API int moonlab_dem_local_build_regions(const moonlab_dem_graph* g,
+                                                moonlab_dem_local* l,
+                                                const uint32_t* defs, size_t ndef,
+                                                int want_lm);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* MOONLAB_DEM_GRAPH_H */

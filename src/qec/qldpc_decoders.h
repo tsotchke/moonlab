@@ -13,6 +13,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../applications/moonlab_api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -56,24 +58,28 @@ typedef struct moonlab_qldpc_decode_result {
 } moonlab_qldpc_decode_result_t;
 
 /* Parity matrix constructors */
-moonlab_parity_matrix_t* moonlab_parity_from_dense(size_t m, size_t n, const uint8_t* H_dense);
-void moonlab_parity_free(moonlab_parity_matrix_t* H);
+/** @stability beta */
+MOONLAB_API moonlab_parity_matrix_t* moonlab_parity_from_dense(size_t m, size_t n, const uint8_t* H_dense);
+/** @stability beta */
+MOONLAB_API void moonlab_parity_free(moonlab_parity_matrix_t* H);
 
-/** @brief Built-in Steane [[7,1,3]] CSS parity check matrix H_X = H_Z (3 x 7). */
-moonlab_parity_matrix_t* moonlab_parity_steane_7_1_3(void);
+/** @brief Built-in Steane [[7,1,3]] CSS parity check matrix H_X = H_Z (3 x 7). @stability beta */
+MOONLAB_API moonlab_parity_matrix_t* moonlab_parity_steane_7_1_3(void);
 
 /**
  * @brief Built-in Gross / Bivariate-Bicycle qLDPC code (e.g. [[72,12,6]]: l=6, m=6,
  *        A = x^3 + y + y^2, B = y^3 + x + x^2 -> H_X = [A | B] of size 36 x 72)!
+ * @stability beta
  */
-moonlab_parity_matrix_t* moonlab_parity_bivariate_bicycle_72_12_6(void);
+MOONLAB_API moonlab_parity_matrix_t* moonlab_parity_bivariate_bicycle_72_12_6(void);
 
-/** @brief Compute exact syndrome s = H * e (mod 2). */
-int moonlab_parity_syndrome(const moonlab_parity_matrix_t* H,
-                            const uint8_t* error_vec,
-                            uint8_t* out_syndrome);
+/** @brief Compute exact syndrome s = H * e (mod 2). @stability beta */
+MOONLAB_API int moonlab_parity_syndrome(const moonlab_parity_matrix_t* H,
+                                        const uint8_t* error_vec,
+                                        uint8_t* out_syndrome);
 
-void moonlab_qldpc_config_default(moonlab_qldpc_decode_config_t* cfg);
+/** @stability beta */
+MOONLAB_API void moonlab_qldpc_config_default(moonlab_qldpc_decode_config_t* cfg);
 
 /**
  * @brief Decode syndrome s using BP-OSD / BP-LSD / Relay-BP / QGT-Geometric decoder!
@@ -85,24 +91,26 @@ void moonlab_qldpc_config_default(moonlab_qldpc_decode_config_t* cfg);
  * @param cfg              Decoder configuration.
  * @param out_correction   Length-n decoded binary correction vector.
  * @param out_res          Decoding status & weight telemetry.
+ * @stability beta
  */
-int moonlab_qldpc_decode(const moonlab_parity_matrix_t* H,
-                         const uint8_t* syndrome,
-                         const double* prior_probs,
-                         const double* qgt_metric_diag,
-                         const moonlab_qldpc_decode_config_t* cfg,
-                         uint8_t* out_correction,
-                         moonlab_qldpc_decode_result_t* out_res);
+MOONLAB_API int moonlab_qldpc_decode(const moonlab_parity_matrix_t* H,
+                                     const uint8_t* syndrome,
+                                     const double* prior_probs,
+                                     const double* qgt_metric_diag,
+                                     const moonlab_qldpc_decode_config_t* cfg,
+                                     uint8_t* out_correction,
+                                     moonlab_qldpc_decode_result_t* out_res);
 
 /**
  * @brief Erasure-aware decoder (peeling + GF(2) Gaussian elimination restricted to
  *        known erasure support, correcting up to d - 1 erasures deterministically!).
+ * @stability beta
  */
-int moonlab_qldpc_decode_erasure(const moonlab_parity_matrix_t* H,
-                                 const uint8_t* syndrome,
-                                 const uint8_t* erasure_mask,
-                                 uint8_t* out_correction,
-                                 moonlab_qldpc_decode_result_t* out_res);
+MOONLAB_API int moonlab_qldpc_decode_erasure(const moonlab_parity_matrix_t* H,
+                                             const uint8_t* syndrome,
+                                             const uint8_t* erasure_mask,
+                                             uint8_t* out_correction,
+                                             moonlab_qldpc_decode_result_t* out_res);
 
 /* -------------------------------------------------------------------------
  * Magic State Cultivation Simulator (Gidney-Shutty-Jones 2024/2025)
@@ -118,11 +126,12 @@ typedef struct moonlab_cultivation_result {
     double spacetime_speedup;          /* factory_15to1 / cultivation volume ratio */
 } moonlab_cultivation_result_t;
 
-int moonlab_magic_state_cultivation_estimate(size_t d_cultivate,
-                                             double physical_p,
-                                             size_t mc_trials,
-                                             uint64_t seed,
-                                             moonlab_cultivation_result_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_magic_state_cultivation_estimate(size_t d_cultivate,
+                                                         double physical_p,
+                                                         size_t mc_trials,
+                                                         uint64_t seed,
+                                                         moonlab_cultivation_result_t* out);
 
 #ifdef __cplusplus
 }

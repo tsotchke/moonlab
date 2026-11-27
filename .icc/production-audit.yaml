@@ -1,5 +1,6 @@
 profiles:
-  - name: moonlab-v1.2.1-release
+  - name: moonlab-v1.4.0-release
+    default: true
     targets:
       - moonlab-release-readiness
     index_quality_exclude_path_prefixes:
@@ -12,6 +13,12 @@ profiles:
       # and package tests remain in the audit.
       - bindings/docs/assets
       - docs/assets
-      # This integration test is a declarative describe/it suite with no
-      # top-level named declaration for ICC's symbol index to recover.
+      # Declarative vitest describe/it suites with no top-level named
+      # declarations for ICC's symbol index to recover.
       - bindings/javascript/packages/core/src/__tests__/quantum-state.integration.test.ts
+      - bindings/javascript/packages/core/src/__tests__/pauli-frame.integration.test.ts
+      # Windows PowerShell packaging/verification scripts are not parsed for
+      # C/Python/JS/Rust code symbols by the ICC symbol indexer.
+      - scripts/build_windows_artifact.ps1
+      - scripts/package_release_artifact.ps1
+      - scripts/verify_release_package.ps1

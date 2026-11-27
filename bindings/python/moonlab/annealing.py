@@ -128,7 +128,9 @@ class _CZephyrEmbedding(ctypes.Structure):
 
 
 class _CResult(ctypes.Structure):
-    pass
+    """Opaque C handle for ``moonlab_anneal_result_t``."""
+
+    _fields_ = []
 
 
 _ResultPtr = ctypes.POINTER(_CResult)

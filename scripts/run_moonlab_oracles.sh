@@ -59,7 +59,7 @@ CTEST_LOG="$ORACLE_LOG_DIR/ctest.log"
 mkdir -p "$TRACE_DIR" "$ORACLE_LOG_DIR"
 # Clear saved evidence before any generation/configure/build step can fail.
 # A failed current-tree attempt must never leave an older PASS consumable.
-: > "$TRACE_FILE"
+: > "${TRACE_FILE:?TRACE_FILE must be set}"
 
 # Single-threaded BLAS: the oracle circuits are small, and thread fan-out adds
 # far more spin overhead than it saves, so this keeps the full run fast.
@@ -116,7 +116,7 @@ else
     # --target` fails on the unknown name before the generator can regenerate
     # itself. Configure is idempotent and costs ~1s.
     cmake -S "$REPO_ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release \
-        >"$CONFIGURE_LOG" 2>&1 || {
+        >"${CONFIGURE_LOG:?CONFIGURE_LOG must be set}" 2>&1 || {
         echo "run_moonlab_oracles.sh: cmake configure failed (see $CONFIGURE_LOG)" >&2
         exit 2
     }
@@ -124,14 +124,14 @@ else
         --target test_backend_differential test_gradient_oracle \
                  test_measurement_oracle test_edge_matrix test_property_invariants \
                  test_analyticity_oracle test_wick_rotation_oracle \
-        >"$BUILD_LOG" 2>&1 || {
+        >"${BUILD_LOG:?BUILD_LOG must be set}" 2>&1 || {
         echo "run_moonlab_oracles.sh: oracle build failed (see $BUILD_LOG)" >&2
         exit 2
     }
 fi
 
 # 3. Run the oracle-labelled tests via ctest and capture their output.
-( cd "$BUILD_DIR" && ctest -L oracle -V --timeout 150 ) >"$CTEST_LOG" 2>&1
+( cd "$BUILD_DIR" && ctest -L oracle -V --timeout 150 ) >"${CTEST_LOG:?CTEST_LOG must be set}" 2>&1
 CTEST_RC=$?
 echo "   ctest -L oracle exit: $CTEST_RC"
 
@@ -184,7 +184,7 @@ for row in "${PILLARS[@]}"; do
     printf '{"kind":"moonlab_oracle","name":"%s","value":"%s","total":%s,"failed":%s,"xfail":%s,"xpass":%s,"seed":%s,"snippet":"%s","confidence":0.95,"git_head":"%s","git_tree":"%s","dirty":%s,"source_fingerprint":"%s","generated_at":"%s"}\n' \
         "$event" "$value" "${total:-0}" "${failed:-0}" "${xfail:-0}" "${xpass:-0}" "$SEED" "$snippet" \
         "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" "$SOURCE_DIRTY" "$SOURCE_FINGERPRINT" "$generated_at" \
-        >> "$TRACE_FILE"
+        >> "${TRACE_FILE:?TRACE_FILE must be set}"
 done
 
 if [ "$CTEST_RC" -ne 0 ]; then
@@ -210,7 +210,7 @@ generated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf '{"kind":"moonlab_oracle","name":"corpus_artifacts_validated","value":"%s","seed":%s,"snippet":"circuit_corpus artifact consumed: %s","artifacts":["%s"],"artifact_sha256":"%s","confidence":0.95,"git_head":"%s","git_tree":"%s","dirty":%s,"source_fingerprint":"%s","generated_at":"%s"}\n' \
     "$ORACLE_CORPUS_STATUS" "$SEED" "$CIRCUIT_CORPUS_REL_PATH" "$CIRCUIT_CORPUS_REL_PATH" "$CORPUS_SHA256" \
     "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" "$SOURCE_DIRTY" "$SOURCE_FINGERPRINT" "$generated_at" \
-    >> "$TRACE_FILE"
+    >> "${TRACE_FILE:?TRACE_FILE must be set}"
 
 echo "   wrote $(wc -l < "$TRACE_FILE" | tr -d ' ') events to $TRACE_FILE"
 

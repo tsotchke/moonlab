@@ -13,9 +13,14 @@
 #define MOONLAB_SPARSE_BLOSSOM_H
 
 #include "dem_graph.h"
+#include "../applications/moonlab_api.h"
 
 #include <stddef.h>
 #include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /** One directed detector-graph adjacency entry. */
 typedef struct {
@@ -44,18 +49,18 @@ typedef struct {
     int             all_nodes_active; /**< terminal view contains only live nodes. */
 } moonlab_sb_graph;
 
-/** Compile a DEM graph into the flat integer graph used by sparse blossom. */
-int moonlab_sb_graph_init(moonlab_sb_graph* out,
-                          const moonlab_dem_graph* graph);
+/** Compile a DEM graph into the flat integer graph used by sparse blossom. @stability beta */
+MOONLAB_API int moonlab_sb_graph_init(moonlab_sb_graph* out,
+                                      const moonlab_dem_graph* graph);
 
-/** Compile the exact degeneracy-adjusted useful-pair graph. */
-int moonlab_sb_graph_init_degeneracy(moonlab_sb_graph* out,
-                                     const moonlab_dem_graph* graph,
-                                     const size_t* pair_off,
-                                     const uint32_t* pair_dst);
+/** Compile the exact degeneracy-adjusted useful-pair graph. @stability beta */
+MOONLAB_API int moonlab_sb_graph_init_degeneracy(moonlab_sb_graph* out,
+                                                 const moonlab_dem_graph* graph,
+                                                 const size_t* pair_off,
+                                                 const uint32_t* pair_dst);
 
-/** Release a compiled sparse-blossom graph and zero it. */
-void moonlab_sb_graph_free(moonlab_sb_graph* graph);
+/** Release a compiled sparse-blossom graph and zero it. @stability beta */
+MOONLAB_API void moonlab_sb_graph_free(moonlab_sb_graph* graph);
 
 /** Reusable per-worker sparse-blossom state. */
 typedef struct moonlab_sb_engine moonlab_sb_engine;
@@ -112,23 +117,24 @@ typedef struct {
 } moonlab_sb_probe_stats;
 
 /** Reset/read counters. Release builds return zeros unless compiled with
- * MOONLAB_SB_PROBE; the normal decoder hot path has no counter overhead. */
-void moonlab_sb_probe_reset(void);
-void moonlab_sb_probe_read(moonlab_sb_probe_stats* out);
+ * MOONLAB_SB_PROBE; the normal decoder hot path has no counter overhead. @stability beta */
+MOONLAB_API void moonlab_sb_probe_reset(void);
+/** @stability beta */
+MOONLAB_API void moonlab_sb_probe_read(moonlab_sb_probe_stats* out);
 
-/** Allocate one reusable engine for a compiled graph. */
-moonlab_sb_engine* moonlab_sb_engine_new(const moonlab_sb_graph* graph);
+/** Allocate one reusable engine for a compiled graph. @stability beta */
+MOONLAB_API moonlab_sb_engine* moonlab_sb_engine_new(const moonlab_sb_graph* graph);
 
-/** Release one reusable engine. */
-void moonlab_sb_engine_free(moonlab_sb_engine* engine);
+/** Release one reusable engine. @stability beta */
+MOONLAB_API void moonlab_sb_engine_free(moonlab_sb_engine* engine);
 
-/** Select another graph view backed by the engine's existing node arena. */
-int moonlab_sb_engine_set_graph(moonlab_sb_engine* engine,
-                                const moonlab_sb_graph* graph);
+/** Select another graph view backed by the engine's existing node arena. @stability beta */
+MOONLAB_API int moonlab_sb_engine_set_graph(moonlab_sb_engine* engine,
+                                            const moonlab_sb_graph* graph);
 
-/** Quantize one floating-point edge weight exactly as graph construction. */
-int moonlab_sb_quantize_weight(const moonlab_sb_graph* graph,
-                               double weight, uint32_t* quantized);
+/** Quantize one floating-point edge weight exactly as graph construction. @stability beta */
+MOONLAB_API int moonlab_sb_quantize_weight(const moonlab_sb_graph* graph,
+                                           double weight, uint32_t* quantized);
 
 /**
  * Install shot-local physical-edge weights for the next sparse solve.
@@ -138,30 +144,32 @@ int moonlab_sb_quantize_weight(const moonlab_sb_graph* graph,
  * weight.  An active overlay cannot be nested: a second begin fails without
  * changing the existing overlay.  Edge ids must be valid and weights must be
  * even.  Call ::moonlab_sb_overlay_end after the solve.
+ * @stability beta
  */
-int moonlab_sb_overlay_begin(moonlab_sb_engine* engine,
-                             const uint32_t* edges,
-                             const uint32_t* weights,
-                             size_t count);
+MOONLAB_API int moonlab_sb_overlay_begin(moonlab_sb_engine* engine,
+                                         const uint32_t* edges,
+                                         const uint32_t* weights,
+                                         size_t count);
 
-/** Revert the active shot-local overlay without scanning the graph. */
-void moonlab_sb_overlay_end(moonlab_sb_engine* engine);
+/** Revert the active shot-local overlay without scanning the graph. @stability beta */
+MOONLAB_API void moonlab_sb_overlay_end(moonlab_sb_engine* engine);
 
-/** Solve without extracting, so a caller can separate omitted dual columns. */
-int moonlab_sb_solve_begin(moonlab_sb_engine* engine,
-                           const uint32_t* defects, size_t num_defects);
+/** Solve without extracting, so a caller can separate omitted dual columns. @stability beta */
+MOONLAB_API int moonlab_sb_solve_begin(moonlab_sb_engine* engine,
+                                       const uint32_t* defects, size_t num_defects);
 
-/** Read terminal constraints after solve_begin and before solve_finish. */
-int64_t moonlab_sb_dual_boundary_lhs(const moonlab_sb_engine* engine,
-                                     uint32_t terminal);
-int64_t moonlab_sb_dual_pair_lhs(const moonlab_sb_engine* engine,
-                                 uint32_t first, uint32_t second);
+/** Read terminal constraints after solve_begin and before solve_finish. @stability beta */
+MOONLAB_API int64_t moonlab_sb_dual_boundary_lhs(const moonlab_sb_engine* engine,
+                                                 uint32_t terminal);
+/** @stability beta */
+MOONLAB_API int64_t moonlab_sb_dual_pair_lhs(const moonlab_sb_engine* engine,
+                                             uint32_t first, uint32_t second);
 
-/** Extract the pending solve's primal result. */
-int moonlab_sb_solve_finish(moonlab_sb_engine* engine,
-                            const uint32_t* defects, size_t num_defects,
-                            uint64_t* observables, double* weight,
-                            uint32_t* pairs, size_t* num_pairs);
+/** Extract the pending solve's primal result. @stability beta */
+MOONLAB_API int moonlab_sb_solve_finish(moonlab_sb_engine* engine,
+                                        const uint32_t* defects, size_t num_defects,
+                                        uint64_t* observables, double* weight,
+                                        uint32_t* pairs, size_t* num_pairs);
 
 /**
  * Decode one sparse syndrome.
@@ -169,16 +177,17 @@ int moonlab_sb_solve_finish(moonlab_sb_engine* engine,
  * The detector indices in @p defects must be distinct and smaller than the
  * graph's node count.  The engine is cleared in-place and remains reusable.
  * The returned weight is in the original floating-point input units.
+ * @stability beta
  */
-int moonlab_sb_decode(moonlab_sb_engine* engine,
-                      const uint32_t* defects, size_t num_defects,
-                      uint64_t* observables, double* weight);
+MOONLAB_API int moonlab_sb_decode(moonlab_sb_engine* engine,
+                                  const uint32_t* defects, size_t num_defects,
+                                  uint64_t* observables, double* weight);
 
-/** Decode and also return final leaf matches as detector-id pairs. */
-int moonlab_sb_decode_matches(moonlab_sb_engine* engine,
-                              const uint32_t* defects, size_t num_defects,
-                              uint64_t* observables, double* weight,
-                              uint32_t* pairs, size_t* num_pairs);
+/** Decode and also return final leaf matches as detector-id pairs. @stability beta */
+MOONLAB_API int moonlab_sb_decode_matches(moonlab_sb_engine* engine,
+                                          const uint32_t* defects, size_t num_defects,
+                                          uint64_t* observables, double* weight,
+                                          uint32_t* pairs, size_t* num_pairs);
 
 /** Decode and export the terminal matching-dual constraint left sides.
  *
@@ -186,15 +195,20 @@ int moonlab_sb_decode_matches(moonlab_sb_engine* engine,
  * `pair_dual[k]` receives the kth pair's dual left side. `boundary_dual` has
  * num_defects entries.  Values are in the graph's integer weight units and
  * are captured before primal extraction clears the regions.
+ * @stability beta
  */
-int moonlab_sb_decode_matches_dual(moonlab_sb_engine* engine,
-                                   const uint32_t* defects,
-                                   size_t num_defects,
-                                   uint64_t* observables, double* weight,
-                                   uint32_t* pairs, size_t* num_pairs,
-                                   int64_t* pair_dual,
-                                   int64_t* boundary_dual,
-                                   const uint32_t* dual_query,
-                                   size_t dual_query_count);
+MOONLAB_API int moonlab_sb_decode_matches_dual(moonlab_sb_engine* engine,
+                                               const uint32_t* defects,
+                                               size_t num_defects,
+                                               uint64_t* observables, double* weight,
+                                               uint32_t* pairs, size_t* num_pairs,
+                                               int64_t* pair_dual,
+                                               int64_t* boundary_dual,
+                                               const uint32_t* dual_query,
+                                               size_t dual_query_count);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* MOONLAB_SPARSE_BLOSSOM_H */

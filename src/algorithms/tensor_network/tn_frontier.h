@@ -17,6 +17,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "../../applications/moonlab_api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,11 +60,13 @@ typedef struct moonlab_tn_plan {
     size_t peak_bytes;               /* Peak bytes (16 bytes/complex128) */
 } moonlab_tn_plan_t;
 
-int moonlab_tn_plan_contraction(const moonlab_tn_hypergraph_t* hg,
-                                size_t memory_limit_bytes,
-                                uint64_t seed,
-                                moonlab_tn_plan_t* out_plan);
-void moonlab_tn_plan_free(moonlab_tn_plan_t* plan);
+/** @stability beta */
+MOONLAB_API int moonlab_tn_plan_contraction(const moonlab_tn_hypergraph_t* hg,
+                                            size_t memory_limit_bytes,
+                                            uint64_t seed,
+                                            moonlab_tn_plan_t* out_plan);
+/** @stability beta */
+MOONLAB_API void moonlab_tn_plan_free(moonlab_tn_plan_t* plan);
 
 /* -------------------------------------------------------------------------
  * 2. Purity-Preserving Open-System MPDO Truncation
@@ -79,12 +83,13 @@ typedef struct moonlab_mpdo_trunc_result {
  * @brief Truncate a locally purified MPDO Kraus factor M (dim x kraus_rank)
  *        representing rho = M * M^\dagger to target_rank while strictly
  *        preserving complete positivity (PSD) and unit trace!
+ * @stability beta
  */
-int moonlab_mpdo_truncate_positive(size_t dim, size_t kraus_rank,
-                                   const double _Complex* M_in,
-                                   size_t target_rank,
-                                   double _Complex* rho_out,
-                                   moonlab_mpdo_trunc_result_t* out_info);
+MOONLAB_API int moonlab_mpdo_truncate_positive(size_t dim, size_t kraus_rank,
+                                               const double _Complex* M_in,
+                                               size_t target_rank,
+                                               double _Complex* rho_out,
+                                               moonlab_mpdo_trunc_result_t* out_info);
 
 /* -------------------------------------------------------------------------
  * 3. 2D Infinite PEPS (iPEPS) + CTMRG Engine
@@ -98,21 +103,23 @@ typedef struct moonlab_ipeps {
     double* T;          /* Edge transfer tensor T[chi][D*D][chi] */
 } moonlab_ipeps_t;
 
-moonlab_ipeps_t* moonlab_ipeps_create(size_t D, size_t chi);
-void moonlab_ipeps_free(moonlab_ipeps_t* p);
+/** @stability beta */
+MOONLAB_API moonlab_ipeps_t* moonlab_ipeps_create(size_t D, size_t chi);
+/** @stability beta */
+MOONLAB_API void moonlab_ipeps_free(moonlab_ipeps_t* p);
 
-/** @brief Initialize iPEPS to product state cos(theta/2)|0> + sin(theta/2)|1>. */
-void moonlab_ipeps_set_product(moonlab_ipeps_t* p, double theta);
+/** @brief Initialize iPEPS to product state cos(theta/2)|0> + sin(theta/2)|1>. @stability beta */
+MOONLAB_API void moonlab_ipeps_set_product(moonlab_ipeps_t* p, double theta);
 
-/** @brief Run Simple-Update imaginary-time evolution for 2D TFIM H = -J sum Z_i Z_j - h sum X_i. */
-int moonlab_ipeps_simple_update_tfim(moonlab_ipeps_t* p, double J, double h,
-                                     double tau, size_t steps);
+/** @brief Run Simple-Update imaginary-time evolution for 2D TFIM H = -J sum Z_i Z_j - h sum X_i. @stability beta */
+MOONLAB_API int moonlab_ipeps_simple_update_tfim(moonlab_ipeps_t* p, double J, double h,
+                                                 double tau, size_t steps);
 
-/** @brief Converge CTMRG environment (C, T) and evaluate thermodynamic-limit <Z>, <X>, and E/site. */
-int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
-                               size_t ctmrg_iters,
-                               double* out_mag_z, double* out_mag_x,
-                               double* out_energy_per_site);
+/** @brief Converge CTMRG environment (C, T) and evaluate thermodynamic-limit <Z>, <X>, and E/site. @stability beta */
+MOONLAB_API int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
+                                           size_t ctmrg_iters,
+                                           double* out_mag_z, double* out_mag_x,
+                                           double* out_energy_per_site);
 
 /* -------------------------------------------------------------------------
  * 4. Adaptive Quantics Tensor Cross Interpolation (QTCI)
@@ -130,18 +137,19 @@ typedef struct moonlab_qtci {
     double max_pivot_err;
 } moonlab_qtci_t;
 
-/** @brief Build a Quantics Tensor Train (QTT) approximation of f(x) on [x_min, x_max] via adaptive cross interpolation. */
-moonlab_qtci_t* moonlab_qtci_build(moonlab_qtci_fn_t fn, void* ctx,
-                                   double x_min, double x_max,
-                                   size_t num_bits, size_t max_bond_dim,
-                                   double tol);
-void moonlab_qtci_free(moonlab_qtci_t* q);
+/** @brief Build a Quantics Tensor Train (QTT) approximation of f(x) on [x_min, x_max] via adaptive cross interpolation. @stability beta */
+MOONLAB_API moonlab_qtci_t* moonlab_qtci_build(moonlab_qtci_fn_t fn, void* ctx,
+                                               double x_min, double x_max,
+                                               size_t num_bits, size_t max_bond_dim,
+                                               double tol);
+/** @stability beta */
+MOONLAB_API void moonlab_qtci_free(moonlab_qtci_t* q);
 
-/** @brief Evaluate QTCI approximation at grid index idx in [0, 2^num_bits). */
-double moonlab_qtci_eval_index(const moonlab_qtci_t* q, uint64_t idx);
+/** @brief Evaluate QTCI approximation at grid index idx in [0, 2^num_bits). @stability beta */
+MOONLAB_API double moonlab_qtci_eval_index(const moonlab_qtci_t* q, uint64_t idx);
 
-/** @brief Evaluate exact Riemann integral over [x_min, x_max] in O(num_bits * chi^2) time! */
-double moonlab_qtci_integrate(const moonlab_qtci_t* q);
+/** @brief Evaluate exact Riemann integral over [x_min, x_max] in O(num_bits * chi^2) time! @stability beta */
+MOONLAB_API double moonlab_qtci_integrate(const moonlab_qtci_t* q);
 
 #ifdef __cplusplus
 }

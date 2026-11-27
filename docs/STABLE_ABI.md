@@ -1,7 +1,7 @@
 # Stable ABI contract -- v1.x
 
 **Current released package:** 1.4.0
-**Current stable ABI:** 0.9.0
+**Current stable ABI:** 1.0.0
 
 ## Scope
 
@@ -116,6 +116,21 @@ ABI 0.6.0 (this release):
 | `src/algorithms/grover.h`                    |     14  |
 | `src/utils/token_bucket.h`                   |      4  |
 | `src/backends/clifford/clifford.h`           |     18  |
+| `src/core/pauli_sparse.h`                    |     28  |
+| `src/algorithms/chemistry/fermion_maps.h`    |      7  |
+| `src/mitigation/primitive_mitigation.h`      |      7  |
+| `src/algorithms/tensor_network/tn_frontier.h`|     12  |
+| `src/algorithms/dynamics/open_systems.h`     |     10  |
+| `src/qec/qldpc_decoders.h`                   |      9  |
+| `src/qec/dem_graph.h`                        |     21  |
+| `src/qec/sparse_blossom.h`                   |     18  |
+| `src/ir/circuit_ir.h`                        |     14  |
+| `src/crypto/pqc_suite.h`                     |     14  |
+| `src/applications/chip_fab_tcad.h`           |     10  |
+| `src/algorithms/materials/materials_frontier.h` |   6  |
+| `src/algorithms/chemistry/chemistry_frontier.h` |   7  |
+| `src/algorithms/sciml/qsp_pde_verify.h`      |      8  |
+| `src/applications/network_hep_bio.h`         |      6  |
 | (others: `quantum_entropy.h`, `entanglement.h`, `mwpm_exact.h`) | 4 |
 
 The authoritative list is the source.  This doc is not the
@@ -220,6 +235,33 @@ error model format against moonlab's edge-list decoders:
 @stability beta for all thirty-seven: the signatures are frozen by the ABI
 policy above, and the tier will move once the format coverage has had a
 release in the field.
+
+### ABI 0.9.0 and 1.0.0 (v1.4.0) additions
+
+ABI 0.9.0 / 1.0.0 extends `moonlab_export.h` and promotes the v1.4.0 K0–K6 /
+D2–D11 module headers to explicit `MOONLAB_API` symbol visibility:
+
+- **Runtime capability & precision introspection**:
+  `moonlab_get_runtime_capabilities(moonlab_runtime_capabilities_v1*)` reports
+  the live ABI version, `MOONLAB_DTYPE_COMPLEX128`, and compiled capability
+  flags (`MOONLAB_CAP_*`). In lean WASM builds (`WASM_BUILD`,
+  `__EMSCRIPTEN__`, `MOONLAB_LEAN_WASM`), native-only K0–K6 / D11 / QRNG bits
+  are masked out so browsers and Node never see uncompiled modules advertised.
+- **Advanced quantum annealing v2**: `moonlab_anneal_options_v2_default`,
+  `moonlab_anneal_ising_v2`, and `moonlab_anneal_qubo_v2` add piecewise
+  pause/quench schedules (`moonlab_anneal_knot_v2`), reverse annealing, and
+  per-qubit anneal offsets.
+- **VQE exact-or-error gradient opt-in setters**:
+  `moonlab_vqe_set_allow_stochastic_gradient` and
+  `moonlab_vqe_set_allow_approximate_gradient`.
+- **v1.4.0 `MOONLAB_API` symbol export sweep**: all 15 previously untagged
+  v1.4.0 headers (K1–K6, QEC DEM/sparse-blossom, and D2–D10 domain modules)
+  now carry `MOONLAB_API` and `@stability beta` annotations plus C++17
+  `extern "C"` guards, surviving `-DQSIM_HIDDEN_VISIBILITY=ON` builds.
+- **MSVC C & C++17 portability for K0 non-dense backends**:
+  `src/backends/nondense/state_backend.h` replaces bare `<complex.h>` /
+  `double _Complex` and GCC-only `__builtin_popcountll` with layout-verified
+  `moonlab_nd_complex_t` and portable `moonlab_popcount64`.
 
 ### v1.2.1 additions
 
@@ -491,14 +533,14 @@ mechanism (Python `DeprecationWarning`, Rust `#[deprecated]`, JS
 
 | Language | Crate / package                   | Current version |
 |----------|-----------------------------------|------------------|
-| C        | `libquantumsim.{so,dylib,dll}`    | released package 1.4.0 / ABI 0.8.0 |
+| C        | `libquantumsim.{so,dylib,dll}`    | released package 1.4.0 / ABI 1.0.0 |
 | Python   | `moonlab` (pip)                   | follows the package version (1.4.0) |
 | Rust     | `moonlab` + `moonlab-sys` crates  | follows the package version (1.4.0) |
 | JS       | `@tsotchkecorp/moonlab`           | follows the package version (1.4.0) |
 
 Each binding crate/package revs alongside the C library's package version
 (currently 1.4.0) and stays within the same 1.x compatibility line as the
-stable C ABI (currently 0.8.0). Breaking changes in the language idiom of a
+stable C ABI (currently 1.0.0). Breaking changes in the language idiom of a
 single binding (e.g. switching Rust's `Vec<f64>` to `Box<[f64]>`) are
 allowed but rare; each binding's CHANGELOG records them with semver
 discipline.

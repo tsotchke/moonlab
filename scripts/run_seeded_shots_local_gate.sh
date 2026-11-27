@@ -47,14 +47,14 @@ if [ "$SOURCE_DIRTY" != "false" ]; then
 fi
 
 mkdir -p "$REPO_ROOT/scripts/icc_traces"
-: > "$TRACE"
+: > "${TRACE:?TRACE must be set}"
 LANE_STARTED=1
 LANE_COMPLETE=0
 
 emit() {
   local artifact_path="${4:-}" artifact_sha256="${5:-}"
   python3 - "$1" "$2" "$3" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "$TRACE" <<'PY'
+    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "${TRACE:?TRACE must be set}" <<'PY'
 import datetime
 import json
 import sys
