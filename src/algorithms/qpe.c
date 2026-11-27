@@ -515,41 +515,44 @@ void qpe_print_result(const qpe_result_t *result) {
 
 typedef struct {
     double theta;
+    bool rotate_z;
 } phase_gate_data_t;
 
-static qs_error_t apply_phase_gate(quantum_state_t *state, void *data) {
-    phase_gate_data_t *pg = (phase_gate_data_t*)data;
-    if (!state || state->num_qubits < 1) {
-        return QS_ERROR_INVALID_STATE;
-    }
-    return gate_phase(state, 0, pg->theta);
-}
+typedef struct {
+    unitary_operator_t op;
+    phase_gate_data_t data;
+} builtin_phase_operator_t;
 
 static qs_error_t apply_phase_gate_power(quantum_state_t *state, void *data, uint64_t power) {
     phase_gate_data_t *pg = (phase_gate_data_t*)data;
-    if (!state || state->num_qubits < 1) {
+    if (!pg || !state || state->num_qubits < 1) {
         return QS_ERROR_INVALID_STATE;
     }
-    return gate_phase(state, 0, pg->theta * (double)power);
+    double angle = pg->theta * (double)power;
+    return pg->rotate_z ? gate_rz(state, 0, angle) : gate_phase(state, 0, angle);
+}
+
+static qs_error_t apply_phase_gate(quantum_state_t *state, void *data) {
+    return apply_phase_gate_power(state, data, 1);
+}
+
+static unitary_operator_t *create_phase_operator(double theta, bool rotate_z) {
+    /* The public operator is the first member, so unitary_operator_free()
+     * releases both it and its private data in one allocation. */
+    builtin_phase_operator_t *gate = calloc(1, sizeof(*gate));
+    if (!gate) return NULL;
+    gate->data.theta = theta;
+    gate->data.rotate_z = rotate_z;
+    gate->op.num_qubits = 1;
+    gate->op.operator_data = &gate->data;
+    gate->op.apply = apply_phase_gate;
+    gate->op.apply_power = apply_phase_gate_power;
+    gate->op.eigenvalue = cexp(I * (rotate_z ? theta / 2.0 : theta));
+    return &gate->op;
 }
 
 unitary_operator_t* qpe_create_phase_gate(double theta) {
-    unitary_operator_t *op = unitary_operator_create(1);
-    if (!op) return NULL;
-    
-    phase_gate_data_t *data = malloc(sizeof(phase_gate_data_t));
-    if (!data) {
-        unitary_operator_free(op);
-        return NULL;
-    }
-    
-    data->theta = theta;
-    op->operator_data = data;
-    op->apply = apply_phase_gate;
-    op->apply_power = apply_phase_gate_power;
-    op->eigenvalue = cexp(I * theta);
-    
-    return op;
+    return create_phase_operator(theta, false);
 }
 
 unitary_operator_t* qpe_create_t_gate(void) {
@@ -562,24 +565,5 @@ unitary_operator_t* qpe_create_t_gate(void) {
 }
 
 unitary_operator_t* qpe_create_rz_gate(double theta) {
-    /**
-     * RZ gate: Rotation around Z axis
-     * RZ(θ) eigenvalue for |1⟩: e^(-iθ/2)
-     */
-    unitary_operator_t *op = unitary_operator_create(1);
-    if (!op) return NULL;
-    
-    phase_gate_data_t *data = malloc(sizeof(phase_gate_data_t));
-    if (!data) {
-        unitary_operator_free(op);
-        return NULL;
-    }
-    
-    data->theta = -theta / 2.0;
-    op->operator_data = data;
-    op->apply = apply_phase_gate;
-    op->apply_power = apply_phase_gate_power;
-    op->eigenvalue = cexp(-I * theta / 2.0);
-    
-    return op;
+    return create_phase_operator(theta, true);
 }

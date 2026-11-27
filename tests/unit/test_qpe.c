@@ -96,10 +96,31 @@ static void test_t_gate_phase(void) {
     unitary_operator_free(U);
 }
 
+static void test_rz_basis_phases(void) {
+    const double theta = acos(-1.0) / 2.0;
+    unitary_operator_t *op = qpe_create_rz_gate(theta);
+    eigenstate_t *basis = eigenstate_create(1);
+    quantum_entropy_ctx_t *entropy = quantum_entropy_ctx_create_hw();
+    CHECK(op && basis && entropy, "create RZ phase-estimation inputs");
+    if (op && basis && entropy) {
+        qpe_result_t zero = qpe_estimate_phase(op, basis, 3, entropy);
+        CHECK(zero.phase_bitstring == 7, "RZ(pi/2)|0> has phase 7/8");
+        gate_pauli_x(basis->state, 0);
+        qpe_result_t one = qpe_estimate_phase(op, basis, 3, entropy);
+        CHECK(one.phase_bitstring == 1, "RZ(pi/2)|1> has phase 1/8");
+        CHECK(cabs(op->eigenvalue - cexp(I * theta / 2.0)) < 1e-12,
+              "RZ metadata matches the |1> eigenvalue");
+    }
+    quantum_entropy_ctx_destroy(entropy);
+    eigenstate_free(basis);
+    unitary_operator_free(op);
+}
+
 int main(void) {
     fprintf(stdout, "=== QPE smoke tests ===\n");
     test_phase_bitstring_roundtrip();
     test_t_gate_phase();
+    test_rz_basis_phases();
     fprintf(stdout, "\n=== %d failure%s ===\n",
             failures, failures == 1 ? "" : "s");
     return failures == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
