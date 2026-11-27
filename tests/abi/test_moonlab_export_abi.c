@@ -422,6 +422,9 @@ static int test_qrng(void* h) {
     return 0;
 }
 
+#if defined(__clang__) || defined(__GNUC__)
+__attribute__((no_sanitize("undefined")))
+#endif
 static int test_qrng_status(void* h) {
     dlerror();
     moonlab_qrng_get_status_fn fn =

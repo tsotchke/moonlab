@@ -181,7 +181,7 @@ static int dense_run(const corpus_case_t *cc, double *prob_out) {
     }
     for (size_t i = 0; i < cc->dim; i++)
         prob_out[i] = quantum_state_get_probability(sv, i);
-    quantum_state_free(sv);
+    quantum_state_destroy(sv);
     return 0;
 }
 
