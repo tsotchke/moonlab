@@ -176,8 +176,8 @@ static int dense_run(const corpus_case_t *cc, double *prob_out) {
         else if (!strcmp(nm, "swap"))rc = gate_swap(sv, G->q0, G->q1);
         else if (!strcmp(nm, "cp"))  rc = gate_cphase(sv, G->q0, G->q1, G->angle);
         else if (!strcmp(nm, "ccx")) rc = gate_toffoli(sv, G->q0, G->q1, G->q2);
-        else { fprintf(stderr, "dense: unknown gate %s\n", nm); quantum_state_free(sv); return -1; }
-        if (rc != 0) { fprintf(stderr, "dense: gate %s rc=%d\n", nm, rc); quantum_state_free(sv); return -1; }
+        else { fprintf(stderr, "dense: unknown gate %s\n", nm); quantum_state_destroy(sv); return -1; }
+        if (rc != 0) { fprintf(stderr, "dense: gate %s rc=%d\n", nm, rc); quantum_state_destroy(sv); return -1; }
     }
     for (size_t i = 0; i < cc->dim; i++)
         prob_out[i] = quantum_state_get_probability(sv, i);
@@ -607,7 +607,7 @@ static int self_test(void) {
     gate_cnot(sv, 0, 1);
     double got[4];
     for (int i = 0; i < 4; i++) got[i] = quantum_state_get_probability(sv, i);
-    quantum_state_free(sv);
+    quantum_state_destroy(sv);
 
     double good[4] = {0.5, 0.0, 0.0, 0.5};
     double dev_good = max_abs_dev(got, good, 4);
