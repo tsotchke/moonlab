@@ -573,7 +573,8 @@ int64_t ml_esk_state_clone(int64_t handle) {
         set_error("ml_esk_state_clone: invalid handle");
         return -1;
     }
-    quantum_state_t* dst = quantum_state_create((int)src->num_qubits);
+    /* quantum_state_clone initializes the destination's buffers. */
+    quantum_state_t* dst = calloc(1, sizeof(*dst));
     if (!dst) {
         set_error("ml_esk_state_clone: allocation failed");
         return -1;

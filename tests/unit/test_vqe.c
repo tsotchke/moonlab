@@ -134,6 +134,7 @@ static void test_h2_optimizer_converges_below_hf(void) {
           res.ground_state_energy);
     CHECK(res.iterations > 0, "optimizer iterated");
 
+    vqe_result_free(&res);
     vqe_solver_free(solver);
     vqe_optimizer_free(opt);
     vqe_ansatz_free(ansatz);
@@ -246,6 +247,7 @@ static void test_h2_noisy(void) {
 
     /* noise is owned by solver now (per the header: "solver takes
      * ownership, will free on solver_free") */
+    vqe_result_free(&res);
     vqe_solver_free(solver);
     vqe_optimizer_free(opt);
     vqe_ansatz_free(ansatz);
@@ -666,6 +668,8 @@ static void test_qng_metric_and_convergence(void) {
           rq.ground_state_energy, ra.ground_state_energy);
 
     free(params);
+    vqe_result_free(&rq);
+    vqe_result_free(&ra);
     vqe_solver_free(solver2); vqe_optimizer_free(adam); vqe_ansatz_free(ansatz2);
     vqe_solver_free(solver); vqe_optimizer_free(opt); vqe_ansatz_free(ansatz);
     pauli_hamiltonian_free(H);
@@ -719,6 +723,7 @@ static void test_h2_uccsd_chemical_accuracy(void) {
           "UCCSD H2 within chemical accuracy of exact (|err| %.2e < 1.6e-3)",
           err);
 
+    vqe_result_free(&res);
     vqe_solver_free(solver);
     vqe_optimizer_free(opt);
     vqe_ansatz_free(ansatz);
@@ -771,6 +776,7 @@ static void test_lih_uccsd_chemical_accuracy(void) {
           "UCCSD LiH within chemical accuracy of exact (|err| %.2e < 1.6e-3)",
           err);
 
+    vqe_result_free(&res);
     vqe_solver_free(solver);
     vqe_optimizer_free(opt);
     vqe_ansatz_free(ansatz);
@@ -935,6 +941,8 @@ static void test_qng_lih_uccsd_convergence(void) {
           "QNG at least matches plain gradient descent (QNG %.9f vs GD %.9f)",
           rq.ground_state_energy, rg.ground_state_energy);
 
+    vqe_result_free(&rq);
+    vqe_result_free(&rg);
     vqe_solver_free(s_qng); vqe_optimizer_free(qng); vqe_ansatz_free(a_qng);
     vqe_solver_free(s_gd);  vqe_optimizer_free(gd);  vqe_ansatz_free(a_gd);
     pauli_hamiltonian_free(H);

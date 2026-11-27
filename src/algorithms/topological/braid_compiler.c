@@ -71,6 +71,7 @@ qs_error_t braid_word_append(braid_word_t *w, uint32_t position, bool clockwise)
 
 qs_error_t braid_word_append_word(braid_word_t *dst, const braid_word_t *src) {
     if (!dst || !src) return QS_ERROR_INVALID_STATE;
+    if (src->length == 0) return QS_SUCCESS;
     qs_error_t e = bw_reserve(dst, dst->length + src->length);
     if (e != QS_SUCCESS) return e;
     memcpy(dst->gens + dst->length, src->gens,

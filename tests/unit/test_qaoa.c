@@ -90,6 +90,7 @@ static void test_small_maxcut(void) {
      * optimal cut. */
     CHECK(res.num_iterations > 0, "optimizer iterated");
 
+    qaoa_result_free(&res);
     qaoa_solver_free(solver);
     ising_model_free(m);
 }
