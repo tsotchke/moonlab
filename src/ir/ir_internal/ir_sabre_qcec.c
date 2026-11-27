@@ -687,7 +687,8 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                 size_t m1 = (size_t)1u << q1, m2 = (size_t)1u << q2;
                 for (size_t k = 0; k < dim; ++k) if ((k & m0) && (k & m1) && !(k & m2)) {
                     double _Complex t = sv[k]; sv[k] = sv[k | m2]; sv[k | m2] = t;
-                } break;
+                }
+                break;
             }
             default: break;
         }
