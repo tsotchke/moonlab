@@ -939,7 +939,6 @@ static int mpo_bond_svd_compress(tensor_t** left, tensor_t** right,
     tensor_t* L4_new = mps_back_to_mpo_site(res->left,  dL_in, dL_out);
     tensor_t* R4_new = mps_back_to_mpo_site(res->right, dR_in, dR_out);
 
-    res->left = NULL; res->right = NULL;  /* ownership transferred */
     svd_compress_result_free(res);
 
     if (!L4_new || !R4_new) {
