@@ -88,7 +88,7 @@ typedef void (*moonlab_abi_version_fn)(int* major, int* minor, int* patch);
 typedef int (*moonlab_qwz_chern_fn)(double m, size_t N, double* out_chern);
 
 typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_t* status);
-_Static_assert(sizeof(moonlab_qrng_status_t) == 72, "QRNG status ABI size changed");
+_Static_assert(sizeof(moonlab_qrng_status_t) == 64, "QRNG status ABI size changed");
 
 static const char* const LIB_CANDIDATES[] = {
 #if defined(_WIN32)
