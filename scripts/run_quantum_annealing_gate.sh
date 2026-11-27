@@ -37,12 +37,12 @@ if ! "$PYTHON_BIN" -c 'import pytest, numpy' >/dev/null 2>&1; then
 fi
 
 mkdir -p "$REPO_ROOT/scripts/icc_traces"
-: > "$TRACE"
+: > "${TRACE:?TRACE must be set}"
 COMPLETE=0
 emit() {
   local name="$1" status="$2" detail="$3" artifact_path="${4:-}" artifact_sha256="${5:-}"
   "$PYTHON_BIN" - "$name" "$status" "$detail" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "$TRACE" <<'PY'
+    "$SOURCE_FINGERPRINT" "$artifact_path" "$artifact_sha256" >> "${TRACE:?TRACE must be set}" <<'PY'
 import datetime, json, sys
 name, status, detail, head, tree, fingerprint, artifact_path, artifact_sha256 = sys.argv[1:]
 print(json.dumps({

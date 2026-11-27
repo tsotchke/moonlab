@@ -89,7 +89,7 @@ echo "=== moonlab cross-diff: profile=$PROFILE qubits=$QUBITS depths=$DEPTHS tn_
 
 mkdir -p "$WORK" "$TRACES_DIR"
 # Invalidate saved evidence before any current-tree prerequisite can fail.
-: > "$TRACE_FILE"
+: > "${TRACE_FILE:?TRACE_FILE must be set}"
 
 SOURCE_IDENTITY_JSON="$(bash "$REPO_ROOT/scripts/run_moonlab_release_smoke.sh" --source-identity)" || exit 2
 IFS=$'\t' read -r SOURCE_GIT_HEAD SOURCE_GIT_TREE SOURCE_DIRTY SOURCE_FINGERPRINT \
@@ -368,7 +368,7 @@ fi
 CORPUS_VALIDATION_VALUE='{"artifacts":["'"$(json_escape "$CORPUS_TXT")"'","'"$(json_escape "$CORPUS_JSON")"'"],"cases":'"$CASES"',"snippet":"corpus artifacts consumed: '"$(json_escape "$CORPUS_TXT")"', '"$(json_escape "$CORPUS_JSON")"'"}'
 emit_event corpus_artifacts_validated "$CORPUS_VALIDATION_STATUS" release "$CORPUS_VALIDATION_VALUE"
 
-cat "$WORK/events.jsonl" >> "$TRACE_FILE"
+cat "$WORK/events.jsonl" >> "${TRACE_FILE:?TRACE_FILE must be set}"
 echo "--- wrote $(wc -l < "$WORK/events.jsonl" | tr -d ' ') events to $TRACE_FILE ---"
 cat "$WORK/events.jsonl"
 

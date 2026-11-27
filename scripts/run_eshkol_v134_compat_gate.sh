@@ -52,7 +52,7 @@ valid_build_base() {
 
 capture_source_identity() {
   SOURCE_IDENTITY_JSON="$1/source-identity.json"
-  python3 "$SOURCE_IDENTITY_SCRIPT" --repo-root "$REPO_ROOT" >"$SOURCE_IDENTITY_JSON"
+  python3 "$SOURCE_IDENTITY_SCRIPT" --repo-root "$REPO_ROOT" >"${SOURCE_IDENTITY_JSON:?SOURCE_IDENTITY_JSON must be set}"
   SOURCE_BINDING="$(python3 - "$SOURCE_IDENTITY_JSON" <<'PY'
 import json
 import sys
@@ -156,7 +156,7 @@ RUN_DIR="$BUILD_BASE/run-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 LOG_DIR="$RUN_DIR/logs"
 mkdir -p "$LOG_DIR" || fail "unable to create run directory"
 capture_source_identity "$RUN_DIR" || fail "unable to capture clean Moonlab source identity"
-: > "$TRACE" || fail "unable to reset compatibility evidence"
+: > "${TRACE:?TRACE must be set}" || fail "unable to reset compatibility evidence"
 EVIDENCE_STARTED=1
 
 git -C "$ESH_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "ESHKOL_REPO is not a Git worktree: $ESH_REPO"
@@ -224,10 +224,10 @@ for test_name in "${TESTS[@]}"; do
 done
 
 ARTIFACT_MANIFEST="$RUN_DIR/eshkol-runtime-artifacts.sha256"
-find "$LOG_DIR" -type f -print0 | sort -z | xargs -0 sha256sum >"$ARTIFACT_MANIFEST" || fail "unable to hash Eshkol logs"
+find "$LOG_DIR" -type f -print0 | sort -z | xargs -0 sha256sum >"${ARTIFACT_MANIFEST:?ARTIFACT_MANIFEST must be set}" || fail "unable to hash Eshkol logs"
 
 FINAL_IDENTITY_JSON="$RUN_DIR/source-identity-final.json"
-python3 "$SOURCE_IDENTITY_SCRIPT" --repo-root "$REPO_ROOT" >"$FINAL_IDENTITY_JSON" || fail "unable to recapture Moonlab source identity"
+python3 "$SOURCE_IDENTITY_SCRIPT" --repo-root "$REPO_ROOT" >"${FINAL_IDENTITY_JSON:?FINAL_IDENTITY_JSON must be set}" || fail "unable to recapture Moonlab source identity"
 FINAL_BINDING="$(python3 - "$FINAL_IDENTITY_JSON" <<'PY'
 import json
 import sys

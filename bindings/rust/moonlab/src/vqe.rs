@@ -30,8 +30,11 @@
 use crate::error::{QuantumError, Result};
 use crate::state::{NoiseContext, StateView, MAX_QUBITS};
 use moonlab_sys::{
-    moonlab_vqe_berry_curvature, moonlab_vqe_natural_gradient,
-    moonlab_vqe_qgt, noise_model_t, pauli_hamiltonian_add_term,
+    moonlab_vqe_berry_curvature, moonlab_vqe_gradient,
+    moonlab_vqe_natural_gradient, moonlab_vqe_qgt,
+    moonlab_vqe_set_allow_approximate_gradient,
+    moonlab_vqe_set_allow_stochastic_gradient, noise_model_t,
+    pauli_hamiltonian_add_term,
     pauli_hamiltonian_create, pauli_hamiltonian_free, pauli_hamiltonian_t,
     qs_error_t, qs_error_t_QS_ERROR_INVALID_PARAM,
     qs_error_t_QS_ERROR_INVALID_STATE, qs_error_t_QS_SUCCESS,
@@ -744,6 +747,53 @@ impl VqeSolver {
         };
         geometry_rc("moonlab_vqe_berry_curvature", rc, n, self.num_parameters())?;
         Ok(out)
+    }
+
+    /// Compute the exact gradient `dE/dtheta` via `moonlab_vqe_gradient` (ABI 0.4.0+).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `parameters.len()` does not match the ansatz parameter
+    /// count or if the native gradient evaluation fails.
+    pub fn gradient(&self, parameters: &[f64]) -> Result<Vec<f64>> {
+        let n = parameters.len();
+        let mut out = vec![0.0_f64; n];
+        let rc = unsafe {
+            moonlab_vqe_gradient(self.solver, parameters.as_ptr(), out.as_mut_ptr(), n)
+        };
+        geometry_rc("moonlab_vqe_gradient", rc, n, self.num_parameters())?;
+        Ok(out)
+    }
+
+    /// Opt into (or out of) stochastic gradients when a noise model is active (ABI 0.9.0+).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QuantumError::Ffi`] if the native ABI setter rejects the handle.
+    pub fn set_allow_stochastic_gradient(&mut self, allow: bool) -> Result<()> {
+        let rc = unsafe { moonlab_vqe_set_allow_stochastic_gradient(self.solver, i32::from(allow)) };
+        if rc != 0 {
+            return Err(QuantumError::Ffi(format!(
+                "moonlab_vqe_set_allow_stochastic_gradient failed (rc={rc})"
+            )));
+        }
+        Ok(())
+    }
+
+    /// Opt into (or out of) central-difference gradients for custom ansaetze (ABI 0.9.0+).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`QuantumError::Ffi`] if the native ABI setter rejects the handle.
+    pub fn set_allow_approximate_gradient(&mut self, allow: bool) -> Result<()> {
+        let rc =
+            unsafe { moonlab_vqe_set_allow_approximate_gradient(self.solver, i32::from(allow)) };
+        if rc != 0 {
+            return Err(QuantumError::Ffi(format!(
+                "moonlab_vqe_set_allow_approximate_gradient failed (rc={rc})"
+            )));
+        }
+        Ok(())
     }
 
     /// Natural-gradient direction `(g + regularization * I)^-1 * gradient`,

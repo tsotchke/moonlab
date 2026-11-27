@@ -79,7 +79,7 @@ for repetition in range(args.repetitions + 1):
     durations.append(duration)
 peak = peak_rss_bytes()
 warm = durations[1:]
-print(json.dumps({
+sys.stdout.write(json.dumps({
     'engine': args.engine, 'shots': args.shots, 'distance': args.distance,
     'rounds': args.rounds, 'detectors': len(detectors), 'requested_threads': args.threads,
     'stim_version': stim.__version__, 'numpy_version': np.__version__,
@@ -92,4 +92,4 @@ print(json.dumps({
     'process_peak_rss_bytes': peak, 'pre_sampling_peak_rss_bytes': before_rss,
     'peak_rss_increase_bytes': max(0, peak-before_rss),
     'scope': 'local probe, co-resident host; Moonlab reference setup included per sample; no dominance certification'
-}, sort_keys=True))
+}, sort_keys=True) + '\n')

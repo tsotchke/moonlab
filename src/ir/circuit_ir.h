@@ -11,6 +11,7 @@
 #define MOONLAB_CIRCUIT_IR_H
 
 #include "../backends/nondense/state_backend.h"
+#include "../applications/moonlab_api.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -59,21 +60,29 @@ typedef struct moonlab_ir_circuit {
 } moonlab_ir_circuit_t;
 
 /* Lifecycle & construction */
-moonlab_ir_circuit_t* moonlab_ir_create(size_t num_qubits, size_t num_cbits);
-void moonlab_ir_free(moonlab_ir_circuit_t* c);
-moonlab_ir_circuit_t* moonlab_ir_clone(const moonlab_ir_circuit_t* c);
-int moonlab_ir_append(moonlab_ir_circuit_t* c, const moonlab_ir_op_t* op);
+/** @stability beta */
+MOONLAB_API moonlab_ir_circuit_t* moonlab_ir_create(size_t num_qubits, size_t num_cbits);
+/** @stability beta */
+MOONLAB_API void moonlab_ir_free(moonlab_ir_circuit_t* c);
+/** @stability beta */
+MOONLAB_API moonlab_ir_circuit_t* moonlab_ir_clone(const moonlab_ir_circuit_t* c);
+/** @stability beta */
+MOONLAB_API int moonlab_ir_append(moonlab_ir_circuit_t* c, const moonlab_ir_op_t* op);
 
 /* OpenQASM 3 & QIR LLVM IR translation */
-moonlab_ir_circuit_t* moonlab_ir_parse_qasm3(const char* qasm_src);
-char* moonlab_ir_emit_qasm3(const moonlab_ir_circuit_t* c);
-char* moonlab_ir_emit_qir(const moonlab_ir_circuit_t* c, const char* entry_name);
+/** @stability beta */
+MOONLAB_API moonlab_ir_circuit_t* moonlab_ir_parse_qasm3(const char* qasm_src);
+/** @stability beta */
+MOONLAB_API char* moonlab_ir_emit_qasm3(const moonlab_ir_circuit_t* c);
+/** @stability beta */
+MOONLAB_API char* moonlab_ir_emit_qir(const moonlab_ir_circuit_t* c, const char* entry_name);
 
 /* Execution on K0 (including dynamic mid-circuit measure/reset/classical if) */
-int moonlab_ir_execute_k0(const moonlab_ir_circuit_t* c,
-                          moonlab_nd_state_t* state,
-                          uint8_t* cbits_out,
-                          uint64_t seed);
+/** @stability beta */
+MOONLAB_API int moonlab_ir_execute_k0(const moonlab_ir_circuit_t* c,
+                                      moonlab_nd_state_t* state,
+                                      uint8_t* cbits_out,
+                                      uint64_t seed);
 
 /* ZX / Phase-Polynomial T-Count & Clifford Optimizer */
 typedef struct moonlab_opt_stats {
@@ -85,8 +94,9 @@ typedef struct moonlab_opt_stats {
     size_t phase_merges;
 } moonlab_opt_stats_t;
 
-moonlab_ir_circuit_t* moonlab_ir_optimize_zx(const moonlab_ir_circuit_t* c,
-                                             moonlab_opt_stats_t* out_stats);
+/** @stability beta */
+MOONLAB_API moonlab_ir_circuit_t* moonlab_ir_optimize_zx(const moonlab_ir_circuit_t* c,
+                                                         moonlab_opt_stats_t* out_stats);
 
 /* Gridsynth-class Rz(theta) -> Clifford+T synthesis & resource metric */
 typedef struct moonlab_rz_synth_result {
@@ -95,10 +105,11 @@ typedef struct moonlab_rz_synth_result {
     double synthesis_error;
 } moonlab_rz_synth_result_t;
 
-int moonlab_ir_synthesize_rz_clifford_t(double theta, double eps,
-                                        moonlab_ir_circuit_t* append_to,
-                                        size_t target_qubit,
-                                        moonlab_rz_synth_result_t* out_res);
+/** @stability beta */
+MOONLAB_API int moonlab_ir_synthesize_rz_clifford_t(double theta, double eps,
+                                                    moonlab_ir_circuit_t* append_to,
+                                                    size_t target_qubit,
+                                                    moonlab_rz_synth_result_t* out_res);
 
 /* SABRE Hardware-Topology SWAP Router */
 typedef struct moonlab_coupling_map {
@@ -115,18 +126,20 @@ typedef struct moonlab_sabre_result {
     size_t final_layout[64];     /* logical -> physical mapping */
 } moonlab_sabre_result_t;
 
-moonlab_ir_circuit_t* moonlab_ir_route_sabre(const moonlab_ir_circuit_t* c,
-                                             const moonlab_coupling_map_t* map,
-                                             double two_qubit_err_rate,
-                                             moonlab_sabre_result_t* out_res);
+/** @stability beta */
+MOONLAB_API moonlab_ir_circuit_t* moonlab_ir_route_sabre(const moonlab_ir_circuit_t* c,
+                                                         const moonlab_coupling_map_t* map,
+                                                         double two_qubit_err_rate,
+                                                         moonlab_sabre_result_t* out_res);
 
 /* Formal Circuit Equivalence Checker (QCEC) with optional qubit permutation */
-int moonlab_ir_check_equivalence(const moonlab_ir_circuit_t* c1,
-                                 const moonlab_ir_circuit_t* c2,
-                                 const size_t* perm_c2_to_c1,
-                                 double tol,
-                                 bool* out_equivalent,
-                                 double* out_process_fidelity);
+/** @stability beta */
+MOONLAB_API int moonlab_ir_check_equivalence(const moonlab_ir_circuit_t* c1,
+                                             const moonlab_ir_circuit_t* c2,
+                                             const size_t* perm_c2_to_c1,
+                                             double tol,
+                                             bool* out_equivalent,
+                                             double* out_process_fidelity);
 
 /* FTQC Resource Estimator & Quantum Cryptanalysis (K5 + D1) */
 typedef struct moonlab_ftqc_resource_est {
@@ -142,11 +155,12 @@ typedef struct moonlab_ftqc_resource_est {
     double runtime_sec_cultivation;
 } moonlab_ftqc_resource_est_t;
 
-int moonlab_qre_estimate_circuit(const moonlab_ir_circuit_t* c,
-                                 double physical_error_rate,
-                                 double cycle_time_us,
-                                 double target_algo_err,
-                                 moonlab_ftqc_resource_est_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_qre_estimate_circuit(const moonlab_ir_circuit_t* c,
+                                             double physical_error_rate,
+                                             double cycle_time_us,
+                                             double target_algo_err,
+                                             moonlab_ftqc_resource_est_t* out);
 
 typedef enum moonlab_crypto_target {
     MOONLAB_CRYPTO_SHOR_RSA = 0,
@@ -168,10 +182,11 @@ typedef struct moonlab_cryptanalysis_report {
     double post_quantum_bits;      /* Effective quantum bit-security level */
 } moonlab_cryptanalysis_report_t;
 
-int moonlab_cryptanalysis_estimate(moonlab_crypto_target_t target,
-                                   size_t param_bits,
-                                   double maxdepth_log2,
-                                   moonlab_cryptanalysis_report_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_cryptanalysis_estimate(moonlab_crypto_target_t target,
+                                               size_t param_bits,
+                                               double maxdepth_log2,
+                                               moonlab_cryptanalysis_report_t* out);
 
 #ifdef __cplusplus
 }

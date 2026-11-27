@@ -40,6 +40,10 @@ use crate::error::{QuantumError, Result};
 /// Maximum number of qubits supported by the simulator.
 pub const MAX_QUBITS: usize = 32;
 
+// Compile-time ABI layout proof for zero-copy `&[Complex64]` views over C `complex_t*`.
+const _: () = assert!(std::mem::size_of::<Complex64>() == std::mem::size_of::<ffi::complex_t>());
+const _: () = assert!(std::mem::align_of::<Complex64>() == std::mem::align_of::<ffi::complex_t>());
+
 /// A quantum state of N qubits.
 ///
 /// This type provides safe access to quantum state operations including:
@@ -196,6 +200,33 @@ macro_rules! impl_state_ops {
                 }
             }
 
+            /// Zero-copy borrowed view of the underlying C complex amplitude buffer.
+            ///
+            /// The returned slice is tied to `&self`, so Rust's borrow checker
+            /// statically prevents any `&mut self` gate mutation or `Drop` while
+            /// the view is live.
+            ///
+            /// # Panics
+            ///
+            /// Panics if the underlying C amplitude pointer is not properly aligned
+            /// for [`Complex64`] (`align_of::<f64>()`).
+            #[inline]
+            pub fn amplitudes_slice(&self) -> &[Complex64] {
+                unsafe {
+                    let state = self.inner.as_ref();
+                    let dim = self.state_dim().min(state.state_dim);
+                    if state.amplitudes.is_null() || dim == 0 {
+                        return &[];
+                    }
+                    let ptr = state.amplitudes.cast::<Complex64>();
+                    assert!(
+                        (ptr as usize) % std::mem::align_of::<Complex64>() == 0,
+                        "C amplitude buffer is misaligned for Complex64"
+                    );
+                    std::slice::from_raw_parts(ptr, dim)
+                }
+            }
+
             /// Get the probability of measuring each basis state.
             ///
             /// Returns a vector of length 2^n where entry i is the probability
@@ -214,20 +245,10 @@ macro_rules! impl_state_ops {
             /// // probs[1] ≈ 0.5 (|01⟩)  Note: qubit 0 is LSB
             /// ```
             pub fn probabilities(&self) -> Vec<f64> {
-                let dim = self.state_dim();
-                let mut probs = vec![0.0; dim];
-
-                unsafe {
-                    let state = self.inner.as_ref();
-                    for i in 0..dim {
-                        let amp = *state.amplitudes.add(i);
-                        let re = amp.re;
-                        let im = amp.im;
-                        probs[i] = re * re + im * im;
-                    }
-                }
-
-                probs
+                self.amplitudes_slice()
+                    .iter()
+                    .map(Complex64::norm_sqr)
+                    .collect()
             }
 
             /// Get the complex amplitudes of the state vector.
@@ -235,18 +256,7 @@ macro_rules! impl_state_ops {
             /// Returns a vector of length 2^n containing the amplitude for each
             /// computational basis state.
             pub fn amplitudes(&self) -> Vec<Complex64> {
-                let dim = self.state_dim();
-                let mut amps = Vec::with_capacity(dim);
-
-                unsafe {
-                    let state = self.inner.as_ref();
-                    for i in 0..dim {
-                        let amp = *state.amplitudes.add(i);
-                        amps.push(Complex64::new(amp.re, amp.im));
-                    }
-                }
-
-                amps
+                self.amplitudes_slice().to_vec()
             }
 
             /// Get the probability of measuring qubit in state |0⟩.

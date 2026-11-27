@@ -34,12 +34,12 @@ for threads in args.threads:
 nn, nops, ndets = front.build_surface_code_noisy(5, 8, p2=0, p1=0, pm=0)
 silence = front.check_detector_silence(nn, nops, ndets)
 passed = all(row['passed'] for row in results) and silence == (0, 0)
-print(json.dumps({
+sys.stdout.write(json.dumps({
     'schema': 'moonlab.sampling_reference_probe.v1', 'status': 'PASS' if passed else 'FAIL',
     'workload': 'surface_code_d5_r8_noisy', 'noise': {'p1': .001, 'p2': .001, 'pm': .001},
     'source': identity, 'library_sha256': hashlib.sha256(Path(front._LIB._name).read_bytes()).hexdigest(),
     'stim_version': front.stim.__version__, 'numpy_version': front.np.__version__,
     'shots': args.shots, 'runs': results, 'noiseless_fired': silence,
     'scope': 'same-host detector correctness; not a release certificate or dominance verdict'
-}, indent=2, sort_keys=True))
+}, indent=2, sort_keys=True) + '\n')
 sys.exit(0 if passed else 1)

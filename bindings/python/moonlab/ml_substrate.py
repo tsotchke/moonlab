@@ -15,37 +15,16 @@ Provides:
 from __future__ import annotations
 
 import ctypes
-import os
-from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 import numpy as np
 
+from .core import _lib as _LIB
+
 # ---------------------------------------------------------------------------
-# Locate & bind libquantumsim C ML substrate symbols
+# Bind libquantumsim C ML substrate symbols onto the shared core._lib handle
 # ---------------------------------------------------------------------------
 
-def _load_moonlab_lib() -> ctypes.CDLL:
-    candidates = []
-    env_path = os.environ.get("MOONLAB_QUANTUMSIM_LIBRARY")
-    if env_path:
-        candidates.append(Path(env_path))
-    here = Path(__file__).resolve()
-    repo_root = here.parents[3]
-    for name in ("libquantumsim.dylib", "libquantumsim.so", "quantumsim.dll"):
-        candidates.append(repo_root / "build" / name)
-        candidates.append(Path("/usr/local/lib") / name)
-        candidates.append(Path(name))
-    for path in candidates:
-        if path.exists() or len(path.parts) == 1:
-            try:
-                return ctypes.CDLL(str(path))
-            except OSError:
-                continue
-    raise RuntimeError("Could not locate libquantumsim shared library for D11 ML substrate")
-
-
-_LIB = _load_moonlab_lib()
 _DBL_P = ctypes.POINTER(ctypes.c_double)
 _U64_P = ctypes.POINTER(ctypes.c_uint64)
 

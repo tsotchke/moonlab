@@ -62,16 +62,18 @@ int moonlab_get_runtime_capabilities(moonlab_runtime_capabilities_v1* out) {
                      MOONLAB_CAP_ANNEAL_V2 |
                      MOONLAB_CAP_VQE_QGT |
                      MOONLAB_CAP_TDVP_ADAPTIVE |
-                     MOONLAB_CAP_QRNG_STATUS |
-                     MOONLAB_CAP_QGTL_CCX |
-                     MOONLAB_CAP_NONDENSE_K0 |
-                     MOONLAB_CAP_SPARSE_PAULI |
-                     MOONLAB_CAP_TN_FRONTIER |
-                     MOONLAB_CAP_OPEN_SYSTEMS |
-                     MOONLAB_CAP_QLDPC_DECODERS |
-                     MOONLAB_CAP_OPENQASM3_QIR |
-                     MOONLAB_CAP_PQC_SUITE |
-                     MOONLAB_CAP_ML_ADJOINT_DLPACK;
+                     MOONLAB_CAP_QGTL_CCX;
+#if !defined(WASM_BUILD) && !defined(__EMSCRIPTEN__) && !defined(MOONLAB_LEAN_WASM)
+    flags |= MOONLAB_CAP_QRNG_STATUS |
+             MOONLAB_CAP_NONDENSE_K0 |
+             MOONLAB_CAP_SPARSE_PAULI |
+             MOONLAB_CAP_TN_FRONTIER |
+             MOONLAB_CAP_OPEN_SYSTEMS |
+             MOONLAB_CAP_QLDPC_DECODERS |
+             MOONLAB_CAP_OPENQASM3_QIR |
+             MOONLAB_CAP_PQC_SUITE |
+             MOONLAB_CAP_ML_ADJOINT_DLPACK;
+#endif
 #if defined(MOONLAB_HAS_OPENMP) && MOONLAB_HAS_OPENMP
     flags |= MOONLAB_CAP_OPENMP;
 #endif

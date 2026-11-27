@@ -15,6 +15,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "../../applications/moonlab_api.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -31,9 +33,10 @@ typedef struct moonlab_dmft_result {
     bool is_mott_insulator;
 } moonlab_dmft_result_t;
 
-int moonlab_dmft_hubbard_bethe(double hubbard_u, double hopping_t, double beta,
-                               size_t n_matsubara, size_t max_iters,
-                               moonlab_dmft_result_t* out);
+/** @stability beta */
+MOONLAB_API int moonlab_dmft_hubbard_bethe(double hubbard_u, double hopping_t, double beta,
+                                           size_t n_matsubara, size_t max_iters,
+                                           moonlab_dmft_result_t* out);
 
 /* 2. Wannier90 (*_hr.dat) Parser + Moire Flat-Band Superfluid Weight D_s^{geom} */
 typedef struct moonlab_wannier90_term {
@@ -48,8 +51,10 @@ typedef struct moonlab_wannier90_model {
     moonlab_wannier90_term_t* terms;
 } moonlab_wannier90_model_t;
 
-moonlab_wannier90_model_t* moonlab_wannier90_parse_hr_dat(const char* text);
-void moonlab_wannier90_free(moonlab_wannier90_model_t* m);
+/** @stability beta */
+MOONLAB_API moonlab_wannier90_model_t* moonlab_wannier90_parse_hr_dat(const char* text);
+/** @stability beta */
+MOONLAB_API void moonlab_wannier90_free(moonlab_wannier90_model_t* m);
 
 typedef struct moonlab_flatband_geom_result {
     double chern_number;           /* Integer topological Chern number C */
@@ -61,10 +66,11 @@ typedef struct moonlab_flatband_geom_result {
 /**
  * @brief Compute 2D Qi-Wu-Zhang / moire flat-band Quantum Metric g_{ij}(k), Berry Curvature F(k),
  *        and Peotta-Torma geometric superfluid weight D_s^{geom} verifying D_s^{geom} >= (2*Delta/pi)|C|!
+ * @stability beta
  */
-int moonlab_materials_flatband_superfluid(double mass_m, double pairing_delta,
-                                          size_t nk_grid,
-                                          moonlab_flatband_geom_result_t* out);
+MOONLAB_API int moonlab_materials_flatband_superfluid(double mass_m, double pairing_delta,
+                                                      size_t nk_grid,
+                                                      moonlab_flatband_geom_result_t* out);
 
 /* 3. Lattice Gauge Theory: U(1) Schwinger Model & SU(N) Kogut-Susskind Electric Casimir */
 typedef struct moonlab_schwinger_result {
@@ -75,13 +81,13 @@ typedef struct moonlab_schwinger_result {
     double chiral_condensate;      /* (1/N) sum_n (-1)^n <Z_n> / 2 */
 } moonlab_schwinger_result_t;
 
-/** @brief Exact U(1) Schwinger 1+1D staggered-fermion Lattice Gauge Theory (Gauss-law eliminated). */
-int moonlab_lgt_schwinger_exact(size_t num_sites, double mass, double coupling_g,
-                                double lattice_a, moonlab_schwinger_result_t* out);
+/** @brief Exact U(1) Schwinger 1+1D staggered-fermion Lattice Gauge Theory (Gauss-law eliminated). @stability beta */
+MOONLAB_API int moonlab_lgt_schwinger_exact(size_t num_sites, double mass, double coupling_g,
+                                            double lattice_a, moonlab_schwinger_result_t* out);
 
-/** @brief SU(N) Kogut-Susskind single-plaquette ground-state energy & electric Casimir expectation. */
-int moonlab_lgt_sun_plaquette(size_t gauge_n, double coupling_g,
-                              double* out_electric_energy, double* out_plaquette_exp);
+/** @brief SU(N) Kogut-Susskind single-plaquette ground-state energy & electric Casimir expectation. @stability beta */
+MOONLAB_API int moonlab_lgt_sun_plaquette(size_t gauge_n, double coupling_g,
+                                          double* out_electric_energy, double* out_plaquette_exp);
 
 #ifdef __cplusplus
 }

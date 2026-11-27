@@ -134,7 +134,7 @@ if include_targets == "1":
 print(json.dumps(event, sort_keys=True, separators=(",", ":")))
 PY
     )"
-    printf '%s\n' "$event" >>"$TRACE"
+    printf '%s\n' "$event" >>"${TRACE:?TRACE must be set}"
     printf '%s\n' "$event"
     EVENT_EMITTED=1
 }

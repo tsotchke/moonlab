@@ -67,12 +67,29 @@ ARTIFACT_DIR="$TRACE_DIR/mpi_gpu_artifacts"
 ARTIFACT_DIR_RELATIVE="scripts/icc_traces/mpi_gpu_artifacts"
 
 # These are executed as quoted array element zero (never eval'd), but require
-# them to resolve to actual executables before creating any build/log output.
-if ! command -v "$CMAKE_BIN" >/dev/null 2>&1; then
+# them to resolve to actual executable files before creating any build/log output.
+resolve_executable() {
+  local candidate="$1"
+  local resolved=""
+  if [ -z "$candidate" ]; then
+    return 1
+  fi
+  case "$candidate" in
+    */*)
+      [ -f "$candidate" ] && [ -x "$candidate" ]
+      ;;
+    *)
+      resolved="$(type -P "$candidate" 2>/dev/null)" || return 1
+      [ -n "$resolved" ] && [ -f "$resolved" ] && [ -x "$resolved" ]
+      ;;
+  esac
+}
+
+if ! resolve_executable "$CMAKE_BIN"; then
   echo "CMake executable is unavailable: $CMAKE_BIN" >&2
   exit 2
 fi
-if ! command -v "$MPIEXEC" >/dev/null 2>&1; then
+if ! resolve_executable "$MPIEXEC"; then
   echo "MPI launcher is unavailable: $MPIEXEC" >&2
   exit 2
 fi
@@ -120,7 +137,7 @@ if [ "$SOURCE_DIRTY" != "false" ]; then
   echo "source identity unexpectedly reports dirty=true" >&2
   exit 2
 fi
-: > "$TRACE"
+: > "${TRACE:?TRACE must be set}"
 if ! [[ "$N" =~ ^[0-9]+$ ]] || [ "$N" -ne "$EXPECTED_N" ]; then
   echo "MOONLAB_MPI_GPU_N must be exactly $EXPECTED_N" >&2
   exit 2
@@ -153,10 +170,10 @@ if [ -z "$EXECUTABLE" ]; then
   BUILD_RC=0
   "$CMAKE_BIN" -S . -B "$LOG_DIR" -DCMAKE_BUILD_TYPE=Release \
       -DQSIM_ENABLE_CUDA=ON -DQSIM_ENABLE_MPI=ON \
-      -DQSIM_BUILD_TESTS=ON -DQSIM_BUILD_EXAMPLES=OFF >"$BUILD_LOG" 2>&1 || BUILD_RC=$?
+      -DQSIM_BUILD_TESTS=ON -DQSIM_BUILD_EXAMPLES=OFF >"${BUILD_LOG:?BUILD_LOG must be set}" 2>&1 || BUILD_RC=$?
   if [ "$BUILD_RC" -eq 0 ]; then
     "$CMAKE_BIN" --build "$LOG_DIR" --target test_mpi_sharded_gpu_ghz \
-        --parallel "${QSIM_MPI_GPU_BUILD_JOBS:-4}" >>"$BUILD_LOG" 2>&1 || BUILD_RC=$?
+        --parallel "${QSIM_MPI_GPU_BUILD_JOBS:-4}" >>"${BUILD_LOG:?BUILD_LOG must be set}" 2>&1 || BUILD_RC=$?
   fi
   EXECUTABLE="$LOG_DIR/test_mpi_sharded_gpu_ghz"
 else
@@ -193,9 +210,9 @@ EXACT_LOG="$LOG_DIR/exact-${N}.log"
 HASH_LOG="$LOG_DIR/executable-sha256.log"
 
 run_rank_hash_preflight() {
-  : > "$HASH_LOG"
-  if [ "$BUILD_RC" -ne 0 ] || [ ! -x "$EXECUTABLE" ] || ! command -v "$MPIEXEC" >/dev/null 2>&1; then
-    echo "executable hash preflight prerequisites are unavailable" >>"$HASH_LOG"
+  : > "${HASH_LOG:?HASH_LOG must be set}"
+  if [ "$BUILD_RC" -ne 0 ] || [ ! -x "$EXECUTABLE" ] || ! resolve_executable "$MPIEXEC"; then
+    echo "executable hash preflight prerequisites are unavailable" >>"${HASH_LOG:?HASH_LOG must be set}"
     return 127
   fi
   local -a hash_cmd=("$MPIEXEC" -n "$RANKS" --host "$HOSTS")
@@ -218,7 +235,7 @@ else
 fi
 printf "MOONLAB_MPI_EXECUTABLE_SHA256 host=%s sha256=%s\\n" "$host" "$digest"
 ' _ "$EXECUTABLE")
-  "${hash_cmd[@]}" >"$HASH_LOG" 2>&1
+  "${hash_cmd[@]}" >"${HASH_LOG:?HASH_LOG must be set}" 2>&1
 }
 
 run_rank_hash_preflight
@@ -247,7 +264,7 @@ run_mpi_gpu() {
     return 127
   fi
 
-  if ! command -v "$MPIEXEC" >/dev/null 2>&1; then
+  if ! resolve_executable "$MPIEXEC"; then
     echo "MPI launcher is unavailable: $MPIEXEC" >>"$log"
     return 127
   fi
@@ -275,8 +292,8 @@ if [ "$ROUTINE_RC" -eq 0 ] &&
   run_mpi_gpu "$N" "$EXACT_LOG"
   EXACT_RC=$?
 else
-  : > "$EXACT_LOG"
-  echo "routine N=$ROUTINE_N topology preflight failed; exact N=$N run skipped" >>"$EXACT_LOG"
+  : > "${EXACT_LOG:?EXACT_LOG must be set}"
+  echo "routine N=$ROUTINE_N topology preflight failed; exact N=$N run skipped" >>"${EXACT_LOG:?EXACT_LOG must be set}"
   EXACT_RC=125
 fi
 

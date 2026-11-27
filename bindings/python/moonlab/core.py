@@ -32,7 +32,7 @@ else:
 # canonical CMake out-of-tree build location.
 _repo_root = Path(__file__).parent.parent.parent.parent
 _search_paths = []
-_env_path = os.environ.get("MOONLAB_LIB_PATH")
+_env_path = os.environ.get("MOONLAB_LIB_PATH") or os.environ.get("MOONLAB_QUANTUMSIM_LIBRARY")
 if _env_path:
     _search_paths.append(Path(_env_path).parent)
 _env_dir = os.environ.get("MOONLAB_LIB_DIR")
@@ -246,6 +246,15 @@ _lib.gate_swap.restype = ctypes.c_int
 _lib.gate_cphase.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int, ctypes.c_int, ctypes.c_double]
 _lib.gate_cphase.restype = ctypes.c_int
 
+_lib.gate_crx.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int, ctypes.c_int, ctypes.c_double]
+_lib.gate_crx.restype = ctypes.c_int
+
+_lib.gate_cry.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int, ctypes.c_int, ctypes.c_double]
+_lib.gate_cry.restype = ctypes.c_int
+
+_lib.gate_crz.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int, ctypes.c_int, ctypes.c_double]
+_lib.gate_crz.restype = ctypes.c_int
+
 # Three-qubit gates
 _lib.gate_toffoli.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int, ctypes.c_int, ctypes.c_int]
 _lib.gate_toffoli.restype = ctypes.c_int
@@ -300,9 +309,31 @@ def _get_default_entropy_ctx():
         )
     return _DEFAULT_ENTROPY_CTX
 
-# State properties
+# State properties & bulk measurement helpers
 _lib.quantum_state_get_probability.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_uint64]
 _lib.quantum_state_get_probability.restype = ctypes.c_double
+
+_lib.measurement_probability_distribution.argtypes = [
+    ctypes.POINTER(CQuantumState),
+    ctypes.POINTER(ctypes.c_double),
+]
+_lib.measurement_probability_distribution.restype = None
+
+_lib.measurement_single_qubit.argtypes = [
+    ctypes.POINTER(CQuantumState),
+    ctypes.c_int,
+    ctypes.c_double,
+]
+_lib.measurement_single_qubit.restype = ctypes.c_int
+
+_lib.measurement_expectation_z.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int]
+_lib.measurement_expectation_z.restype = ctypes.c_double
+
+_lib.measurement_expectation_x.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int]
+_lib.measurement_expectation_x.restype = ctypes.c_double
+
+_lib.measurement_expectation_y.argtypes = [ctypes.POINTER(CQuantumState), ctypes.c_int]
+_lib.measurement_expectation_y.restype = ctypes.c_double
 
 # Entanglement metrics
 _lib.entanglement_entropy_bipartition.argtypes = [
@@ -629,6 +660,27 @@ class QuantumState:
         if result != 0:
             raise QuantumError(f"CPhase gate failed on qubits ({control}, {target})")
         return self
+
+    def crx(self, control: int, target: int, angle: float) -> 'QuantumState':
+        """Controlled-RX rotation gate"""
+        result = _lib.gate_crx(ctypes.byref(self._state), control, target, float(angle))
+        if result != 0:
+            raise QuantumError(f"CRX gate failed on qubits ({control}, {target})")
+        return self
+
+    def cry(self, control: int, target: int, angle: float) -> 'QuantumState':
+        """Controlled-RY rotation gate"""
+        result = _lib.gate_cry(ctypes.byref(self._state), control, target, float(angle))
+        if result != 0:
+            raise QuantumError(f"CRY gate failed on qubits ({control}, {target})")
+        return self
+
+    def crz(self, control: int, target: int, angle: float) -> 'QuantumState':
+        """Controlled-RZ rotation gate"""
+        result = _lib.gate_crz(ctypes.byref(self._state), control, target, float(angle))
+        if result != 0:
+            raise QuantumError(f"CRZ gate failed on qubits ({control}, {target})")
+        return self
     
     # ========================================================================
     # Three-Qubit Gates
@@ -664,18 +716,33 @@ class QuantumState:
             ctypes.byref(self._state), ctypes.c_uint64(basis_state)
         )
 
-    def probabilities(self) -> np.ndarray:
-        """Get probability distribution as NumPy array"""
-        # Sync once up front rather than once per basis state -- calling
-        # self.probability(i) in the loop would re-sync on every
-        # iteration for a GPU-backed state.
+    def _amplitudes_view(self) -> np.ndarray:
+        """Zero-copy NumPy complex128 view directly over C state->amplitudes."""
+        if not self._state.amplitudes or self.state_dim == 0:
+            return np.empty(0, dtype=np.complex128)
+        buf_type = ctypes.c_double * (2 * self.state_dim)
+        raw_ptr = ctypes.cast(self._state.amplitudes, ctypes.POINTER(buf_type))
+        return np.ctypeslib.as_array(raw_ptr.contents).view(np.complex128)
+
+    def amplitudes_view(self) -> np.ndarray:
+        """Return a zero-copy NumPy complex128 view of the host amplitude buffer.
+
+        Note: The returned view aliases this state's C memory and must not be
+        used after this ``QuantumState`` is destroyed.
+        """
         if self.is_gpu:
             self.sync_to_host()
-        probs = np.zeros(self.state_dim)
-        for i in range(self.state_dim):
-            probs[i] = _lib.quantum_state_get_probability(
-                ctypes.byref(self._state), ctypes.c_uint64(i)
-            )
+        return self._amplitudes_view()
+
+    def probabilities(self) -> np.ndarray:
+        """Get probability distribution as NumPy array via bulk C kernel."""
+        if self.is_gpu:
+            self.sync_to_host()
+        probs = np.empty(self.state_dim, dtype=np.float64)
+        _lib.measurement_probability_distribution(
+            ctypes.byref(self._state),
+            probs.ctypes.data_as(ctypes.POINTER(ctypes.c_double)),
+        )
         return probs
 
     def get_statevector(self) -> np.ndarray:
@@ -689,14 +756,25 @@ class QuantumState:
         if self.is_gpu:
             self.sync_to_host()
 
-        amplitudes = np.zeros(self.state_dim, dtype=complex)
+        return self._amplitudes_view().copy()
 
-        # Access C amplitude array
-        for i in range(self.state_dim):
-            c_amp = self._state.amplitudes[i]
-            amplitudes[i] = complex(c_amp.real, c_amp.imag)
+    def expectation_z(self, qubit: int) -> float:
+        """Exact Pauli-Z expectation <psi|Z_q|psi> in [-1, 1] via C kernel."""
+        if not 0 <= qubit < self.num_qubits:
+            raise ValueError(f"qubit must be in [0, {self.num_qubits}), got {qubit}")
+        return float(_lib.measurement_expectation_z(ctypes.byref(self._state), int(qubit)))
 
-        return amplitudes
+    def expectation_x(self, qubit: int) -> float:
+        """Exact Pauli-X expectation <psi|X_q|psi> in [-1, 1] via C kernel."""
+        if not 0 <= qubit < self.num_qubits:
+            raise ValueError(f"qubit must be in [0, {self.num_qubits}), got {qubit}")
+        return float(_lib.measurement_expectation_x(ctypes.byref(self._state), int(qubit)))
+
+    def expectation_y(self, qubit: int) -> float:
+        """Exact Pauli-Y expectation <psi|Y_q|psi> in [-1, 1] via C kernel."""
+        if not 0 <= qubit < self.num_qubits:
+            raise ValueError(f"qubit must be in [0, {self.num_qubits}), got {qubit}")
+        return float(_lib.measurement_expectation_y(ctypes.byref(self._state), int(qubit)))
     
     # ========================================================================
     # Utility Methods
@@ -847,60 +925,24 @@ class Measurement:
 
         Note: Collapses wavefunction to the post-measurement state
         """
-        # This reads and writes state._state.amplitudes directly, which
-        # for a GPU-backed state is the (possibly stale) host buffer.
-        # Sync once up front; the collapse writes below are pushed back
-        # to the device at the end.
-        if state.is_gpu:
-            state.sync_to_host()
+        if not 0 <= qubit < state.num_qubits:
+            raise ValueError(f"qubit must be in [0, {state.num_qubits}), got {qubit}")
 
-        # Calculate probability of measuring 0
-        prob_0 = 0.0
-
-        for i in range(state.state_dim):
-            if not ((i >> qubit) & 1):  # Qubit is 0
-                prob_0 += _lib.quantum_state_get_probability(
-                    ctypes.byref(state._state), ctypes.c_uint64(i)
-                )
-
-        # Use cryptographic randomness if available
+        # Draw high-resolution uniform random value in [0, 1)
         try:
             import secrets
-            random_val = secrets.randbelow(1000000) / 1000000.0
+            random_val = secrets.randbits(53) / float(1 << 53)
         except ImportError:
-            random_val = np.random.random()
+            random_val = float(np.random.random())
 
-        outcome = 0 if random_val < prob_0 else 1
-
-        # Collapse wavefunction: project onto subspace and renormalize
-        # For outcome b, keep only states where qubit has value b
-        new_norm_sq = 0.0
-
-        for i in range(state.state_dim):
-            qubit_val = (i >> qubit) & 1
-            if qubit_val != outcome:
-                # Zero out states inconsistent with measurement
-                state._state.amplitudes[i].real = 0.0
-                state._state.amplitudes[i].imag = 0.0
-            else:
-                # Keep these amplitudes for renormalization
-                amp = complex(state._state.amplitudes[i].real,
-                              state._state.amplitudes[i].imag)
-                new_norm_sq += abs(amp) ** 2
-
-        # Renormalize
-        if new_norm_sq > 1e-15:
-            renorm_factor = 1.0 / np.sqrt(new_norm_sq)
-            for i in range(state.state_dim):
-                if ((i >> qubit) & 1) == outcome:
-                    state._state.amplitudes[i].real *= renorm_factor
-                    state._state.amplitudes[i].imag *= renorm_factor
-
-        # Push the collapsed amplitudes back to the GPU so subsequent
-        # gate calls (which dispatch to CUDA kernels for a GPU state)
-        # see the post-measurement state rather than stale device data.
-        if state.is_gpu:
-            state.sync_from_host()
+        # Delegate projection, collapse, renormalization, and GPU sync to C bulk helper.
+        outcome = int(
+            _lib.measurement_single_qubit(
+                ctypes.byref(state._state), int(qubit), float(random_val)
+            )
+        )
+        if outcome < 0:
+            raise QuantumError(f"Single-qubit measurement failed on qubit {qubit} (rc={outcome})")
 
         return outcome
 
@@ -990,32 +1032,23 @@ def numpy_to_statevector(amplitudes: np.ndarray, normalize: bool = True) -> Quan
     Returns:
         QuantumState initialized with given amplitudes
     """
-    dim = len(amplitudes)
-    num_qubits = int(np.log2(dim))
-
-    if 2**num_qubits != dim:
-        raise ValueError(f"Array size {dim} is not a power of 2")
+    amps = np.ascontiguousarray(amplitudes, dtype=np.complex128).ravel()
+    dim = amps.size
+    if dim < 2 or (dim & (dim - 1)) != 0:
+        raise ValueError(f"Array size {dim} is not a power of 2 (>= 2)")
+    num_qubits = int(dim.bit_length() - 1)
 
     # Normalize if requested
     if normalize:
-        norm = np.linalg.norm(amplitudes)
+        norm = float(np.linalg.norm(amps))
         if norm > 1e-10:
-            amplitudes = amplitudes / norm
+            amps = np.ascontiguousarray(amps / norm, dtype=np.complex128)
 
-    # Create state object
+    # Create state object and copy directly from contiguous complex128 buffer
     state = QuantumState(num_qubits)
-
-    # Convert numpy amplitudes to C Complex array
-    c_amplitudes = (Complex * dim)()
-    for i in range(dim):
-        amp = complex(amplitudes[i])
-        c_amplitudes[i].real = amp.real
-        c_amplitudes[i].imag = amp.imag
-
-    # Call C function to set amplitudes
     ret = _lib.quantum_state_from_amplitudes(
         ctypes.byref(state._state),
-        c_amplitudes,
+        amps.ctypes.data_as(ctypes.POINTER(Complex)),
         ctypes.c_size_t(dim)
     )
 

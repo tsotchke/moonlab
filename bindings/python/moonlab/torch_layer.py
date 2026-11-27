@@ -38,219 +38,413 @@ import torch.nn.functional as F
 import numpy as np
 from typing import Optional, Callable, List, Tuple
 from .core import QuantumState
+from .diff import DiffCircuit, PauliTerm, OBS_Z
+from .ml_substrate import BatchedAdjointQNN
 
 logger = logging.getLogger(__name__)
 
+
 # ============================================================================
-# QUANTUM GRADIENT COMPUTATION (Parameter Shift Rule)
+# UNIFORMLY CONTROLLED ROTATIONS & EXACT MOTTONEN AMPLITUDE ENCODING
 # ============================================================================
+
+def _gray_code_transform(angles: np.ndarray) -> np.ndarray:
+    """Compute Möttönen et al. (2005) Gray-code Walsh-Hadamard transform."""
+    m = len(angles)
+    if m == 1:
+        return angles.astype(np.float64, copy=True)
+    idx = np.arange(m, dtype=np.int64)
+    gray = idx ^ (idx >> 1)
+    # Parity matrix M[i, j] = (-1)^popcount(gray[i] & j) / m
+    bits = gray[:, None] & idx[None, :]
+    # Fast vectorized popcount via bit shifts (m <= 2^20)
+    parity = np.zeros_like(bits)
+    tmp = bits.copy()
+    while np.any(tmp):
+        parity ^= (tmp & 1)
+        tmp >>= 1
+    signs = 1.0 - 2.0 * parity
+    return (signs @ angles.astype(np.float64)) / float(m)
+
+
+def _apply_uniformly_controlled_rotation(
+    target_obj,
+    axis: str,
+    controls: List[int],
+    target: int,
+    angles: np.ndarray,
+) -> None:
+    """Apply a uniformly controlled RY or RZ rotation using exact Gray-code CNOT decomposition.
+
+    Works on either ``QuantumState`` or ``DiffCircuit`` (both expose ``ry``, ``rz``, ``cnot``).
+    ``controls`` is ordered from MSB to LSB corresponding to the bits of the angle index.
+    """
+    k = len(controls)
+    rot = target_obj.ry if axis == "y" else target_obj.rz
+    if k == 0:
+        theta = float(angles[0])
+        if abs(theta) > 1e-15:
+            rot(target, theta)
+        return
+
+    thetas = _gray_code_transform(angles)
+    m = 1 << k
+    for i in range(m):
+        theta = float(thetas[i])
+        if abs(theta) > 1e-15:
+            rot(target, theta)
+        g_curr = i ^ (i >> 1)
+        g_next = ((i + 1) % m) ^ (((i + 1) % m) >> 1)
+        diff = g_curr ^ g_next
+        bit_pos = int(diff.bit_length() - 1)  # 0 = LSB control, k-1 = MSB control
+        ctrl_qubit = controls[k - 1 - bit_pos]
+        target_obj.cnot(ctrl_qubit, target)
+
+
+def _amplitude_encoding_circuit(state, amplitudes: np.ndarray):
+    """
+    Encode arbitrary normalized real or complex amplitudes into a quantum state
+    using the exact Möttönen et al. (2005) uniformly controlled rotation cascade.
+
+    Reference: Möttönen et al., "Transformation of quantum states using
+    uniformly controlled rotations", Quant. Inf. Comp. 5, 467 (2005).
+
+    Supports both ``QuantumState`` and ``DiffCircuit`` targets, preserves all
+    controlled rotations at every level (zero dropped controls), and encodes
+    both magnitudes (via uniformly controlled RY) and relative phases/signs
+    (via uniformly controlled RZ).
+    """
+    n = state.num_qubits
+    N = 1 << n
+
+    amps = np.asarray(amplitudes, dtype=np.complex128).ravel()
+    if amps.size < N:
+        amps = np.pad(amps, (0, N - amps.size))
+    elif amps.size > N:
+        amps = amps[:N]
+
+    norm = float(np.linalg.norm(amps))
+    if norm <= 1e-12:
+        return
+    amps = amps / norm
+
+    mags = np.abs(amps)
+    phases = np.angle(amps)
+
+    # 1. Magnitude tree: uniformly controlled RY from MSB (n - 1) down to LSB (0)
+    #    Bit q of basis index i is (i >> q) & 1, so MSB is qubit (n - 1).
+    for level in range(n):
+        target_qubit = n - 1 - level
+        controls = [n - 1 - c for c in range(level)]
+        num_blocks = 1 << level
+        block_size = N >> level
+        half = block_size >> 1
+        reshaped = mags.reshape(num_blocks, 2, half)
+        left_norms = np.linalg.norm(reshaped[:, 0, :], axis=1)
+        right_norms = np.linalg.norm(reshaped[:, 1, :], axis=1)
+        betas = 2.0 * np.arctan2(right_norms, left_norms)
+        _apply_uniformly_controlled_rotation(state, "y", controls, target_qubit, betas)
+
+    # 2. Phase cascade: uniformly controlled RZ from LSB (0) up to MSB (n - 1)
+    #    encodes signs and complex phases exactly up to global phase.
+    if np.any(np.abs(phases) > 1e-12):
+        cur_phases = phases.copy()
+        for rev_level in range(n - 1, -1, -1):
+            target_qubit = n - 1 - rev_level
+            controls = [n - 1 - c for c in range(rev_level)]
+            pairs = cur_phases.reshape(-1, 2)
+            alphas = pairs[:, 1] - pairs[:, 0]
+            _apply_uniformly_controlled_rotation(state, "z", controls, target_qubit, alphas)
+            cur_phases = 0.5 * (pairs[:, 0] + pairs[:, 1])
+
+
+# ============================================================================
+# QUANTUM GRADIENT COMPUTATION (C Reverse-Mode Adjoint & Parameter-Shift)
+# ============================================================================
+
+class _AdjointQuantumLayerFn(torch.autograd.Function):
+    """Autograd bridge delegating QuantumLayer forward + exact backward to Moonlab C adjoint."""
+
+    @staticmethod
+    def forward(ctx, inputs, params, num_qubits, depth, encoding, measurement):
+        ctx.num_qubits = int(num_qubits)
+        ctx.depth = int(depth)
+        ctx.encoding = encoding
+        ctx.measurement = measurement
+        ctx.save_for_backward(inputs, params)
+
+        x_np = inputs.detach().cpu().to(torch.float64).numpy()
+        p_np = params.detach().cpu().to(torch.float64).numpy()
+        squeeze_batch = (x_np.ndim == 1)
+        if squeeze_batch:
+            x_np = x_np[None, :]
+
+        batch_size = x_np.shape[0]
+        out_np = np.empty((batch_size, ctx.num_qubits), dtype=np.float64)
+
+        for b in range(batch_size):
+            circ = _build_diff_circuit(ctx.num_qubits, ctx.depth, ctx.encoding, x_np[b], p_np)
+            st = QuantumState(ctx.num_qubits)
+            circ.forward(st)
+            if ctx.measurement == "expectation":
+                for q in range(ctx.num_qubits):
+                    out_np[b, q] = st.expectation_z(q)
+            elif ctx.measurement == "samples":
+                qubit_avgs = _sample_quantum_state(st, num_samples=100)
+                out_np[b] = 2.0 * qubit_avgs - 1.0
+            else:
+                raise ValueError(f"Unknown measurement: {ctx.measurement}")
+
+        res = torch.from_numpy(out_np[0] if squeeze_batch else out_np).to(
+            device=inputs.device, dtype=inputs.dtype
+        )
+        return res
+
+    @staticmethod
+    def backward(ctx, grad_output):
+        inputs, params = ctx.saved_tensors
+        x_np = inputs.detach().cpu().to(torch.float64).numpy()
+        p_np = params.detach().cpu().to(torch.float64).numpy()
+        g_np = grad_output.detach().cpu().to(torch.float64).numpy()
+
+        squeeze_batch = (x_np.ndim == 1)
+        if squeeze_batch:
+            x_np = x_np[None, :]
+            g_np = g_np[None, :]
+
+        batch_size = x_np.shape[0]
+        need_x = ctx.needs_input_grad[0]
+        need_p = ctx.needs_input_grad[1]
+        grad_x_np = np.zeros_like(x_np) if need_x else None
+        grad_p_np = np.zeros_like(p_np) if need_p else None
+
+        n_var_params = ctx.num_qubits * ctx.depth * 3
+
+        for b in range(batch_size):
+            circ = _build_diff_circuit(ctx.num_qubits, ctx.depth, ctx.encoding, x_np[b], p_np)
+            st = QuantumState(ctx.num_qubits)
+            circ.forward(st)
+            terms = [
+                PauliTerm(float(g_np[b, q]), [q], [OBS_Z])
+                for q in range(ctx.num_qubits)
+            ]
+            # Exact O(1)-pass C reverse-mode adjoint gradient over every parametric gate!
+            tape_grad = circ.backward_pauli_sum(st, terms)
+
+            if need_p:
+                # Variational parameters occupy the final n_var_params slots on the tape.
+                grad_p_np += tape_grad[-n_var_params:]
+
+            if need_x:
+                if ctx.encoding == "angle":
+                    n_in = min(ctx.num_qubits, x_np.shape[1])
+                    grad_x_np[b, :n_in] = tape_grad[:n_in]
+                elif ctx.encoding == "iqp":
+                    n_in = min(ctx.num_qubits, x_np.shape[1])
+                    # Single-qubit RZ(x_i) slots are [0 .. n_in - 1]
+                    grad_x_np[b, :n_in] += tape_grad[:n_in]
+                    # Two-qubit ZZ(x_i * x_j) slots follow in (i < j) order
+                    slot = n_in
+                    for i in range(min(ctx.num_qubits - 1, x_np.shape[1])):
+                        for j in range(i + 1, n_in):
+                            d_angle = tape_grad[slot]
+                            grad_x_np[b, i] += d_angle * x_np[b, j]
+                            grad_x_np[b, j] += d_angle * x_np[b, i]
+                            slot += 1
+                else:
+                    # Amplitude encoding maps x -> Möttönen angles nonlinearly; use central difference for grad_inputs.
+                    eps = 1e-4
+                    n_feat = min(1 << ctx.num_qubits, x_np.shape[1])
+                    for i in range(n_feat):
+                        x_plus = x_np[b].copy()
+                        x_plus[i] += eps
+                        c_p = _build_diff_circuit(ctx.num_qubits, ctx.depth, ctx.encoding, x_plus, p_np)
+                        s_p = QuantumState(ctx.num_qubits)
+                        c_p.forward(s_p)
+                        e_p = sum(float(g_np[b, q]) * s_p.expectation_z(q) for q in range(ctx.num_qubits))
+
+                        x_minus = x_np[b].copy()
+                        x_minus[i] -= eps
+                        c_m = _build_diff_circuit(ctx.num_qubits, ctx.depth, ctx.encoding, x_minus, p_np)
+                        s_m = QuantumState(ctx.num_qubits)
+                        c_m.forward(s_m)
+                        e_m = sum(float(g_np[b, q]) * s_m.expectation_z(q) for q in range(ctx.num_qubits))
+
+                        grad_x_np[b, i] = (e_p - e_m) / (2.0 * eps)
+
+        grad_inputs = None
+        if need_x:
+            gx = grad_x_np[0] if squeeze_batch else grad_x_np
+            grad_inputs = torch.from_numpy(gx).to(device=inputs.device, dtype=inputs.dtype)
+
+        grad_params = None
+        if need_p:
+            grad_params = torch.from_numpy(grad_p_np).to(device=params.device, dtype=params.dtype)
+
+        return grad_inputs, grad_params, None, None, None, None
+
+
+def _build_diff_circuit(
+    num_qubits: int,
+    depth: int,
+    encoding: str,
+    x_vec: np.ndarray,
+    params_vec: np.ndarray,
+) -> DiffCircuit:
+    """Build a native C ``DiffCircuit`` tape matching QuantumLayer's encoding + variational ansatz."""
+    circ = DiffCircuit(num_qubits)
+
+    if encoding == "angle":
+        n_in = min(num_qubits, len(x_vec))
+        for i in range(n_in):
+            circ.ry(i, float(x_vec[i]))
+    elif encoding == "amplitude":
+        _amplitude_encoding_circuit(circ, x_vec)
+    elif encoding == "iqp":
+        for i in range(num_qubits):
+            circ.h(i)
+        n_in = min(num_qubits, len(x_vec))
+        for i in range(n_in):
+            circ.rz(i, float(x_vec[i]))
+        for i in range(min(num_qubits - 1, len(x_vec))):
+            for j in range(i + 1, n_in):
+                angle = float(x_vec[i]) * float(x_vec[j])
+                circ.cnot(i, j)
+                circ.rz(j, angle)
+                circ.cnot(i, j)
+    else:
+        raise ValueError(f"Unknown encoding: {encoding}")
+
+    param_idx = 0
+    for _ in range(depth):
+        for q in range(num_qubits):
+            circ.rx(q, float(params_vec[param_idx]))
+            circ.ry(q, float(params_vec[param_idx + 1]))
+            circ.rz(q, float(params_vec[param_idx + 2]))
+            param_idx += 3
+        for q in range(num_qubits - 1):
+            circ.cnot(q, q + 1)
+
+    return circ
+
+
+class _BatchedAdjointQNNFn(torch.autograd.Function):
+    """Single-launch C batched vmap + exact reverse-mode adjoint vjp PyTorch autograd bridge."""
+
+    @staticmethod
+    def forward(ctx, inputs, params, qnn):
+        ctx.qnn = qnn
+        ctx.save_for_backward(inputs, params)
+        x_np = inputs.detach().cpu().to(torch.float64).numpy()
+        p_np = params.detach().cpu().to(torch.float64).numpy()
+        squeeze = (x_np.ndim == 1)
+        y_np = qnn.forward(x_np, params=p_np)
+        out = y_np[0] if squeeze else y_np
+        return torch.from_numpy(out).to(device=inputs.device, dtype=inputs.dtype)
+
+    @staticmethod
+    def backward(ctx, grad_output):
+        inputs, params = ctx.saved_tensors
+        x_np = inputs.detach().cpu().to(torch.float64).numpy()
+        p_np = params.detach().cpu().to(torch.float64).numpy()
+        g_np = grad_output.detach().cpu().to(torch.float64).numpy()
+        squeeze = (x_np.ndim == 1)
+        _, gx_np, gp_np = ctx.qnn.forward_backward(x_np, g_np, params=p_np)
+        grad_in = (
+            torch.from_numpy(gx_np[0] if squeeze else gx_np).to(device=inputs.device, dtype=inputs.dtype)
+            if ctx.needs_input_grad[0]
+            else None
+        )
+        grad_p = (
+            torch.from_numpy(gp_np).to(device=params.device, dtype=params.dtype)
+            if ctx.needs_input_grad[1]
+            else None
+        )
+        return grad_in, grad_p, None
+
+
+class BatchedAdjointQuantumLayer(nn.Module):
+    """Single-launch C-backed batched QNN layer using D11 ``moonlab_ml_qnn_forward_backward_batch``."""
+
+    def __init__(self, num_qubits: int, depth: int = 2, seed: int = 42):
+        super().__init__()
+        self.num_qubits = int(num_qubits)
+        self.depth = int(depth)
+        self._qnn = BatchedAdjointQNN(num_qubits=self.num_qubits, depth=self.depth, seed=seed)
+        self.params = nn.Parameter(torch.from_numpy(self._qnn.params.copy()).to(torch.float32))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return _BatchedAdjointQNNFn.apply(x, self.params, self._qnn)
+
 
 class ParameterShiftGradient(torch.autograd.Function):
     """
-    Custom autograd function for quantum circuit gradients
+    Fallback autograd function for arbitrary custom (non-DiffCircuit) quantum circuits.
 
-    Implements parameter shift rule for EXACT gradients:
+    Implements parameter shift rule for exact Pauli-generated gradients:
     ∂⟨H⟩/∂θᵢ = [⟨H⟩(θᵢ + π/2) - ⟨H⟩(θᵢ - π/2)] / 2
 
-    This is NOT finite difference - it's mathematically exact for
-    quantum gates generated by Pauli operators.
+    Standard ``QuantumLayer`` uses Moonlab's C reverse-mode adjoint path
+    (``_AdjointQuantumLayerFn`` / ``BatchedAdjointQuantumLayer``); use this
+    fallback only for non-parametric custom Python circuit callables.
     """
 
     @staticmethod
     def forward(ctx, inputs, params, circuit_fn, measurement_fn, num_qubits):
-        """
-        Forward pass: Apply quantum circuit and measure
-
-        Args:
-            inputs: Classical input features
-            params: Quantum circuit parameters
-            circuit_fn: Function that applies parameterized quantum circuit
-            measurement_fn: Function that measures quantum state
-            num_qubits: Number of qubits
-
-        Returns:
-            Measurement outcomes
-        """
         ctx.save_for_backward(inputs, params)
         ctx.circuit_fn = circuit_fn
         ctx.measurement_fn = measurement_fn
         ctx.num_qubits = num_qubits
 
-        # Apply circuit and measure
         outputs = circuit_fn(inputs, params)
         measurements = measurement_fn(outputs)
-
         return measurements
 
     @staticmethod
     def backward(ctx, grad_output):
-        """
-        Backward pass: Compute gradients using parameter shift rule
-
-        Returns:
-            Gradients w.r.t. inputs and parameters
-        """
         inputs, params = ctx.saved_tensors
         circuit_fn = ctx.circuit_fn
         measurement_fn = ctx.measurement_fn
         num_qubits = ctx.num_qubits
 
-        # Gradient w.r.t. parameters using parameter shift
         grad_params = torch.zeros_like(params)
-
         for i in range(len(params)):
-            # Shift parameter by +π/2
             params_plus = params.clone()
             params_plus[i] += np.pi / 2.0
-            outputs_plus = circuit_fn(inputs, params_plus)
-            measure_plus = measurement_fn(outputs_plus)
+            measure_plus = measurement_fn(circuit_fn(inputs, params_plus))
 
-            # Shift parameter by -π/2
             params_minus = params.clone()
             params_minus[i] -= np.pi / 2.0
-            outputs_minus = circuit_fn(inputs, params_minus)
-            measure_minus = measurement_fn(outputs_minus)
+            measure_minus = measurement_fn(circuit_fn(inputs, params_minus))
 
-            # Parameter shift rule: gradient is (f(θ+π/2) - f(θ-π/2)) / 2
-            # Apply chain rule with output gradient
             grad_params[i] = ((measure_plus - measure_minus) * grad_output).sum() / 2.0
 
-        # Gradient w.r.t. inputs using finite difference approximation
-        # For rotation gates RY(x), ∂RY/∂x can be computed
         eps = 1e-4
         grad_inputs = torch.zeros_like(inputs)
-
         for i in range(min(len(inputs), num_qubits)):
             inputs_plus = inputs.clone()
             inputs_plus[i] += eps
-            outputs_plus = circuit_fn(inputs_plus, params)
-            measure_plus = measurement_fn(outputs_plus)
+            measure_plus = measurement_fn(circuit_fn(inputs_plus, params))
 
             inputs_minus = inputs.clone()
             inputs_minus[i] -= eps
-            outputs_minus = circuit_fn(inputs_minus, params)
-            measure_minus = measurement_fn(outputs_minus)
+            measure_minus = measurement_fn(circuit_fn(inputs_minus, params))
 
-            # Finite difference gradient
             grad_inputs[i] = ((measure_plus - measure_minus) * grad_output).sum() / (2.0 * eps)
 
         return grad_inputs, grad_params, None, None, None
 
 
-# ============================================================================
-# AMPLITUDE ENCODING UTILITIES
-# ============================================================================
-
-def _amplitude_encoding_circuit(state: QuantumState, amplitudes: np.ndarray):
-    """
-    Encode normalized amplitudes into quantum state using Mottonen et al. method
-
-    Reference: Mottonen et al., "Transformation of quantum states using
-    uniformly controlled rotations", Quant. Inf. Comp. 5, 467 (2005)
-
-    This implements a simplified version using recursive decomposition:
-    - For n qubits, we need 2^n - 1 rotation gates
-    - Uses controlled RY rotations for state preparation
-
-    Args:
-        state: Quantum state to prepare
-        amplitudes: Normalized amplitude vector (length 2^n)
-    """
-    n = state.num_qubits
-    N = 1 << n
-
-    if len(amplitudes) < N:
-        # Pad with zeros
-        amplitudes = np.pad(amplitudes, (0, N - len(amplitudes)))
-
-    # Ensure normalization
-    norm = np.linalg.norm(amplitudes)
-    if norm > 1e-10:
-        amplitudes = amplitudes / norm
-    else:
-        # All zeros - leave as |0...0>
-        return
-
-    # Convert to angles for RY rotations
-    # For each level of the tree, compute rotation angles
-    # Level 0: 1 angle for 2 amplitudes
-    # Level 1: 2 angles for 4 amplitudes
-    # etc.
-
-    def compute_angles(amps, level, start_qubit):
-        """Recursively compute rotation angles"""
-        if level >= n:
-            return
-
-        # Split into left and right halves
-        half = len(amps) // 2
-        left = amps[:half]
-        right = amps[half:]
-
-        # Compute norms
-        left_norm = np.linalg.norm(left)
-        right_norm = np.linalg.norm(right)
-        total_norm = np.sqrt(left_norm**2 + right_norm**2)
-
-        if total_norm > 1e-10:
-            # Rotation angle: cos(θ/2) = left_norm / total_norm
-            cos_half = left_norm / total_norm
-            sin_half = right_norm / total_norm
-
-            # θ = 2 * arctan2(sin, cos)
-            theta = 2.0 * np.arctan2(sin_half, cos_half)
-
-            # Apply rotation - need controlled version for deeper levels
-            if level == 0:
-                # Top qubit: direct RY
-                state.ry(start_qubit + level, theta)
-            else:
-                # Controlled rotation based on previous qubits
-                # For simplicity, use decomposition into CNOT + RY
-                # This is a simplified version - full implementation would use
-                # uniformly controlled rotations
-                state.ry(start_qubit + level, theta)
-
-        # Recurse
-        if left_norm > 1e-10:
-            compute_angles(left / left_norm if left_norm > 0 else left, level + 1, start_qubit)
-
-    compute_angles(amplitudes, 0, 0)
-
-
 def _sample_quantum_state(state: QuantumState, num_samples: int = 100) -> np.ndarray:
     """
-    Sample from quantum state distribution
-
-    Uses the measurement probabilities to sample outcomes.
-    Returns normalized histogram as output.
-
-    Args:
-        state: Quantum state to sample from
-        num_samples: Number of measurement samples
-
-    Returns:
-        Normalized histogram over qubits (length num_qubits)
+    Sample from quantum state distribution using vectorized NumPy bit extraction.
     """
     probs = state.probabilities()
     n = state.num_qubits
-
-    # Sample from multinomial distribution
     outcomes = np.random.choice(len(probs), size=num_samples, p=probs)
-
-    # Compute per-qubit statistics: average bit value for each qubit
-    qubit_avgs = np.zeros(n)
-
-    for outcome in outcomes:
-        for q in range(n):
-            if (outcome >> q) & 1:
-                qubit_avgs[q] += 1.0
-
-    qubit_avgs /= num_samples
-
-    # Convert to expectation values: 2*p(1) - 1 gives [-1, 1]
-    # Actually return the average probability of measuring 1
-    return qubit_avgs
+    shifts = np.arange(n, dtype=np.int64)
+    bits = (outcomes[:, None] >> shifts[None, :]) & 1
+    return bits.mean(axis=0, dtype=np.float64)
 
 
 # ============================================================================
@@ -326,50 +520,9 @@ class QuantumLayer(nn.Module):
                 state.ry(i, angle)
 
         elif self.encoding == 'amplitude':
-            # Amplitude encoding: |ψ⟩ = Σᵢ xᵢ|i⟩ (normalized)
-            # Uses Mottonen et al. decomposition
+            # Exact Möttönen et al. (2005) uniformly controlled RY/RZ amplitude encoding
             x_np = x.detach().cpu().numpy()
-
-            # Normalize and pad to 2^n dimensions
-            N = 1 << self.num_qubits
-            if len(x_np) < N:
-                x_np = np.pad(x_np, (0, N - len(x_np)))
-
-            norm = np.linalg.norm(x_np)
-            if norm > 1e-10:
-                x_np = x_np / norm
-
-            # Prepare amplitude encoding circuit
-            # For n=1,2 qubits, use exact decomposition
-            if self.num_qubits == 1:
-                # |ψ⟩ = α|0⟩ + β|1⟩
-                # RY(2*arccos(α)) gives the right amplitudes
-                theta = 2.0 * np.arccos(np.clip(x_np[0], -1, 1))
-                state.ry(0, theta)
-            elif self.num_qubits == 2:
-                # 4 amplitudes: use structured decomposition
-                # |ψ⟩ = α₀|00⟩ + α₁|01⟩ + α₂|10⟩ + α₃|11⟩
-                left_norm = np.sqrt(x_np[0]**2 + x_np[1]**2)
-                right_norm = np.sqrt(x_np[2]**2 + x_np[3]**2)
-                total = np.sqrt(left_norm**2 + right_norm**2)
-
-                if total > 1e-10:
-                    theta1 = 2.0 * np.arctan2(right_norm, left_norm)
-                    state.ry(0, theta1)
-
-                    if left_norm > 1e-10:
-                        theta2 = 2.0 * np.arctan2(abs(x_np[1]), abs(x_np[0]))
-                        state.ry(1, theta2)  # Controlled on q0=0
-
-                    if right_norm > 1e-10:
-                        # For q0=1 case, need X + CRY + X decomposition
-                        state.x(0)
-                        theta3 = 2.0 * np.arctan2(abs(x_np[3]), abs(x_np[2]))
-                        state.ry(1, theta3)
-                        state.x(0)
-            else:
-                # General case: use recursive algorithm
-                _amplitude_encoding_circuit(state, x_np)
+            _amplitude_encoding_circuit(state, x_np)
 
         elif self.encoding == 'iqp':
             # IQP encoding: exp(i Σᵢⱼ xᵢxⱼ ZᵢZⱼ)
@@ -431,19 +584,8 @@ class QuantumLayer(nn.Module):
         - 'samples': Sample and compute qubit statistics
         """
         if self.measurement == 'expectation':
-            # Measure Pauli-Z expectation for each qubit
-            # ⟨Zᵢ⟩ = P(0) - P(1) where P(b) = Σ_{states with qubit i = b} |α|²
-            expectations = []
-
-            for q in range(self.num_qubits):
-                prob_0 = 0.0
-                for basis_idx in range(state.state_dim):
-                    if not ((basis_idx >> q) & 1):  # Qubit q is 0
-                        prob_0 += state.probability(basis_idx)
-
-                expectation = 2.0 * prob_0 - 1.0  # ⟨Z⟩ ∈ [-1, +1]
-                expectations.append(expectation)
-
+            # Measure Pauli-Z expectation for each qubit directly via C kernel
+            expectations = [state.expectation_z(q) for q in range(self.num_qubits)]
             return torch.tensor(expectations, dtype=torch.float32)
 
         elif self.measurement == 'samples':
@@ -461,33 +603,22 @@ class QuantumLayer(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
-        Forward pass through quantum layer
+        Forward pass through quantum layer with exact C reverse-mode adjoint autograd.
 
         Args:
-            x: Input tensor of shape (batch_size, num_features)
+            x: Input tensor of shape (batch_size, num_features) or (num_features,)
 
         Returns:
-            Output tensor of shape (batch_size, num_qubits)
+            Output tensor of shape (batch_size, num_qubits) or (num_qubits,)
         """
-        batch_size = x.shape[0]
-        outputs = []
-
-        for batch_idx in range(batch_size):
-            # Create quantum state
-            state = QuantumState(self.num_qubits)
-
-            # Encode input data
-            input_vec = x[batch_idx]
-            self.encode_data(input_vec, state)
-
-            # Apply variational circuit
-            self.apply_variational_circuit(state, self.params)
-
-            # Measure to get outputs
-            output_vec = self.measure_observables(state)
-            outputs.append(output_vec)
-
-        return torch.stack(outputs)
+        return _AdjointQuantumLayerFn.apply(
+            x,
+            self.params,
+            self.num_qubits,
+            self.depth,
+            self.encoding,
+            self.measurement,
+        )
 
     def extra_repr(self) -> str:
         """String representation for print(model)"""

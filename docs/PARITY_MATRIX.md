@@ -1,7 +1,7 @@
 # Cross-language parity matrix
 
-Coverage of Moonlab capabilities across the four bindings on the v1.2.1
-development line.
+Coverage of Moonlab capabilities across the four bindings on the v1.4.0 /
+ABI 1.0.0 line.
 
 | Symbol | Meaning |
 |--------|---------|
@@ -13,14 +13,15 @@ development line.
 
 | Capability                              | C   | Python      | Rust              | JS                |
 |-----------------------------------------|-----|-------------|-------------------|-------------------|
-| State vector + gates (≤32 qubits)       | ✅  | `core.py`   | `state.rs`        | `quantum-state.ts`|
+| State vector + gates (≤32 qubits)       | ✅  | `core.py` (zero-copy views) | `state.rs` (zero-copy `amplitudes_slice`) | `quantum-state.ts`|
 | Circuit builder                         | ✅  | `core.py`   | `state.rs`        | `circuit.ts`      |
 | Bell-pair primitive + CHSH + Mermin     | ✅  | `algorithms.py` | `bell.rs`     | `bell.ts`         |
-| Grover search                           | ✅  | `algorithms.py` | `grover.rs`   | `grover.ts`       |
-| VQE + native autograd                   | ✅  | `algorithms.py` | `vqe.rs`      | `vqe.ts`          |
+| Grover search                           | ✅  | `algorithms.py` | `grover.rs`   | `grover.ts` / `moonlab-algorithms` |
+| VQE + native autograd                   | ✅  | `algorithms.py` | `vqe.rs`      | `vqe.ts` / `moonlab-algorithms` |
 | VQE ergonomics: UCCSD ansatz, QNG optimizer, string optimizers, hyperparams (since v1.2) | ✅ | `algorithms.py` | ✗ ¹⁸ | `vqe.ts` |
 | QAOA                                    | ✅  | `algorithms.py` | `qaoa.rs`     | `qaoa.ts`         |
-| Quantum annealing (Ising + full QUBO, ABI 0.8.0) | ✅ | `annealing.py` | `annealing.rs` | `annealing.ts` |
+| Quantum annealing (Ising + full QUBO, ABI 0.8.0 + v2 ABI 0.9.0) | ✅ | `annealing.py` | `annealing.rs` | `annealing.ts` |
+| Runtime capability introspection (`moonlab_get_runtime_capabilities`, ABI 0.9.0+) | ✅ | `core.py` | `lib.rs` | `moonlab_export_lean.c` (WASM-gated) |
 | Noise channels (Kraus trajectory, `noise.h`) | ✅ | `noise.py` | `noise.rs`      | `noise.ts` ¹⁹     |
 | Readout error + composite `noise_model_t` | ✅ | `noise.py`  | `noise.rs` ¹⁹     | `noise.ts` ¹⁹     |
 | Clifford tableau backend                | ✅  | `clifford.py` | `clifford.rs`   | `clifford.ts`     |
@@ -86,12 +87,13 @@ development line.
 
 | Capability                              | C   | Python      | Rust              | JS                |
 |-----------------------------------------|-----|-------------|-------------------|-------------------|
-| VQE exact gradient (`moonlab_vqe_gradient`, ABI 0.4.0) | ✅ | ✗ | ◐ ¹⁶      | ✗                |
-| Native reverse-mode autograd circuit (`differentiable.h`) | ✅ | `diff.py` | ✗       | ✗                |
+| VQE exact gradient (`moonlab_vqe_gradient`, ABI 0.4.0 + opt-in setters ABI 0.9.0) | ✅ | ✗ | ✅ ¹⁶ | ✗ |
+| Native reverse-mode autograd circuit (`differentiable.h`) | ✅ | `diff.py` / `torch_layer.py` | ✗ | ✗ |
+| D11 Batched adjoint QNN & ML substrate (`quantum_ml_substrate.h`) | ✅ | `ml_substrate.py` / `torch_layer.py` | ✗ | ✗ |
 | Feynman diagram rendering (ASCII/SVG/TikZ) | ✅ | `visualization/feynman.py` | `feynman.rs` | ✗    |
 | QSVM / QuantumKernel / QuantumPCA       | ✅ (primitives) | `ml.py` | ✗       | ✗                |
-| PyTorch quantum layer (parameter-shift autograd) | ✅ (primitives) | `torch_layer.py` | ✗ | ✗          |
-| WASM Grover + classical H2 VQE package  | -- | -- | --                | `@tsotchkecorp/moonlab-algorithms` ¹⁷ |
+| PyTorch quantum layer (native C adjoint + batched adjoint + Möttönen amplitude encoding) | ✅ (primitives) | `torch_layer.py` | ✗ | ✗ |
+| WASM Grover + N-qubit VQE package       | -- | -- | --                | `@tsotchkecorp/moonlab-algorithms` ¹⁷ |
 | Canvas2D / WebGL quantum visualizations | -- | -- | --                | `@tsotchkecorp/moonlab-viz`         |
 
 ## Crypto + RNG
@@ -225,15 +227,18 @@ expose the same five-slot dispatcher uniformly, so the binding-parity
 claim (✅) holds independent of which slots are actually built in a
 given configuration.
 
-¹⁶ `moonlab_vqe_gradient` is allowlisted in `moonlab-sys`'s bindgen
-build (the raw FFI symbol is callable), but the high-level `moonlab`
-Rust crate does not yet expose a safe wrapper for it in `vqe.rs`.
+¹⁶ `moonlab_vqe_gradient`, `moonlab_vqe_set_allow_stochastic_gradient`, and
+`moonlab_vqe_set_allow_approximate_gradient` are wired end-to-end in `moonlab-sys`
+and exposed safely on `VqeSolver` (`gradient()`, `set_allow_stochastic_gradient()`,
+`set_allow_approximate_gradient()`) in `bindings/rust/moonlab/src/vqe.rs`.
 
 ¹⁷ `@tsotchkecorp/moonlab-algorithms` is a lean WASM package built on
-`@tsotchkecorp/moonlab`: a real WASM-backed `Grover` class, and an
-H2-only `VQE` class that runs a classical (non-quantum-state) grid
-search over a closed-form single-parameter H2 ansatz. It does not
-implement QAOA.
+`@tsotchkecorp/moonlab`: `Grover` executes oracle + diffusion iterations
+natively inside WASM (`_grover_iteration` / `_grover_oracle` +
+`_grover_diffusion`) with zero per-iteration statevector copies, and `VQE`
+supports arbitrary N-qubit Pauli Hamiltonians and molecular presets (`H2`,
+`LiH`, `H2O`) delegated directly to WASM `PauliHamiltonian` and `VqeSolver`.
+It does not implement QAOA (use `QaoaSolver` from `@tsotchkecorp/moonlab`).
 
 ¹⁸ The v1.2 VQE ergonomics -- `vqe_create_uccsd_ansatz`,
 `VQE_OPTIMIZER_QNG`, `vqe_optimizer_set_hyperparams`, string optimizer
@@ -303,5 +308,3 @@ The following parity gaps are listed for transparency:
   server-side TLS listener config and the per-tenant admission hook are
   Python-only today (see footnote ⁹). Rust server-side wrappers for both
   are in progress.
-- **`moonlab_vqe_gradient` in Rust.**  Declared in the `moonlab-sys` FFI
-  layer but has no safe high-level wrapper yet (see footnote ¹⁶).

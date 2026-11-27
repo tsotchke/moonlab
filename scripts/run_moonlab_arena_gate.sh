@@ -37,7 +37,7 @@ PY
 }
 
 mkdir -p "$TRACE_DIR"
-: > "$TRACE"
+: > "${TRACE:?TRACE must be set}"
 SOURCE_START_JSON="$(identity_json)"
 read_identity "$SOURCE_START_JSON"
 if [ "$SOURCE_DIRTY" != "false" ]; then
@@ -47,7 +47,7 @@ fi
 
 emit() {
   python3 - "$1" "$2" "$3" "$SOURCE_GIT_HEAD" "$SOURCE_GIT_TREE" \
-    "$SOURCE_FINGERPRINT" >> "$TRACE" <<'PY'
+    "$SOURCE_FINGERPRINT" >> "${TRACE:?TRACE must be set}" <<'PY'
 import datetime
 import json
 import sys

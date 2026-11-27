@@ -87,6 +87,6 @@ DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
     printf '\n  ]\n'
     printf '}\n'
-} > "$OUTPUT"
+} > "${OUTPUT:?OUTPUT must be set}"
 
 echo "[mpi_scaling] results -> $OUTPUT" >&2

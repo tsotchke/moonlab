@@ -311,7 +311,7 @@ trap on_exit EXIT
 # REPLAY MODE
 # ============================================================================
 run_replay() {
-  : > "$TRACE"
+  : > "${TRACE:?TRACE must be set}"
   LANE_STARTED=1
   configure || { umbrella FAIL "cmake configure failed"; return 1; }
 
@@ -373,7 +373,7 @@ run_soak() {
     TARGETS=("$only")
   fi
 
-  : > "$TRACE"
+  : > "${TRACE:?TRACE must be set}"
   LANE_STARTED=1
   configure || { umbrella FAIL "cmake configure failed"; return 1; }
 

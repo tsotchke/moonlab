@@ -38,6 +38,7 @@
 //! All memory is automatically managed through Rust's ownership system.
 
 pub mod admission_hook;
+pub mod annealing;
 pub mod bell;
 pub mod ca_mps;
 pub mod ca_peps;
@@ -64,6 +65,10 @@ pub mod vqe;
 pub mod z2_lgt;
 
 // Re-export main types
+pub use annealing::{
+    anneal_ising, anneal_ising_v2, anneal_qubo, anneal_qubo_v2, qubo_to_ising,
+    AnnealConfig, AnnealResult, AnnealSchedule, AnnealSummaryV1, SchedulePoint,
+};
 pub use ca_mps::{
     gauge_warmstart, status_string, var_d_run, z2_lgt_1d_build,
     z2_lgt_1d_gauss_law, CaMps, StatusModule, VarDConfig, Warmstart,
@@ -76,6 +81,41 @@ pub use topology::{
     bhz_z2, chern_qwz_parallel_transport, chern_qwz_proj, hofstadter_chern,
     kane_mele_z2, kitaev_chain_z2, qwz_chern, ssh_winding, ChernKpm,
 };
+
+/// Runtime precision and compiled capability descriptor from ABI 0.9.0+ (`moonlab_get_runtime_capabilities`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuntimeCapabilities {
+    pub abi_major: i32,
+    pub abi_minor: i32,
+    pub abi_patch: i32,
+    pub state_dtype: u32,
+    pub max_qubits: u32,
+    pub feature_flags: u64,
+}
+
+/// Query Moonlab's compiled runtime precision and capability bitmask.
+///
+/// # Errors
+///
+/// Returns [`QuantumError::Ffi`] if the native ABI call returns a non-zero status.
+pub fn runtime_capabilities() -> Result<RuntimeCapabilities> {
+    let mut raw = std::mem::MaybeUninit::<moonlab_sys::moonlab_runtime_capabilities_v1>::zeroed();
+    let rc = unsafe { moonlab_sys::moonlab_get_runtime_capabilities(raw.as_mut_ptr()) };
+    if rc != 0 {
+        return Err(QuantumError::Ffi(format!(
+            "moonlab_get_runtime_capabilities failed (rc={rc})"
+        )));
+    }
+    let cap = unsafe { raw.assume_init() };
+    Ok(RuntimeCapabilities {
+        abi_major: cap.abi_major,
+        abi_minor: cap.abi_minor,
+        abi_patch: cap.abi_patch,
+        state_dtype: cap.state_dtype,
+        max_qubits: cap.max_qubits,
+        feature_flags: cap.feature_flags,
+    })
+}
 
 /// Prelude module for convenient imports.
 ///
@@ -131,5 +171,29 @@ mod tests {
         for p in probs.iter() {
             assert!((p - expected).abs() < 1e-10);
         }
+    }
+
+    #[test]
+    fn test_amplitudes_slice_zero_copy() {
+        let mut state = QuantumState::new(2).unwrap();
+        state.h(0).cnot(0, 1);
+
+        let slice = state.amplitudes_slice();
+        assert_eq!(slice.len(), 4);
+        let inv_sqrt2 = std::f64::consts::FRAC_1_SQRT_2;
+        assert!((slice[0].re - inv_sqrt2).abs() < 1e-12);
+        assert!(slice[1].norm() < 1e-12);
+        assert!(slice[2].norm() < 1e-12);
+        assert!((slice[3].re - inv_sqrt2).abs() < 1e-12);
+        assert_eq!(slice, state.amplitudes().as_slice());
+    }
+
+    #[test]
+    fn test_runtime_capabilities_abi() {
+        let caps = runtime_capabilities().unwrap();
+        assert!(caps.abi_major >= 1);
+        assert_eq!(caps.state_dtype, moonlab_sys::MOONLAB_DTYPE_COMPLEX128);
+        assert!(caps.max_qubits >= 28);
+        assert_ne!(caps.feature_flags & u64::from(moonlab_sys::MOONLAB_CAP_FP64_COMPLEX128), 0);
     }
 }
