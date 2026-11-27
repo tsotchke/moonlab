@@ -1,0 +1,590 @@
+;;
+;; moonlab/kernels.esk - High-Level Eshkol APIs for Moonlab K0-K6 Kernels
+;;
+;; Covers:
+;;   - Dense Statevector + GPU dispatch & Bell helpers
+;;   - K0: Adaptive / Non-Dense Router (Sparse, Sector, LIMDD, Compressed-OOC)
+;;   - K1: Wide Symplectic Sparse Pauli Dynamics (SPD up to 1024 qubits)
+;;   - K2: Tensor Networks (MPS, CA-MPS, DMRG, TDVP, iPEPS, QTCI, Hypergraph Planner)
+;;   - K3: Open Systems (Lindblad, HEOM, TEMPO), GRAPE Pulse Control & Metrology
+;;   - K4: QEC (Clifford Stabilizer, qLDPC BP-OSD/BP-LSD/Relay-BP/Erasure, MWPM, Cultivation)
+;;   - K5: Circuit IR (OpenQASM 3, QIR, ZX-Calculus, Gridsynth, SABRE, QCEC, QRE)
+;;   - K6: Post-Quantum Cryptography Suite (ML-KEM/ML-DSA/SLH-DSA/FN-DSA/HQC) & Bell-QRNG
+;;
+
+(require core.capabilities)
+(require moonlab.ffi)
+(require moonlab.linear_quantum)
+
+(provide
+ ;; Representation / Decoder / Gate constants
+ ND-REP-DENSE ND-REP-SPARSE ND-REP-SECTOR ND-REP-LIMDD ND-REP-COMPRESSED ND-REP-ADAPTIVE
+ QLDPC-CODE-STEANE QLDPC-CODE-BB72
+ QLDPC-DEC-BP QLDPC-DEC-BP-OSD0 QLDPC-DEC-BP-OSD-CS QLDPC-DEC-BP-LSD QLDPC-DEC-RELAY-BP QLDPC-DEC-QGT
+ IR-GATE-H IR-GATE-X IR-GATE-Y IR-GATE-Z IR-GATE-S IR-GATE-SDG IR-GATE-T IR-GATE-TDG
+ IR-GATE-RX IR-GATE-RY IR-GATE-RZ IR-GATE-CNOT IR-GATE-CZ IR-GATE-SWAP IR-GATE-TOFFOLI
+
+ ;; Dense Helpers
+ prepare-bell-state
+
+ ;; K0 Non-Dense / Adaptive Router
+ with-nd-state
+ with-sector-state
+ nd-h! nd-x! nd-y! nd-z! nd-s! nd-t!
+ nd-rx! nd-ry! nd-rz! nd-cnot! nd-cz! nd-swap! nd-givens!
+ nd-convert!
+ nd-expect-pauli
+ nd-norm-sq
+ nd-telemetry
+
+ ;; K1 Wide Symplectic SPD
+ with-spd-observable
+ spd-add-term!
+ spd-apply-h! spd-apply-s! spd-apply-cnot! spd-apply-cz!
+ spd-apply-pauli-rot!
+ spd-apply-depolarizing! spd-apply-dephasing!
+ spd-expect-zero spd-l1-norm spd-trunc-bound spd-term-count
+ spd-tfim-2d-quench
+
+ ;; K2 Tensor Networks
+ with-mps
+ with-ca-mps
+ ca-mps-h! ca-mps-s! ca-mps-t! ca-mps-cnot! ca-mps-cz!
+ ca-mps-rx! ca-mps-ry! ca-mps-rz!
+ ca-mps-bond-dim ca-mps-norm ca-mps-prob-z
+ dmrg-tfim-energy
+ dmrg-heisenberg-energy
+ with-tdvp-heisenberg
+ with-tdvp-tfim
+ tdvp-step! tdvp-evolve-to! tdvp-status
+ ipeps-tfim
+ qtci-sin-quadrature
+ tn-plan-chain
+
+ ;; K3 Open Systems & Metrology
+ lindblad-qubit-decay
+ heom-qubit-evolve
+ tempo-spin-boson
+ grape-optimize-1q-x
+ qfi-qubit-z
+ nv-magnetometry
+
+ ;; K4 QEC & Stabilizers
+ with-clifford-tableau
+ clifford-h! clifford-s! clifford-cnot! clifford-cz! clifford-measure!
+ qldpc-decode
+ qldpc-decode-erasure-steane
+ magic-state-cultivation
+ mwpm-decode-rep-chain
+
+ ;; K5 Circuit IR & Compiler / Verification
+ with-circuit-ir
+ with-parsed-qasm3
+ ir-append-gate!
+ ir-num-qubits ir-num-ops
+ ir-emit-qasm3 ir-emit-qir
+ ir-execute-k0!
+ ir-optimize-zx
+ ir-synthesize-rz!
+ ir-route-sabre-line
+ ir-check-equivalence
+ qre-estimate
+ cryptanalysis-estimate
+
+ ;; K6 PQC & Bell-Certified QRNG
+ qrng-u64
+ qrng-status
+ bell-chsh
+ eat-diqrng-certify
+ pqc-mlkem-verify
+ pqc-mldsa-verify
+ pqc-slhdsa-verify
+ pqc-fndsa-verify
+ pqc-hqc-verify
+ pqc-verify-full-suite)
+
+;; ===========================================================================
+;; Constants
+;; ===========================================================================
+
+(define ND-REP-DENSE 0)
+(define ND-REP-SPARSE 1)
+(define ND-REP-SECTOR 2)
+(define ND-REP-LIMDD 3)
+(define ND-REP-COMPRESSED 4)
+(define ND-REP-ADAPTIVE 5)
+
+(define QLDPC-CODE-STEANE 0)
+(define QLDPC-CODE-BB72 1)
+
+(define QLDPC-DEC-BP 0)
+(define QLDPC-DEC-BP-OSD0 1)
+(define QLDPC-DEC-BP-OSD-CS 2)
+(define QLDPC-DEC-BP-LSD 3)
+(define QLDPC-DEC-RELAY-BP 4)
+(define QLDPC-DEC-QGT 6)
+
+;; Matches moonlab_ir_op_kind_t enum order in src/ir/circuit_ir.h
+(define IR-GATE-H 0)
+(define IR-GATE-X 1)
+(define IR-GATE-Y 2)
+(define IR-GATE-Z 3)
+(define IR-GATE-S 4)
+(define IR-GATE-SDG 5)
+(define IR-GATE-T 6)
+(define IR-GATE-TDG 7)
+(define IR-GATE-RX 8)
+(define IR-GATE-RY 9)
+(define IR-GATE-RZ 10)
+(define IR-GATE-CNOT 12)
+(define IR-GATE-CZ 13)
+(define IR-GATE-SWAP 14)
+(define IR-GATE-TOFFOLI 15)
+
+;; ===========================================================================
+;; Dense Helper (Built on Linear Quantum Core)
+;; ===========================================================================
+
+(define (prepare-bell-state)
+  "Allocate and prepare the 2-qubit linear Bell state (|00> + |11>)/sqrt(2)."
+  (let* ((s0 (qstate-alloc 2))
+         (s1 (apply-h s0 0)))
+    (apply-cnot s1 0 1)))
+
+;; ===========================================================================
+;; K0 — Non-Dense & Adaptive Router
+;; ===========================================================================
+
+(define (with-nd-state num-qubits rep prune-tol mem-budget proc)
+  (capability-require! 'ffi 'with-nd-state)
+  (let ((h (moonlab-check-handle!
+            "nd-create"
+            (ml-nd-create-raw num-qubits rep (exact->inexact prune-tol) mem-budget))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-nd-destroy-raw h)))))
+
+(define (with-sector-state num-qubits n-particles spin-conserved n-up n-down proc)
+  (capability-require! 'ffi 'with-sector-state)
+  (let ((h (moonlab-check-handle!
+            "nd-create-sector"
+            (ml-nd-create-sector-raw num-qubits n-particles
+                                     (if spin-conserved 1 0) n-up n-down))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-nd-destroy-raw h)))))
+
+(define (nd-h! h q) (moonlab-check-rc! "nd-h" (ml-nd-h-raw h q)))
+(define (nd-x! h q) (moonlab-check-rc! "nd-x" (ml-nd-x-raw h q)))
+(define (nd-y! h q) (moonlab-check-rc! "nd-y" (ml-nd-y-raw h q)))
+(define (nd-z! h q) (moonlab-check-rc! "nd-z" (ml-nd-z-raw h q)))
+(define (nd-s! h q) (moonlab-check-rc! "nd-s" (ml-nd-s-raw h q)))
+(define (nd-t! h q) (moonlab-check-rc! "nd-t" (ml-nd-t-raw h q)))
+(define (nd-rx! h q th) (moonlab-check-rc! "nd-rx" (ml-nd-rx-raw h q (exact->inexact th))))
+(define (nd-ry! h q th) (moonlab-check-rc! "nd-ry" (ml-nd-ry-raw h q (exact->inexact th))))
+(define (nd-rz! h q th) (moonlab-check-rc! "nd-rz" (ml-nd-rz-raw h q (exact->inexact th))))
+(define (nd-cnot! h c t) (moonlab-check-rc! "nd-cnot" (ml-nd-cnot-raw h c t)))
+(define (nd-cz! h a b) (moonlab-check-rc! "nd-cz" (ml-nd-cz-raw h a b)))
+(define (nd-swap! h a b) (moonlab-check-rc! "nd-swap" (ml-nd-swap-raw h a b)))
+(define (nd-givens! h a b th) (moonlab-check-rc! "nd-givens" (ml-nd-givens-raw h a b (exact->inexact th))))
+(define (nd-convert! h target-rep) (moonlab-check-rc! "nd-convert" (ml-nd-convert-raw h target-rep)))
+(define (nd-expect-pauli h pauli-str)
+  (moonlab-check-real! "nd-expect-pauli" (ml-nd-expect-pauli-str-raw h pauli-str)))
+(define (nd-norm-sq h)
+  (moonlab-check-real! "nd-norm-sq" (ml-nd-norm-sq-raw h)))
+
+(define (nd-telemetry h)
+  (moonlab-check-rc! "nd-telemetry" (ml-nd-telemetry-raw h))
+  (list (cons 'active-rep (ml-result-get-i64-raw 0))
+        (cons 'num-qubits (ml-result-get-i64-raw 1))
+        (cons 'active-entries (ml-result-get-i64-raw 2))
+        (cons 'memory-bytes (ml-result-get-i64-raw 3))
+        (cons 'migrations (ml-result-get-i64-raw 4))
+        (cons 'cumulative-l2-error (ml-result-get-f64-raw 0))))
+
+;; ===========================================================================
+;; K1 — Wide Symplectic Sparse Pauli Dynamics (SPD)
+;; ===========================================================================
+
+(define (with-spd-observable num-qubits initial-cap proc)
+  (capability-require! 'ffi 'with-spd-observable)
+  (let ((h (moonlab-check-handle! "spd-create" (ml-spd-create-raw num-qubits initial-cap))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-spd-destroy-raw h)))))
+
+(define (spd-add-term! h pauli-str coeff-re coeff-im)
+  (moonlab-check-rc! "spd-add-term"
+                     (ml-spd-add-term-raw h pauli-str (exact->inexact coeff-re)
+                                          (exact->inexact coeff-im))))
+(define (spd-apply-h! h q) (moonlab-check-rc! "spd-h" (ml-spd-apply-h-raw h q)))
+(define (spd-apply-s! h q) (moonlab-check-rc! "spd-s" (ml-spd-apply-s-raw h q)))
+(define (spd-apply-cnot! h c t) (moonlab-check-rc! "spd-cnot" (ml-spd-apply-cnot-raw h c t)))
+(define (spd-apply-cz! h a b) (moonlab-check-rc! "spd-cz" (ml-spd-apply-cz-raw h a b)))
+(define (spd-apply-pauli-rot! h gen-str theta max-weight max-terms coeff-tol)
+  (moonlab-check-rc! "spd-pauli-rot"
+                     (ml-spd-apply-pauli-rot-raw h gen-str (exact->inexact theta)
+                                                 max-weight max-terms (exact->inexact coeff-tol))))
+(define (spd-apply-depolarizing! h q p)
+  (moonlab-check-rc! "spd-depol" (ml-spd-apply-depolarizing-raw h q (exact->inexact p))))
+(define (spd-apply-dephasing! h q p)
+  (moonlab-check-rc! "spd-deph" (ml-spd-apply-dephasing-raw h q (exact->inexact p))))
+(define (spd-expect-zero h) (moonlab-check-real! "spd-expect-zero" (ml-spd-expect-zero-raw h)))
+(define (spd-l1-norm h) (moonlab-check-real! "spd-l1-norm" (ml-spd-l1-norm-raw h)))
+(define (spd-trunc-bound h) (moonlab-check-real! "spd-trunc-bound" (ml-spd-trunc-bound-raw h)))
+(define (spd-term-count h) (ml-spd-term-count-raw h))
+
+(define (spd-tfim-2d-quench rows cols J h-field dt steps depol-p obs-q max-w max-terms tol)
+  (moonlab-check-rc! "spd-tfim-2d-quench"
+                     (ml-spd-tfim-2d-quench-raw rows cols (exact->inexact J) (exact->inexact h-field)
+                                                (exact->inexact dt) steps (exact->inexact depol-p)
+                                                obs-q max-w max-terms (exact->inexact tol)))
+  (list (cons 'expectation (ml-result-get-f64-raw 0))
+        (cons 'trunc-bound (ml-result-get-f64-raw 1))
+        (cons 'final-terms (ml-result-get-i64-raw 0))))
+
+;; ===========================================================================
+;; K2 — Tensor Networks (MPS, CA-MPS, DMRG, TDVP, iPEPS, QTCI, Planner)
+;; ===========================================================================
+
+(define (with-mps num-qubits max-bond svd-cutoff proc)
+  (capability-require! 'ffi 'with-mps)
+  (let ((h (moonlab-check-handle! "mps-create"
+                                  (ml-mps-create-raw num-qubits max-bond (exact->inexact svd-cutoff)))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-mps-destroy-raw h)))))
+
+(define (with-ca-mps num-qubits max-bond proc)
+  (capability-require! 'ffi 'with-ca-mps)
+  (let ((h (moonlab-check-handle! "ca-mps-create" (ml-ca-mps-create-raw num-qubits max-bond))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-ca-mps-destroy-raw h)))))
+
+(define (ca-mps-h! h q) (moonlab-check-rc! "ca-mps-h" (ml-ca-mps-h-raw h q)))
+(define (ca-mps-s! h q) (moonlab-check-rc! "ca-mps-s" (ml-ca-mps-s-raw h q)))
+(define (ca-mps-t! h q) (moonlab-check-rc! "ca-mps-t" (ml-ca-mps-t-raw h q)))
+(define (ca-mps-cnot! h c t) (moonlab-check-rc! "ca-mps-cnot" (ml-ca-mps-cnot-raw h c t)))
+(define (ca-mps-cz! h a b) (moonlab-check-rc! "ca-mps-cz" (ml-ca-mps-cz-raw h a b)))
+(define (ca-mps-rx! h q th) (moonlab-check-rc! "ca-mps-rx" (ml-ca-mps-rx-raw h q (exact->inexact th))))
+(define (ca-mps-ry! h q th) (moonlab-check-rc! "ca-mps-ry" (ml-ca-mps-ry-raw h q (exact->inexact th))))
+(define (ca-mps-rz! h q th) (moonlab-check-rc! "ca-mps-rz" (ml-ca-mps-rz-raw h q (exact->inexact th))))
+(define (ca-mps-bond-dim h) (ml-ca-mps-bond-dim-raw h))
+(define (ca-mps-norm h) (moonlab-check-real! "ca-mps-norm" (ml-ca-mps-norm-raw h)))
+(define (ca-mps-prob-z h q) (moonlab-check-real! "ca-mps-prob-z" (ml-ca-mps-prob-z-raw h q)))
+
+(define (dmrg-tfim-energy num-sites g max-bond sweeps)
+  (moonlab-check-real! "dmrg-tfim"
+                       (ml-dmrg-tfim-energy-raw num-sites (exact->inexact g) max-bond sweeps)))
+
+(define (dmrg-heisenberg-energy num-sites J Delta h-field max-bond sweeps)
+  (moonlab-check-real! "dmrg-heisenberg"
+                       (ml-dmrg-heisenberg-energy-raw num-sites (exact->inexact J)
+                                                      (exact->inexact Delta) (exact->inexact h-field)
+                                                      max-bond sweeps)))
+
+(define (with-tdvp-heisenberg num-sites J Delta h-field init-chi max-chi dt imag? target-ent proc)
+  (let ((h (moonlab-check-handle!
+            "tdvp-heisenberg"
+            (ml-tdvp-create-heisenberg-raw num-sites (exact->inexact J) (exact->inexact Delta)
+                                           (exact->inexact h-field) init-chi max-chi
+                                           (exact->inexact dt) (if imag? 1 0)
+                                           (exact->inexact target-ent)))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-tdvp-destroy-raw h)))))
+
+(define (with-tdvp-tfim num-sites J h-field init-chi max-chi dt imag? target-ent proc)
+  (let ((h (moonlab-check-handle!
+            "tdvp-tfim"
+            (ml-tdvp-create-tfim-raw num-sites (exact->inexact J) (exact->inexact h-field)
+                                     init-chi max-chi (exact->inexact dt)
+                                     (if imag? 1 0) (exact->inexact target-ent)))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-tdvp-destroy-raw h)))))
+
+(define (tdvp-step! h) (moonlab-check-rc! "tdvp-step" (ml-tdvp-step-raw h)))
+(define (tdvp-evolve-to! h t) (moonlab-check-rc! "tdvp-evolve-to" (ml-tdvp-evolve-to-raw h (exact->inexact t))))
+(define (tdvp-status h)
+  (list (cons 'time (ml-tdvp-current-time-raw h))
+        (cons 'energy (ml-tdvp-current-energy-raw h))
+        (cons 'norm (ml-tdvp-current-norm-raw h))
+        (cons 'max-bond (ml-tdvp-current-max-bond-raw h))))
+
+(define (ipeps-tfim D chi J h-field tau su-steps ctmrg-iters)
+  (moonlab-check-rc! "ipeps-tfim"
+                     (ml-ipeps-tfim-run-raw D chi (exact->inexact J) (exact->inexact h-field)
+                                            (exact->inexact tau) su-steps ctmrg-iters))
+  (list (cons 'mag-z (ml-result-get-f64-raw 0))
+        (cons 'mag-x (ml-result-get-f64-raw 1))
+        (cons 'energy-per-site (ml-result-get-f64-raw 2))))
+
+(define (qtci-sin-quadrature freq x-min x-max num-bits max-bond tol)
+  (moonlab-check-rc! "qtci-sin"
+                     (ml-qtci-sin-quadrature-raw (exact->inexact freq) (exact->inexact x-min)
+                                                 (exact->inexact x-max) num-bits max-bond
+                                                 (exact->inexact tol)))
+  (list (cons 'integral (ml-result-get-f64-raw 0))
+        (cons 'max-pivot-err (ml-result-get-f64-raw 1))
+        (cons 'eval-count (ml-result-get-i64-raw 0))))
+
+(define (tn-plan-chain num-tensors bond-dim mem-limit seed)
+  (moonlab-check-rc! "tn-plan-chain" (ml-tn-plan-chain-raw num-tensors bond-dim mem-limit seed))
+  (list (cons 'total-flops (ml-result-get-f64-raw 0))
+        (cons 'naive-flops (ml-result-get-f64-raw 1))
+        (cons 'slice-factor (ml-result-get-f64-raw 2))
+        (cons 'num-steps (ml-result-get-i64-raw 0))
+        (cons 'num-sliced (ml-result-get-i64-raw 1))
+        (cons 'peak-bytes (ml-result-get-i64-raw 2))))
+
+;; ===========================================================================
+;; K3 — Open Systems, GRAPE Pulse Control & Quantum Metrology
+;; ===========================================================================
+
+(define (lindblad-qubit-decay omega gamma dt steps)
+  (moonlab-check-rc! "lindblad-decay"
+                     (ml-lindblad-qubit-decay-raw (exact->inexact omega) (exact->inexact gamma)
+                                                  (exact->inexact dt) steps))
+  (list (cons 'rho-00 (ml-result-get-f64-raw 0))
+        (cons 'rho-11 (ml-result-get-f64-raw 1))
+        (cons 'trace (ml-result-get-f64-raw 2))))
+
+(define (heom-qubit-evolve omega c-re c-im gamma tier-depth dt steps)
+  (moonlab-check-rc! "heom-evolve"
+                     (ml-heom-qubit-evolve-raw (exact->inexact omega) (exact->inexact c-re)
+                                               (exact->inexact c-im) (exact->inexact gamma)
+                                               tier-depth (exact->inexact dt) steps))
+  (list (cons 'rho-00 (ml-result-get-f64-raw 0))
+        (cons 'rho-11 (ml-result-get-f64-raw 1))
+        (cons 'coherence-abs (ml-result-get-f64-raw 2))))
+
+(define (tempo-spin-boson eps delta alpha w-c beta dt steps mem-steps)
+  (moonlab-check-rc! "tempo-spin-boson"
+                     (ml-tempo-spin-boson-raw (exact->inexact eps) (exact->inexact delta)
+                                              (exact->inexact alpha) (exact->inexact w-c)
+                                              (exact->inexact beta) (exact->inexact dt)
+                                              steps mem-steps))
+  (list (cons 'rho-00 (ml-result-get-f64-raw 0))
+        (cons 'rho-11 (ml-result-get-f64-raw 1))
+        (cons 'sz-expect (ml-result-get-f64-raw 2))))
+
+(define (grape-optimize-1q-x n-slices dt max-iters lr target-fid)
+  (moonlab-check-rc! "grape-1q-x"
+                     (ml-grape-1q-x-gate-raw n-slices (exact->inexact dt) max-iters
+                                             (exact->inexact lr) (exact->inexact target-fid)))
+  (list (cons 'final-fidelity (ml-result-get-f64-raw 0))
+        (cons 'grad-norm (ml-result-get-f64-raw 1))
+        (cons 'iterations (ml-result-get-i64-raw 0))))
+
+(define (qfi-qubit-z theta)
+  (moonlab-check-rc! "qfi-qubit-z" (ml-qfi-qubit-z-raw (exact->inexact theta)))
+  (list (cons 'qfi (ml-result-get-f64-raw 0))
+        (cons 'qcrb-single-shot (ml-result-get-f64-raw 1))))
+
+(define (nv-magnetometry t2-star t2-echo contrast photons overhead num-nv)
+  (moonlab-check-rc! "nv-magnetometry"
+                     (ml-nv-magnetometry-raw (exact->inexact t2-star) (exact->inexact t2-echo)
+                                             (exact->inexact contrast) (exact->inexact photons)
+                                             (exact->inexact overhead) num-nv))
+  (list (cons 'dc-ramsey-t-rt-hz (ml-result-get-f64-raw 0))
+        (cons 'ac-cpmg-t-rt-hz (ml-result-get-f64-raw 1))
+        (cons 'optimal-tau-dc (ml-result-get-f64-raw 2))
+        (cons 'optimal-tau-ac (ml-result-get-f64-raw 3))))
+
+;; ===========================================================================
+;; K4 — Clifford Stabilizer, qLDPC Decoders, MWPM & Magic State Cultivation
+;; ===========================================================================
+
+(define (with-clifford-tableau num-qubits proc)
+  (let ((h (moonlab-check-handle! "clifford-create" (ml-clifford-create-raw num-qubits))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-clifford-destroy-raw h)))))
+
+(define (clifford-h! h q) (moonlab-check-rc! "clifford-h" (ml-clifford-h-raw h q)))
+(define (clifford-s! h q) (moonlab-check-rc! "clifford-s" (ml-clifford-s-raw h q)))
+(define (clifford-cnot! h c t) (moonlab-check-rc! "clifford-cnot" (ml-clifford-cnot-raw h c t)))
+(define (clifford-cz! h a b) (moonlab-check-rc! "clifford-cz" (ml-clifford-cz-raw h a b)))
+(define (clifford-measure! h q seed)
+  (let ((b (moonlab-check-rc! "clifford-measure" (ml-clifford-measure-raw h q seed))))
+    (if (> b 0.5) 1 0)))
+
+(define (qldpc-decode code-id decoder-kind error-bit-idx phys-p max-bp-iters seed)
+  (moonlab-check-rc! "qldpc-decode"
+                     (ml-qldpc-decode-code-raw code-id decoder-kind error-bit-idx
+                                               (exact->inexact phys-p) max-bp-iters seed))
+  (list (cons 'converged (= (ml-result-get-i64-raw 0) 1))
+        (cons 'weight (ml-result-get-i64-raw 1))
+        (cons 'bp-iters (ml-result-get-i64-raw 2))
+        (cons 'exact-match (= (ml-result-get-i64-raw 3) 1))
+        (cons 'log-likelihood-cost (ml-result-get-f64-raw 0))))
+
+(define (qldpc-decode-erasure-steane error-mask erasure-mask)
+  (moonlab-check-rc! "qldpc-erasure" (ml-qldpc-decode-erasure-steane-raw error-mask erasure-mask))
+  (list (cons 'converged (= (ml-result-get-i64-raw 0) 1))
+        (cons 'weight (ml-result-get-i64-raw 1))
+        (cons 'exact-match (= (ml-result-get-i64-raw 2) 1))))
+
+(define (magic-state-cultivation d-cultivate phys-p mc-trials seed)
+  (moonlab-check-rc! "magic-state-cultivation"
+                     (ml-magic-state-cultivation-raw d-cultivate (exact->inexact phys-p)
+                                                     mc-trials seed))
+  (list (cons 'survival-prob (ml-result-get-f64-raw 0))
+        (cons 'logical-t-infidelity (ml-result-get-f64-raw 1))
+        (cons 'qubit-cycles-per-t (ml-result-get-f64-raw 2))
+        (cons 'factory-15to1-cycles (ml-result-get-f64-raw 3))
+        (cons 'spacetime-speedup (ml-result-get-f64-raw 4))))
+
+(define (mwpm-decode-rep-chain distance defect-a defect-b p-err use-sparse?)
+  (moonlab-check-rc! "mwpm-decode"
+                     (ml-mwpm-decode-rep-chain-raw distance defect-a defect-b
+                                                   (exact->inexact p-err)
+                                                   (if use-sparse? 1 0)))
+  (list (cons 'observable (ml-result-get-i64-raw 0))
+        (cons 'matching-weight (ml-result-get-f64-raw 0))))
+
+;; ===========================================================================
+;; K5 — Circuit IR (OpenQASM 3, QIR, ZX, Gridsynth, SABRE, QCEC, QRE)
+;; ===========================================================================
+
+(define (with-circuit-ir num-qubits num-cbits proc)
+  (let ((h (moonlab-check-handle! "ir-create" (ml-ir-create-raw num-qubits num-cbits))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-ir-destroy-raw h)))))
+
+(define (with-parsed-qasm3 qasm-src proc)
+  (let ((h (moonlab-check-handle! "ir-parse-qasm3" (ml-ir-parse-qasm3-raw qasm-src))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-ir-destroy-raw h)))))
+
+(define (ir-append-gate! h kind q0 q1 q2 angle)
+  (moonlab-check-rc! "ir-append-gate"
+                     (ml-ir-append-gate-raw h kind q0 q1 q2 (exact->inexact angle))))
+(define (ir-num-qubits h) (ml-ir-num-qubits-raw h))
+(define (ir-num-ops h) (ml-ir-num-ops-raw h))
+
+(define (ir-emit-qasm3 h)
+  (let* ((buf (make-string 16384 #\nul))
+         (n (moonlab-check-rc! "ir-emit-qasm3" (ml-ir-emit-qasm3-raw h buf 16384))))
+    (substring buf 0 (inexact->exact (floor n)))))
+
+(define (ir-emit-qir h entry-name)
+  (let* ((buf (make-string 32768 #\nul))
+         (n (moonlab-check-rc! "ir-emit-qir" (ml-ir-emit-qir-raw h entry-name buf 32768))))
+    (substring buf 0 (inexact->exact (floor n)))))
+
+(define (ir-execute-k0! ir-h nd-h seed)
+  (moonlab-check-rc! "ir-execute-k0" (ml-ir-execute-k0-raw ir-h nd-h seed)))
+
+(define (ir-optimize-zx h)
+  "Optimize circuit IR with ZX/phase-poly pass. Returns alist with 'circuit handle
+   (owned by active OALR quantum region if inside one) and reduction telemetry."
+  (let ((opt-h (moonlab-check-handle! "ir-optimize-zx" (ml-ir-optimize-zx-raw h))))
+    (list (cons 'circuit opt-h)
+          (cons 'ops-before (ml-result-get-i64-raw 0))
+          (cons 'ops-after (ml-result-get-i64-raw 1))
+          (cons 't-before (ml-result-get-i64-raw 2))
+          (cons 't-after (ml-result-get-i64-raw 3))
+          (cons 'cancellations (ml-result-get-i64-raw 4)))))
+
+(define (ir-synthesize-rz! theta eps append-ir-h target-qubit)
+  (moonlab-check-rc! "ir-synthesize-rz"
+                     (ml-ir-synthesize-rz-raw (exact->inexact theta) (exact->inexact eps)
+                                              append-ir-h target-qubit))
+  (list (cons 't-count (ml-result-get-i64-raw 0))
+        (cons 'h-count (ml-result-get-i64-raw 1))
+        (cons 'synthesis-error (ml-result-get-f64-raw 0))))
+
+(define (ir-route-sabre-line h num-phys two-q-err)
+  (let ((routed-h (moonlab-check-handle!
+                   "ir-route-sabre"
+                   (ml-ir-route-sabre-line-raw h num-phys (exact->inexact two-q-err)))))
+    (list (cons 'circuit routed-h)
+          (cons 'swaps-inserted (ml-result-get-i64-raw 0))
+          (cons 'cx-depth-after (ml-result-get-i64-raw 1))
+          (cons 'added-error-overhead (ml-result-get-f64-raw 0)))))
+
+(define (ir-check-equivalence ha hb tol)
+  (moonlab-check-rc! "ir-check-equivalence"
+                     (ml-ir-check-equivalence-raw ha hb (exact->inexact tol)))
+  (list (cons 'equivalent (= (ml-result-get-i64-raw 0) 1))
+        (cons 'process-fidelity (ml-result-get-f64-raw 0))))
+
+(define (qre-estimate ir-h phys-err cycle-us target-algo-err)
+  (moonlab-check-rc! "qre-estimate"
+                     (ml-qre-estimate-raw ir-h (exact->inexact phys-err)
+                                          (exact->inexact cycle-us)
+                                          (exact->inexact target-algo-err)))
+  (list (cons 'logical-qubits (ml-result-get-i64-raw 0))
+        (cons 't-count (ml-result-get-i64-raw 1))
+        (cons 'code-distance (ml-result-get-i64-raw 2))
+        (cons 'phys-surface-15to1 (ml-result-get-i64-raw 3))
+        (cons 'phys-cultivation (ml-result-get-i64-raw 4))
+        (cons 'phys-qldpc (ml-result-get-i64-raw 5))
+        (cons 'runtime-sec-surface (ml-result-get-f64-raw 0))
+        (cons 'runtime-sec-cultivation (ml-result-get-f64-raw 1))))
+
+(define (cryptanalysis-estimate target param-bits maxdepth-log2)
+  (moonlab-check-rc! "cryptanalysis-estimate"
+                     (ml-cryptanalysis-estimate-raw target param-bits (exact->inexact maxdepth-log2)))
+  (list (cons 'logical-qubits (ml-result-get-i64-raw 0))
+        (cons 'log2-t-gates (ml-result-get-f64-raw 0))
+        (cons 'phys-qubits-1e3 (ml-result-get-f64-raw 1))
+        (cons 'runtime-hours-1e3 (ml-result-get-f64-raw 2))
+        (cons 'post-quantum-bits (ml-result-get-f64-raw 3))))
+
+;; ===========================================================================
+;; K6 — Post-Quantum Cryptography Suite & Bell-Certified QRNG
+;; ===========================================================================
+
+(define (qrng-u64)
+  (moonlab-check-handle! "qrng-u64" (ml-qrng-u64-raw)))
+
+(define (qrng-status)
+  (moonlab-check-rc! "qrng-status" (ml-qrng-status-raw))
+  (list (cons 'capabilities (ml-result-get-i64-raw 0))
+        (cons 'requests (ml-result-get-i64-raw 1))
+        (cons 'bell-passed (ml-result-get-i64-raw 2))
+        (cons 'avg-chsh (ml-result-get-f64-raw 0))))
+
+(define (bell-chsh num-trials)
+  (moonlab-check-real! "bell-chsh" (ml-bell-chsh-raw num-trials)))
+
+(define (eat-diqrng-certify chsh-s num-rounds eps-smooth eps-ea)
+  (moonlab-check-rc! "eat-diqrng"
+                     (ml-eat-diqrng-certify-raw (exact->inexact chsh-s) num-rounds
+                                                (exact->inexact eps-smooth)
+                                                (exact->inexact eps-ea)))
+  (list (cons 'bell-violated (= (ml-result-get-i64-raw 0) 1))
+        (cons 'asymptotic-rate (ml-result-get-f64-raw 0))
+        (cons 'finite-size-penalty (ml-result-get-f64-raw 1))
+        (cons 'certified-min-entropy (ml-result-get-f64-raw 2))
+        (cons 'extractable-bits (ml-result-get-f64-raw 3))))
+
+(define (pqc-mlkem-verify level) (= (ml-mlkem-roundtrip-check-raw level) 1))
+(define (pqc-mldsa-verify level msg) (= (ml-mldsa-roundtrip-raw level msg) 1))
+(define (pqc-slhdsa-verify level msg) (= (ml-slhdsa-roundtrip-raw level msg) 1))
+(define (pqc-fndsa-verify level msg) (= (ml-fndsa-roundtrip-raw level msg) 1))
+(define (pqc-hqc-verify level) (= (ml-hqc-roundtrip-raw level) 1))
+
+(define (pqc-verify-full-suite msg)
+  "Run verified roundtrip checks across all 5 NIST PQC algorithms (FIPS 203/204/205/206 + HQC)."
+  (list (cons 'ml-kem-768 (pqc-mlkem-verify 768))
+        (cons 'ml-dsa-65 (pqc-mldsa-verify 65 msg))
+        (cons 'slh-dsa-128s (pqc-slhdsa-verify 0 msg))
+        (cons 'fn-dsa-512 (pqc-fndsa-verify 512 msg))
+        (cons 'hqc-128 (pqc-hqc-verify 128))))

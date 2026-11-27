@@ -1,0 +1,102 @@
+;;
+;; test_kernels_domains.esk - K0-K6 Kernels, D2-D11 Domains & Exact-Rational Oracles
+;;
+
+(require moonlab.ffi)
+(require moonlab.linear_quantum)
+(require moonlab.kernels)
+(require moonlab.domains)
+(require moonlab.oracle)
+
+(define (assert-true cond msg)
+  (if (not cond)
+      (error (string-append "FAIL [test_kernels_domains]: " msg))))
+
+(define (assert-near a b tol msg)
+  (if (> (abs (- a b)) tol)
+      (error (string-append "FAIL [test_kernels_domains]: " msg))))
+
+(quantum-reset-all-handles!)
+
+;; 1. Exact-Rational & GF(2) Formal Oracles (zero floating-point error!)
+(assert-true (oracle-standard-gate-library-valid?) "exact-rational gate unitarity certified")
+(assert-true (oracle-exact-prob-conservation? '(1/4 1/4 1/2)) "exact rational sum p_i == 1")
+(assert-true (oracle-css-commutes? (oracle-steane-713-hx) (oracle-steane-713-hz))
+             "Steane [[7,1,3]] H_X * H_Z^T == 0 (mod 2)")
+
+;; 2. K0-K6 Kernels inside OALR region
+(with-quantum-region
+  ;; K0 Non-Dense Adaptive
+  (with-nd-state 3 ND-REP-ADAPTIVE 1e-12 1048576
+    (lambda (nd)
+      (nd-h! nd 0)
+      (nd-cnot! nd 0 1)
+      (assert-near (nd-norm-sq nd) 1.0 1e-9 "K0 ND norm == 1")
+      (assert-near (nd-expect-pauli nd "ZZI") 1.0 1e-9 "K0 ND Bell <ZZI> == 1")))
+
+  ;; K1 Wide Symplectic SPD
+  (with-spd-observable 8 32
+    (lambda (spd)
+      (spd-add-term! spd "ZIIIIIII" 1.0 0.0)
+      (assert-near (spd-expect-zero spd) 1.0 1e-12 "K1 SPD <0|Z0|0> == 1")))
+
+  ;; K2 Tensor Networks (CA-MPS, DMRG, QTCI)
+  (with-ca-mps 5 16
+    (lambda (cam)
+      (ca-mps-h! cam 0)
+      (ca-mps-cnot! cam 0 1)
+      (assert-near (ca-mps-norm cam) 1.0 1e-6 "K2 CA-MPS norm == 1")))
+  (assert-true (< (dmrg-tfim-energy 4 1.0 16 4) -3.0) "K2 DMRG TFIM energy negative")
+  (let ((q (qtci-sin-quadrature 1.0 0.0 3.141592653589793 6 8 1e-5)))
+    (assert-near (cdr (assoc 'integral q)) 2.0 0.05 "K2 QTCI sin quadrature ~ 2"))
+
+  ;; K3 Open Systems & Metrology
+  (let ((ld (lindblad-qubit-decay 1.0 0.5 0.05 20))
+        (qfi (qfi-qubit-z 1.5707963267948966)))
+    (assert-near (cdr (assoc 'trace ld)) 1.0 1e-6 "K3 Lindblad trace == 1")
+    (assert-near (cdr (assoc 'qfi qfi)) 1.0 1e-6 "K3 QFI == 1"))
+
+  ;; K4 Clifford, qLDPC, Erasure, Cultivation, MWPM
+  (with-clifford-tableau 4
+    (lambda (cl)
+      (clifford-h! cl 0)
+      (clifford-cnot! cl 0 1)
+      (let ((b0 (clifford-measure! cl 0 42))
+            (b1 (clifford-measure! cl 1 43)))
+        (assert-true (= b0 b1) "K4 Clifford Bell correlated"))))
+  (let ((er (qldpc-decode-erasure-steane 1 1)))
+    (assert-true (cdr (assoc 'converged er)) "K4 Steane erasure converged"))
+  (let ((cult (magic-state-cultivation 3 0.001 32 7)))
+    (assert-true (> (cdr (assoc 'survival-prob cult)) 0.0) "K4 cultivation survival > 0"))
+
+  ;; K5 Circuit IR + ZX + QCEC
+  (with-parsed-qasm3 "OPENQASM 3.0;\nqubit[2] q;\nh q[0];\nh q[0];\nh q[0];\ncx q[0], q[1];\n"
+    (lambda (ir)
+      (let* ((zx (ir-optimize-zx ir))
+             (qcec (oracle-qcec-equivalent? ir (cdr (assoc 'circuit zx)) 1e-6)))
+        (assert-true (cdr (assoc 'equivalent qcec)) "K5 ZX optimization QCEC-verified"))))
+
+  ;; K6 PQC & Bell CHSH
+  (assert-true (> (bell-chsh 400) 2.0) "K6 Bell CHSH violates local realism (> 2)")
+  (assert-true (pqc-mlkem-verify 768) "K6 ML-KEM-768 verified")
+  (assert-true (pqc-mldsa-verify 65 "eshkol-test") "K6 ML-DSA-65 verified"))
+
+;; 3. D2-D11 Frontier Domains inside OALR region
+(with-quantum-region
+  (let ((tm (tcad-transmon 20.0 0.25 0.0 16)))
+    (assert-true (< (cdr (assoc 'anharmonicity-ghz tm)) 0.0) "D2 Transmon anharmonicity < 0"))
+  (assert-true (not (= (qwz-chern -1.0 20) 0)) "D3 QWZ Chern nontrivial")
+  (with-h2-hamiltonian 0.74
+    (lambda (h2)
+      (assert-true (< (vqe-exact-energy h2) -1.0) "D4 H2 FCI energy < -1 Ha")))
+  (let ((tp (fermion-taper-z2-h2 0.74 FERMION-MAP-PARITY)))
+    (assert-true (> (cdr (assoc 'num-removed tp)) 0) "D4 Z2 tapering removes qubits"))
+  (let ((qsp (qsp-eval-wx 0.5 #(0.25 -0.5 0.25))))
+    (assert-true (<= (+ (* (car qsp) (car qsp)) (* (cdr qsp) (cdr qsp))) 1.0001)
+                 "D8 QSP |P(x)|^2 <= 1"))
+  (let ((tl (ml-tt-lora-compress-demo 8 8 2)))
+    (assert-true (< (cdr (assoc 'compressed-params tl)) (cdr (assoc 'dense-params tl)))
+                 "D11 TT-LoRA compresses parameter count")))
+
+(assert-true (= (quantum-live-handles) 0) "zero leaked handles after K0-D11 tests")
+(display "PASS: test_kernels_domains\n")

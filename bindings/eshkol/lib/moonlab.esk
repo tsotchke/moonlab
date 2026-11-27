@@ -1,0 +1,74 @@
+;;
+;; moonlab.esk - Top-level Eshkol barrel module for Moonlab Quantum Simulator v1.4.0
+;;
+;; Importing `(require moonlab)` loads the complete layered stack:
+;;   1. moonlab.ffi             — Fixed-arity C ABI 1.0.0 FFI to libmoonlab_eshkol
+;;   2. moonlab.linear_quantum  — HoTT Linear (QState N) + OALR with-quantum-region
+;;   3. moonlab.kernels         — K0-K6 kernels (ND/SPD/TN/OpenSys/QEC/IR/PQC)
+;;   4. moonlab.domains         — D2-D11 domains (TCAD/Materials/Chem/SciML/Net/ML)
+;;   5. moonlab.autodiff        — AD_NODE_CUSTOM exact reverse-mode VJP & QNG
+;;   6. moonlab.oracle          — Exact-rational unitarity, GF(2) CSS & QCEC oracles
+;;   7. moonlab.planner         — Active-inference backend strategist & symbolic KB
+;;   8. moonlab.agentic         — Autonomous discovery/experiment agents & JSON bridge
+;;
+
+(require moonlab.ffi)
+(require moonlab.linear_quantum)
+(require moonlab.kernels)
+(require moonlab.domains)
+(require moonlab.autodiff)
+(require moonlab.oracle)
+(require moonlab.planner)
+(require moonlab.agentic)
+
+(provide
+ ;; Core ABI & OALR + HoTT Linear Bedrock
+ moonlab-abi-info
+ moonlab-capabilities
+ with-quantum-region
+ call-with-quantum-region
+ quantum-region-depth
+ quantum-live-handles
+ qstate-alloc
+ qstate-alloc-gpu
+ qstate-drop!
+ qstate-num-qubits
+ qstate-remaining-qubits
+ qstate-live?
+ apply-h apply-x apply-y apply-z apply-s apply-t
+ apply-rx apply-ry apply-rz apply-cnot apply-cz apply-swap apply-toffoli
+ pipe-gates
+ measure!
+ measure-all!
+ borrow-expect-z borrow-expect-x borrow-expect-y borrow-corr-zz
+ borrow-prob borrow-norm-sq borrow-bipartite-entropy borrow-state-view borrow-fidelity
+
+ ;; High-level Kernels, Domains, Autodiff & Oracles
+ prepare-bell-state
+ with-nd-state nd-telemetry
+ with-spd-observable spd-tfim-2d-quench
+ with-mps with-ca-mps dmrg-tfim-energy with-tdvp-tfim ipeps-tfim qtci-sin-quadrature
+ lindblad-qubit-decay heom-qubit-evolve tempo-spin-boson grape-optimize-1q-x
+ with-clifford-tableau qldpc-decode qldpc-decode-erasure-steane magic-state-cultivation mwpm-decode-rep-chain
+ with-circuit-ir with-parsed-qasm3 ir-optimize-zx ir-synthesize-rz! ir-route-sabre-line ir-check-equivalence qre-estimate
+ qrng-u64 bell-chsh pqc-verify-full-suite
+ tcad-transmon tcad-fab-yield dmft-hubbard qwz-chern
+ with-h2-hamiltonian vqe-exact-energy vqe-optimize fermion-taper-z2-h2 chem-sqd-h2 chem-adapt-select-h2
+ qsp-eval-wx pde-carleman-burgers iqae-estimate net-repeater bio-fmo-7site anneal-ising-chain
+ ml-diagnose-trainability ml-tt-lora-compress-demo
+ with-diff-circuit quantum-circuit-vjp quantum-vqe-vjp quantum-qnn-vjp quantum-vqe-natural-gradient
+ make-custom-vjp-op quantum-chain-vjp quantum-adam-optimize quantum-qng-optimize
+ oracle-exact-unitary? oracle-standard-gate-library-valid? oracle-css-commutes?
+ oracle-bell-state-valid? oracle-rayleigh-ritz-bound? oracle-qcec-equivalent? oracle-verify-bundle
+
+ ;; Agentic Intelligence & Tool Bridge
+ make-circuit-profile analyze-qasm3-profile planner-select-backend planner-execute-profile
+ strategist-plan-and-run
+ circuit-discovery-agent
+ experiment-agent-vqe
+ experiment-agent-qldpc
+ experiment-agent-materials-tcad
+ moonlab-agent-tool-schema
+ moonlab-agent-dispatch
+ moonlab-agent-dispatch-json
+ receipt->json)

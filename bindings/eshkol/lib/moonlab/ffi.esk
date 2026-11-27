@@ -1,0 +1,681 @@
+;;
+;; moonlab/ffi.esk - Complete fixed-arity C ABI 1.0.0 FFI bindings to libmoonlab_eshkol
+;;
+;; Maps every ml_esk_* entry point in bindings/eshkol/include/moonlab_eshkol.h
+;; into Eshkol using fixed-arity primitive types only (void, i32, i64, double, ptr),
+;; safe on arm64 AAPCS64 and x86_64 SysV ABI.
+;;
+
+(require core.capabilities)
+
+(provide
+ ;; Error & ABI helpers
+ moonlab-last-error
+ moonlab-check-rc!
+ moonlab-check-handle!
+ moonlab-check-real!
+ moonlab-abi-info
+ moonlab-capabilities
+ moonlab-stage-params!
+ moonlab-read-grads
+
+ ;; 0. ABI Introspection & Scratchpad
+ ml-abi-version-packed-raw
+ ml-runtime-feature-flags-raw
+ ml-runtime-max-qubits-raw
+ ml-runtime-state-dtype-raw
+ ml-last-error-raw
+ ml-status-string-raw
+ ml-result-get-f64-raw
+ ml-result-get-i64-raw
+ ml-result-count-raw
+
+ ;; 1. OALR Arena Lifecycle
+ ml-arena-scope-begin-raw
+ ml-arena-scope-end-raw
+ ml-arena-scope-depth-raw
+ ml-arena-register-state-raw
+ ml-arena-register-nd-state-raw
+ ml-arena-register-ca-mps-raw
+ ml-arena-register-tdvp-raw
+ ml-arena-register-circuit-raw
+ ml-arena-register-hamiltonian-raw
+ ml-arena-register-pauli-sum-raw
+ ml-arena-register-diff-circuit-raw
+ ml-arena-register-clifford-raw
+ ml-arena-register-mps-raw
+ ml-arena-detach-raw
+ ml-live-handle-count-raw
+ ml-reset-all-handles-raw
+
+ ;; 2. Zero-copy Views
+ ml-state-data-ptr-raw
+ ml-state-data-len-f64-raw
+
+ ;; 3. Dense Statevector Core
+ ml-state-create-raw
+ ml-state-create-gpu-raw
+ ml-state-clone-raw
+ ml-state-destroy-raw
+ ml-state-reset-raw
+ ml-state-num-qubits-raw
+ ml-state-sync-to-host-raw
+ ml-state-sync-from-host-raw
+ ml-state-h-raw
+ ml-state-x-raw
+ ml-state-y-raw
+ ml-state-z-raw
+ ml-state-s-raw
+ ml-state-sdg-raw
+ ml-state-t-raw
+ ml-state-tdg-raw
+ ml-state-phase-raw
+ ml-state-rx-raw
+ ml-state-ry-raw
+ ml-state-rz-raw
+ ml-state-u3-raw
+ ml-state-cnot-raw
+ ml-state-cz-raw
+ ml-state-swap-raw
+ ml-state-cphase-raw
+ ml-state-crx-raw
+ ml-state-cry-raw
+ ml-state-crz-raw
+ ml-state-toffoli-raw
+ ml-state-fredkin-raw
+ ml-state-measure-raw
+ ml-state-expect-z-raw
+ ml-state-expect-x-raw
+ ml-state-expect-y-raw
+ ml-state-corr-zz-raw
+ ml-state-prob-raw
+ ml-state-amp-re-raw
+ ml-state-amp-im-raw
+ ml-state-norm-sq-raw
+ ml-state-fidelity-raw
+ ml-state-bipartite-entropy-raw
+
+ ;; 4. K0 Non-Dense & Adaptive Router
+ ml-nd-create-raw
+ ml-nd-create-sector-raw
+ ml-nd-destroy-raw
+ ml-nd-h-raw
+ ml-nd-x-raw
+ ml-nd-y-raw
+ ml-nd-z-raw
+ ml-nd-s-raw
+ ml-nd-t-raw
+ ml-nd-rx-raw
+ ml-nd-ry-raw
+ ml-nd-rz-raw
+ ml-nd-cnot-raw
+ ml-nd-cz-raw
+ ml-nd-swap-raw
+ ml-nd-givens-raw
+ ml-nd-convert-raw
+ ml-nd-expect-pauli-str-raw
+ ml-nd-norm-sq-raw
+ ml-nd-telemetry-raw
+
+ ;; 5. K1 Wide Symplectic SPD
+ ml-spd-create-raw
+ ml-spd-destroy-raw
+ ml-spd-add-term-raw
+ ml-spd-apply-h-raw
+ ml-spd-apply-s-raw
+ ml-spd-apply-cnot-raw
+ ml-spd-apply-cz-raw
+ ml-spd-apply-pauli-rot-raw
+ ml-spd-apply-depolarizing-raw
+ ml-spd-apply-dephasing-raw
+ ml-spd-expect-zero-raw
+ ml-spd-l1-norm-raw
+ ml-spd-trunc-bound-raw
+ ml-spd-term-count-raw
+ ml-spd-tfim-2d-quench-raw
+
+ ;; 6. K2 Tensor Networks
+ ml-mps-create-raw
+ ml-mps-destroy-raw
+ ml-mps-num-qubits-raw
+ ml-mps-max-bond-dim-raw
+ ml-ca-mps-create-raw
+ ml-ca-mps-destroy-raw
+ ml-ca-mps-h-raw
+ ml-ca-mps-s-raw
+ ml-ca-mps-cnot-raw
+ ml-ca-mps-cz-raw
+ ml-ca-mps-rx-raw
+ ml-ca-mps-ry-raw
+ ml-ca-mps-rz-raw
+ ml-ca-mps-t-raw
+ ml-ca-mps-bond-dim-raw
+ ml-ca-mps-norm-raw
+ ml-ca-mps-prob-z-raw
+ ml-dmrg-tfim-energy-raw
+ ml-dmrg-heisenberg-energy-raw
+ ml-tdvp-create-heisenberg-raw
+ ml-tdvp-create-tfim-raw
+ ml-tdvp-step-raw
+ ml-tdvp-evolve-to-raw
+ ml-tdvp-current-time-raw
+ ml-tdvp-current-energy-raw
+ ml-tdvp-current-norm-raw
+ ml-tdvp-current-max-bond-raw
+ ml-tdvp-destroy-raw
+ ml-ipeps-tfim-run-raw
+ ml-qtci-sin-quadrature-raw
+ ml-tn-plan-chain-raw
+
+ ;; 7. K3 Open Systems & Metrology
+ ml-lindblad-qubit-decay-raw
+ ml-heom-qubit-evolve-raw
+ ml-tempo-spin-boson-raw
+ ml-grape-1q-x-gate-raw
+ ml-qfi-qubit-z-raw
+ ml-nv-magnetometry-raw
+
+ ;; 8. K4 Clifford, qLDPC, MWPM, Cultivation
+ ml-clifford-create-raw
+ ml-clifford-destroy-raw
+ ml-clifford-h-raw
+ ml-clifford-s-raw
+ ml-clifford-cnot-raw
+ ml-clifford-cz-raw
+ ml-clifford-measure-raw
+ ml-qldpc-decode-code-raw
+ ml-qldpc-decode-erasure-steane-raw
+ ml-magic-state-cultivation-raw
+ ml-mwpm-decode-rep-chain-raw
+
+ ;; 9. K5 Circuit IR, ZX, Gridsynth, SABRE, QCEC, QRE
+ ml-ir-create-raw
+ ml-ir-parse-qasm3-raw
+ ml-ir-destroy-raw
+ ml-ir-num-qubits-raw
+ ml-ir-num-ops-raw
+ ml-ir-append-gate-raw
+ ml-ir-emit-qasm3-raw
+ ml-ir-emit-qir-raw
+ ml-ir-execute-k0-raw
+ ml-ir-optimize-zx-raw
+ ml-ir-synthesize-rz-raw
+ ml-ir-route-sabre-line-raw
+ ml-ir-check-equivalence-raw
+ ml-qre-estimate-raw
+ ml-cryptanalysis-estimate-raw
+
+ ;; 10. K6 PQC & QRNG
+ ml-qrng-bytes-raw
+ ml-qrng-u64-raw
+ ml-qrng-status-raw
+ ml-bell-chsh-raw
+ ml-eat-diqrng-certify-raw
+ ml-mlkem-roundtrip-check-raw
+ ml-mldsa-roundtrip-raw
+ ml-slhdsa-roundtrip-raw
+ ml-fndsa-roundtrip-raw
+ ml-hqc-roundtrip-raw
+
+ ;; 11. D2-D11 Frontier Domains & Annealing
+ ml-tcad-transmon-raw
+ ml-tcad-fluxonium-raw
+ ml-tcad-pyepr-raw
+ ml-tcad-tls-t1-raw
+ ml-tcad-fab-yield-raw
+ ml-tcad-sige-valley-raw
+ ml-hw-rydberg-raw
+ ml-hw-trapped-ion-raw
+ ml-photonic-gkp-error-raw
+ ml-dmft-hubbard-raw
+ ml-materials-flatband-superfluid-raw
+ ml-lgt-schwinger-raw
+ ml-lgt-sun-plaquette-raw
+ ml-qwz-chern-raw
+ ml-ssh-winding-raw
+ ml-kitaev-z2-raw
+ ml-kane-mele-z2-raw
+ ml-bhz-z2-raw
+ ml-hofstadter-chern-raw
+ ml-qwz-curvature-at-raw
+ ml-haldane-curvature-at-raw
+ ml-vqe-h2-create-raw
+ ml-vqe-lih-create-raw
+ ml-vqe-h2o-create-raw
+ ml-vqe-pauli-create-raw
+ ml-vqe-pauli-add-term-raw
+ ml-vqe-hamiltonian-destroy-raw
+ ml-vqe-hamiltonian-num-qubits-raw
+ ml-vqe-exact-energy-raw
+ ml-vqe-optimize-raw
+ ml-vqe-energy-staged-raw
+ ml-fermion-taper-z2-h2-raw
+ ml-chem-sqd-h2-raw
+ ml-chem-skqd-h2-raw
+ ml-chem-adapt-select-h2-raw
+ ml-chem-vibronic-holstein-raw
+ ml-qsp-eval-wx-staged-raw
+ ml-pde-carleman-burgers-raw
+ ml-pde-schrodingerisation-heat-raw
+ ml-iqae-estimate-raw
+ ml-shadows-predict-z0-raw
+ ml-gst-reconstruct-1q-x-raw
+ ml-net-repeater-raw
+ ml-net-qkd-rates-raw
+ ml-hep-neutrino-raw
+ ml-hep-syk-otoc-raw
+ ml-bio-fmo-7site-raw
+ ml-bio-quantum-battery-raw
+ ml-anneal-ising-chain-raw
+ ml-ml-diagnose-trainability-raw
+ ml-ml-tt-lora-compress-demo-raw
+ ml-ml-born-sample-stats-raw
+ ml-ml-qbm-free-energy-chain-raw
+
+ ;; 12. Differentiable Circuit & Staged VJP
+ ml-diff-circuit-create-raw
+ ml-diff-circuit-destroy-raw
+ ml-diff-circuit-num-params-raw
+ ml-diff-circuit-h-raw
+ ml-diff-circuit-cnot-raw
+ ml-diff-circuit-rx-raw
+ ml-diff-circuit-ry-raw
+ ml-diff-circuit-rz-raw
+ ml-vjp-param-reset-raw
+ ml-vjp-param-set-raw
+ ml-vjp-grad-get-raw
+ ml-vjp-circuit-staged-raw
+ ml-vjp-vqe-staged-raw
+ ml-vjp-qnn-staged-raw
+ ml-vqe-natural-grad-staged-raw)
+
+;; ===========================================================================
+;; 0. ABI Introspection & Thread-Local Result Scratchpad
+;; ===========================================================================
+
+(extern i64    ml-abi-version-packed-raw               :real ml_esk_abi_version_packed)
+(extern i64    ml-runtime-feature-flags-raw            :real ml_esk_runtime_feature_flags)
+(extern i32    ml-runtime-max-qubits-raw               :real ml_esk_runtime_max_qubits)
+(extern i32    ml-runtime-state-dtype-raw              :real ml_esk_runtime_state_dtype)
+(extern i32    ml-last-error-raw              ptr i64  :real ml_esk_last_error)
+(extern ptr    ml-status-string-raw           i32 i32  :real ml_esk_status_string)
+(extern double ml-result-get-f64-raw          i32      :real ml_esk_result_get_f64)
+(extern i64    ml-result-get-i64-raw          i32      :real ml_esk_result_get_i64)
+(extern i32    ml-result-count-raw                     :real ml_esk_result_count)
+
+;; ===========================================================================
+;; 1. OALR Arena / Region Lifecycle
+;; ===========================================================================
+
+(extern i64    ml-arena-scope-begin-raw                :real ml_esk_arena_scope_begin)
+(extern i64    ml-arena-scope-end-raw         i64      :real ml_esk_arena_scope_end)
+(extern i64    ml-arena-scope-depth-raw                :real ml_esk_arena_scope_depth)
+(extern i32    ml-arena-register-state-raw    i64      :real ml_esk_arena_register_state)
+(extern i32    ml-arena-register-nd-state-raw i64      :real ml_esk_arena_register_nd_state)
+(extern i32    ml-arena-register-ca-mps-raw   i64      :real ml_esk_arena_register_ca_mps)
+(extern i32    ml-arena-register-tdvp-raw     i64      :real ml_esk_arena_register_tdvp)
+(extern i32    ml-arena-register-circuit-raw  i64      :real ml_esk_arena_register_circuit)
+(extern i32    ml-arena-register-hamiltonian-raw i64   :real ml_esk_arena_register_hamiltonian)
+(extern i32    ml-arena-register-pauli-sum-raw i64     :real ml_esk_arena_register_pauli_sum)
+(extern i32    ml-arena-register-diff-circuit-raw i64  :real ml_esk_arena_register_diff_circuit)
+(extern i32    ml-arena-register-clifford-raw i64      :real ml_esk_arena_register_clifford)
+(extern i32    ml-arena-register-mps-raw      i64      :real ml_esk_arena_register_mps)
+(extern i32    ml-arena-detach-raw            i32 i64  :real ml_esk_arena_detach)
+(extern i64    ml-live-handle-count-raw                :real ml_esk_live_handle_count)
+(extern void   ml-reset-all-handles-raw                :real ml_esk_reset_all_handles)
+
+;; ===========================================================================
+;; 2. Zero-Copy Tensor / Buffer View Bridges
+;; ===========================================================================
+
+(extern ptr    ml-state-data-ptr-raw          i64      :real ml_esk_state_data_ptr)
+(extern i64    ml-state-data-len-f64-raw      i64      :real ml_esk_state_data_len_f64)
+
+;; ===========================================================================
+;; 3. Dense Statevector Core
+;; ===========================================================================
+
+(extern i64    ml-state-create-raw            i32                 :real ml_esk_state_create)
+(extern i64    ml-state-create-gpu-raw        i32                 :real ml_esk_state_create_gpu)
+(extern i64    ml-state-clone-raw             i64                 :real ml_esk_state_clone)
+(extern void   ml-state-destroy-raw           i64                 :real ml_esk_state_destroy)
+(extern i32    ml-state-reset-raw             i64                 :real ml_esk_state_reset)
+(extern i32    ml-state-num-qubits-raw        i64                 :real ml_esk_state_num_qubits)
+(extern i32    ml-state-sync-to-host-raw      i64                 :real ml_esk_state_sync_to_host)
+(extern i32    ml-state-sync-from-host-raw    i64                 :real ml_esk_state_sync_from_host)
+(extern i32    ml-state-h-raw                 i64 i32             :real ml_esk_state_h)
+(extern i32    ml-state-x-raw                 i64 i32             :real ml_esk_state_x)
+(extern i32    ml-state-y-raw                 i64 i32             :real ml_esk_state_y)
+(extern i32    ml-state-z-raw                 i64 i32             :real ml_esk_state_z)
+(extern i32    ml-state-s-raw                 i64 i32             :real ml_esk_state_s)
+(extern i32    ml-state-sdg-raw               i64 i32             :real ml_esk_state_sdg)
+(extern i32    ml-state-t-raw                 i64 i32             :real ml_esk_state_t)
+(extern i32    ml-state-tdg-raw               i64 i32             :real ml_esk_state_tdg)
+(extern i32    ml-state-phase-raw             i64 i32 double      :real ml_esk_state_phase)
+(extern i32    ml-state-rx-raw                i64 i32 double      :real ml_esk_state_rx)
+(extern i32    ml-state-ry-raw                i64 i32 double      :real ml_esk_state_ry)
+(extern i32    ml-state-rz-raw                i64 i32 double      :real ml_esk_state_rz)
+(extern i32    ml-state-u3-raw                i64 i32 double double double :real ml_esk_state_u3)
+(extern i32    ml-state-cnot-raw              i64 i32 i32         :real ml_esk_state_cnot)
+(extern i32    ml-state-cz-raw                i64 i32 i32         :real ml_esk_state_cz)
+(extern i32    ml-state-swap-raw              i64 i32 i32         :real ml_esk_state_swap)
+(extern i32    ml-state-cphase-raw            i64 i32 i32 double  :real ml_esk_state_cphase)
+(extern i32    ml-state-crx-raw               i64 i32 i32 double  :real ml_esk_state_crx)
+(extern i32    ml-state-cry-raw               i64 i32 i32 double  :real ml_esk_state_cry)
+(extern i32    ml-state-crz-raw               i64 i32 i32 double  :real ml_esk_state_crz)
+(extern i32    ml-state-toffoli-raw           i64 i32 i32 i32     :real ml_esk_state_toffoli)
+(extern i32    ml-state-fredkin-raw           i64 i32 i32 i32     :real ml_esk_state_fredkin)
+(extern i32    ml-state-measure-raw           i64 i32             :real ml_esk_state_measure)
+(extern double ml-state-expect-z-raw          i64 i32             :real ml_esk_state_expect_z)
+(extern double ml-state-expect-x-raw          i64 i32             :real ml_esk_state_expect_x)
+(extern double ml-state-expect-y-raw          i64 i32             :real ml_esk_state_expect_y)
+(extern double ml-state-corr-zz-raw           i64 i32 i32         :real ml_esk_state_corr_zz)
+(extern double ml-state-prob-raw              i64 i64             :real ml_esk_state_prob)
+(extern double ml-state-amp-re-raw            i64 i64             :real ml_esk_state_amp_re)
+(extern double ml-state-amp-im-raw            i64 i64             :real ml_esk_state_amp_im)
+(extern double ml-state-norm-sq-raw           i64                 :real ml_esk_state_norm_sq)
+(extern double ml-state-fidelity-raw          i64 i64             :real ml_esk_state_fidelity)
+(extern double ml-state-bipartite-entropy-raw i64 i32             :real ml_esk_state_bipartite_entropy)
+
+;; ===========================================================================
+;; 4. K0 — Non-Dense & Adaptive Router
+;; ===========================================================================
+
+(extern i64    ml-nd-create-raw               i32 i32 double i64      :real ml_esk_nd_create)
+(extern i64    ml-nd-create-sector-raw        i32 i32 i32 i32 i32     :real ml_esk_nd_create_sector)
+(extern void   ml-nd-destroy-raw              i64                     :real ml_esk_nd_destroy)
+(extern i32    ml-nd-h-raw                    i64 i32                 :real ml_esk_nd_h)
+(extern i32    ml-nd-x-raw                    i64 i32                 :real ml_esk_nd_x)
+(extern i32    ml-nd-y-raw                    i64 i32                 :real ml_esk_nd_y)
+(extern i32    ml-nd-z-raw                    i64 i32                 :real ml_esk_nd_z)
+(extern i32    ml-nd-s-raw                    i64 i32                 :real ml_esk_nd_s)
+(extern i32    ml-nd-t-raw                    i64 i32                 :real ml_esk_nd_t)
+(extern i32    ml-nd-rx-raw                   i64 i32 double          :real ml_esk_nd_rx)
+(extern i32    ml-nd-ry-raw                   i64 i32 double          :real ml_esk_nd_ry)
+(extern i32    ml-nd-rz-raw                   i64 i32 double          :real ml_esk_nd_rz)
+(extern i32    ml-nd-cnot-raw                 i64 i32 i32             :real ml_esk_nd_cnot)
+(extern i32    ml-nd-cz-raw                   i64 i32 i32             :real ml_esk_nd_cz)
+(extern i32    ml-nd-swap-raw                 i64 i32 i32             :real ml_esk_nd_swap)
+(extern i32    ml-nd-givens-raw               i64 i32 i32 double      :real ml_esk_nd_givens)
+(extern i32    ml-nd-convert-raw              i64 i32                 :real ml_esk_nd_convert)
+(extern double ml-nd-expect-pauli-str-raw     i64 ptr                 :real ml_esk_nd_expect_pauli_str)
+(extern double ml-nd-norm-sq-raw              i64                     :real ml_esk_nd_norm_sq)
+(extern i32    ml-nd-telemetry-raw            i64                     :real ml_esk_nd_telemetry)
+
+;; ===========================================================================
+;; 5. K1 — Wide Symplectic Sparse Pauli Dynamics (SPD)
+;; ===========================================================================
+
+(extern i64    ml-spd-create-raw              i32 i32                             :real ml_esk_spd_create)
+(extern void   ml-spd-destroy-raw             i64                                 :real ml_esk_spd_destroy)
+(extern i32    ml-spd-add-term-raw            i64 ptr double double               :real ml_esk_spd_add_term)
+(extern i32    ml-spd-apply-h-raw             i64 i32                             :real ml_esk_spd_apply_h)
+(extern i32    ml-spd-apply-s-raw             i64 i32                             :real ml_esk_spd_apply_s)
+(extern i32    ml-spd-apply-cnot-raw          i64 i32 i32                         :real ml_esk_spd_apply_cnot)
+(extern i32    ml-spd-apply-cz-raw            i64 i32 i32                         :real ml_esk_spd_apply_cz)
+(extern i32    ml-spd-apply-pauli-rot-raw     i64 ptr double i32 i32 double       :real ml_esk_spd_apply_pauli_rot)
+(extern i32    ml-spd-apply-depolarizing-raw  i64 i32 double                      :real ml_esk_spd_apply_depolarizing)
+(extern i32    ml-spd-apply-dephasing-raw     i64 i32 double                      :real ml_esk_spd_apply_dephasing)
+(extern double ml-spd-expect-zero-raw         i64                                 :real ml_esk_spd_expect_zero)
+(extern double ml-spd-l1-norm-raw             i64                                 :real ml_esk_spd_l1_norm)
+(extern double ml-spd-trunc-bound-raw         i64                                 :real ml_esk_spd_trunc_bound)
+(extern i64    ml-spd-term-count-raw          i64                                 :real ml_esk_spd_term_count)
+(extern i32    ml-spd-tfim-2d-quench-raw      i32 i32 double double double i32 double i32 i32 i32 double :real ml_esk_spd_tfim_2d_quench)
+
+;; ===========================================================================
+;; 6. K2 — Tensor Networks (MPS, CA-MPS, DMRG, TDVP, iPEPS, QTCI, Planner)
+;; ===========================================================================
+
+(extern i64    ml-mps-create-raw              i32 i32 double                      :real ml_esk_mps_create)
+(extern void   ml-mps-destroy-raw             i64                                 :real ml_esk_mps_destroy)
+(extern i32    ml-mps-num-qubits-raw          i64                                 :real ml_esk_mps_num_qubits)
+(extern i32    ml-mps-max-bond-dim-raw        i64                                 :real ml_esk_mps_max_bond_dim)
+(extern i64    ml-ca-mps-create-raw           i32 i32                             :real ml_esk_ca_mps_create)
+(extern void   ml-ca-mps-destroy-raw          i64                                 :real ml_esk_ca_mps_destroy)
+(extern i32    ml-ca-mps-h-raw                i64 i32                             :real ml_esk_ca_mps_h)
+(extern i32    ml-ca-mps-s-raw                i64 i32                             :real ml_esk_ca_mps_s)
+(extern i32    ml-ca-mps-cnot-raw             i64 i32 i32                         :real ml_esk_ca_mps_cnot)
+(extern i32    ml-ca-mps-cz-raw               i64 i32 i32                         :real ml_esk_ca_mps_cz)
+(extern i32    ml-ca-mps-rx-raw               i64 i32 double                      :real ml_esk_ca_mps_rx)
+(extern i32    ml-ca-mps-ry-raw               i64 i32 double                      :real ml_esk_ca_mps_ry)
+(extern i32    ml-ca-mps-rz-raw               i64 i32 double                      :real ml_esk_ca_mps_rz)
+(extern i32    ml-ca-mps-t-raw                i64 i32                             :real ml_esk_ca_mps_t)
+(extern i32    ml-ca-mps-bond-dim-raw         i64                                 :real ml_esk_ca_mps_bond_dim)
+(extern double ml-ca-mps-norm-raw             i64                                 :real ml_esk_ca_mps_norm)
+(extern double ml-ca-mps-prob-z-raw           i64 i32                             :real ml_esk_ca_mps_prob_z)
+(extern double ml-dmrg-tfim-energy-raw        i32 double i32 i32                  :real ml_esk_dmrg_tfim_energy)
+(extern double ml-dmrg-heisenberg-energy-raw  i32 double double double i32 i32    :real ml_esk_dmrg_heisenberg_energy)
+(extern i64    ml-tdvp-create-heisenberg-raw  i32 double double double i32 i32 double i32 double :real ml_esk_tdvp_create_heisenberg)
+(extern i64    ml-tdvp-create-tfim-raw        i32 double double i32 i32 double i32 double        :real ml_esk_tdvp_create_tfim)
+(extern i32    ml-tdvp-step-raw               i64                                 :real ml_esk_tdvp_step)
+(extern i32    ml-tdvp-evolve-to-raw          i64 double                          :real ml_esk_tdvp_evolve_to)
+(extern double ml-tdvp-current-time-raw       i64                                 :real ml_esk_tdvp_current_time)
+(extern double ml-tdvp-current-energy-raw     i64                                 :real ml_esk_tdvp_current_energy)
+(extern double ml-tdvp-current-norm-raw       i64                                 :real ml_esk_tdvp_current_norm)
+(extern i32    ml-tdvp-current-max-bond-raw   i64                                 :real ml_esk_tdvp_current_max_bond)
+(extern void   ml-tdvp-destroy-raw            i64                                 :real ml_esk_tdvp_destroy)
+(extern i32    ml-ipeps-tfim-run-raw          i32 i32 double double double i32 i32 :real ml_esk_ipeps_tfim_run)
+(extern i32    ml-qtci-sin-quadrature-raw     double double double i32 i32 double :real ml_esk_qtci_sin_quadrature)
+(extern i32    ml-tn-plan-chain-raw           i32 i32 i64 i64                     :real ml_esk_tn_plan_chain)
+
+;; ===========================================================================
+;; 7. K3 — Open Systems, GRAPE Pulse Control & Quantum Metrology
+;; ===========================================================================
+
+(extern i32    ml-lindblad-qubit-decay-raw    double double double i32            :real ml_esk_lindblad_qubit_decay)
+(extern i32    ml-heom-qubit-evolve-raw       double double double double i32 double i32 :real ml_esk_heom_qubit_evolve)
+(extern i32    ml-tempo-spin-boson-raw        double double double double double double i32 i32 :real ml_esk_tempo_spin_boson)
+(extern i32    ml-grape-1q-x-gate-raw         i32 double i32 double double        :real ml_esk_grape_1q_x_gate)
+(extern i32    ml-qfi-qubit-z-raw             double                              :real ml_esk_qfi_qubit_z)
+(extern i32    ml-nv-magnetometry-raw         double double double double double i32 :real ml_esk_nv_magnetometry)
+
+;; ===========================================================================
+;; 8. K4 — Clifford Stabilizer, qLDPC, MWPM & Magic State Cultivation
+;; ===========================================================================
+
+(extern i64    ml-clifford-create-raw         i32                                 :real ml_esk_clifford_create)
+(extern void   ml-clifford-destroy-raw        i64                                 :real ml_esk_clifford_destroy)
+(extern i32    ml-clifford-h-raw              i64 i32                             :real ml_esk_clifford_h)
+(extern i32    ml-clifford-s-raw              i64 i32                             :real ml_esk_clifford_s)
+(extern i32    ml-clifford-cnot-raw           i64 i32 i32                         :real ml_esk_clifford_cnot)
+(extern i32    ml-clifford-cz-raw             i64 i32 i32                         :real ml_esk_clifford_cz)
+(extern i32    ml-clifford-measure-raw        i64 i32 i64                         :real ml_esk_clifford_measure)
+(extern i32    ml-qldpc-decode-code-raw       i32 i32 i32 double i32 i64          :real ml_esk_qldpc_decode_code)
+(extern i32    ml-qldpc-decode-erasure-steane-raw i32 i32                         :real ml_esk_qldpc_decode_erasure_steane)
+(extern i32    ml-magic-state-cultivation-raw i32 double i32 i64                  :real ml_esk_magic_state_cultivation)
+(extern i32    ml-mwpm-decode-rep-chain-raw   i32 i32 i32 double i32              :real ml_esk_mwpm_decode_rep_chain)
+
+;; ===========================================================================
+;; 9. K5 — Circuit IR (OpenQASM 3, QIR, ZX, Gridsynth, SABRE, QCEC, QRE)
+;; ===========================================================================
+
+(extern i64    ml-ir-create-raw               i32 i32                             :real ml_esk_ir_create)
+(extern i64    ml-ir-parse-qasm3-raw          ptr                                 :real ml_esk_ir_parse_qasm3)
+(extern void   ml-ir-destroy-raw              i64                                 :real ml_esk_ir_destroy)
+(extern i32    ml-ir-num-qubits-raw           i64                                 :real ml_esk_ir_num_qubits)
+(extern i32    ml-ir-num-ops-raw              i64                                 :real ml_esk_ir_num_ops)
+(extern i32    ml-ir-append-gate-raw          i64 i32 i32 i32 i32 double          :real ml_esk_ir_append_gate)
+(extern i32    ml-ir-emit-qasm3-raw           i64 ptr i64                         :real ml_esk_ir_emit_qasm3)
+(extern i32    ml-ir-emit-qir-raw             i64 ptr ptr i64                     :real ml_esk_ir_emit_qir)
+(extern i32    ml-ir-execute-k0-raw           i64 i64 i64                         :real ml_esk_ir_execute_k0)
+(extern i64    ml-ir-optimize-zx-raw          i64                                 :real ml_esk_ir_optimize_zx)
+(extern i32    ml-ir-synthesize-rz-raw        double double i64 i32               :real ml_esk_ir_synthesize_rz)
+(extern i64    ml-ir-route-sabre-line-raw     i64 i32 double                      :real ml_esk_ir_route_sabre_line)
+(extern i32    ml-ir-check-equivalence-raw    i64 i64 double                      :real ml_esk_ir_check_equivalence)
+(extern i32    ml-qre-estimate-raw            i64 double double double            :real ml_esk_qre_estimate)
+(extern i32    ml-cryptanalysis-estimate-raw  i32 i32 double                      :real ml_esk_cryptanalysis_estimate)
+
+;; ===========================================================================
+;; 10. K6 — Post-Quantum Cryptography Suite & Bell-Certified QRNG
+;; ===========================================================================
+
+(extern i32    ml-qrng-bytes-raw              ptr i64                             :real ml_esk_qrng_bytes)
+(extern i64    ml-qrng-u64-raw                                                    :real ml_esk_qrng_u64)
+(extern i32    ml-qrng-status-raw                                                 :real ml_esk_qrng_status)
+(extern double ml-bell-chsh-raw               i32                                 :real ml_esk_bell_chsh)
+(extern i32    ml-eat-diqrng-certify-raw      double i64 double double            :real ml_esk_eat_diqrng_certify)
+(extern i32    ml-mlkem-roundtrip-check-raw   i32                                 :real ml_esk_mlkem_roundtrip_check)
+(extern i32    ml-mldsa-roundtrip-raw         i32 ptr                             :real ml_esk_mldsa_roundtrip)
+(extern i32    ml-slhdsa-roundtrip-raw        i32 ptr                             :real ml_esk_slhdsa_roundtrip)
+(extern i32    ml-fndsa-roundtrip-raw         i32 ptr                             :real ml_esk_fndsa_roundtrip)
+(extern i32    ml-hqc-roundtrip-raw           i32                                 :real ml_esk_hqc_roundtrip)
+
+;; ===========================================================================
+;; 11. D2-D11 Frontier Domains & Quantum Annealing
+;; ===========================================================================
+
+(extern i32    ml-tcad-transmon-raw           double double double i32            :real ml_esk_tcad_transmon)
+(extern i32    ml-tcad-fluxonium-raw          double double double double i32     :real ml_esk_tcad_fluxonium)
+(extern i32    ml-tcad-pyepr-raw              double double double double double double double :real ml_esk_tcad_pyepr)
+(extern i32    ml-tcad-tls-t1-raw             double double double double double double double double double double :real ml_esk_tcad_tls_t1)
+(extern i32    ml-tcad-fab-yield-raw          i32 double double double double i32 i64 :real ml_esk_tcad_fab_yield)
+(extern i32    ml-tcad-sige-valley-raw        double double double i32 i64        :real ml_esk_tcad_sige_valley)
+(extern i32    ml-hw-rydberg-raw              double double double double         :real ml_esk_hw_rydberg)
+(extern i32    ml-hw-trapped-ion-raw          double double double double         :real ml_esk_hw_trapped_ion)
+(extern double ml-photonic-gkp-error-raw      double double                       :real ml_esk_photonic_gkp_error)
+
+(extern i32    ml-dmft-hubbard-raw            double double double i32 i32        :real ml_esk_dmft_hubbard)
+(extern i32    ml-materials-flatband-superfluid-raw double double i32             :real ml_esk_materials_flatband_superfluid)
+(extern i32    ml-lgt-schwinger-raw           i32 double double double            :real ml_esk_lgt_schwinger)
+(extern i32    ml-lgt-sun-plaquette-raw       i32 double                          :real ml_esk_lgt_sun_plaquette)
+(extern i32    ml-qwz-chern-raw               double i32                          :real ml_esk_qwz_chern)
+(extern i32    ml-ssh-winding-raw             double double i32                   :real ml_esk_ssh_winding)
+(extern i32    ml-kitaev-z2-raw               double double double                :real ml_esk_kitaev_z2)
+(extern i32    ml-kane-mele-z2-raw            double double double double i32     :real ml_esk_kane_mele_z2)
+(extern i32    ml-bhz-z2-raw                  double double double i32            :real ml_esk_bhz_z2)
+(extern i32    ml-hofstadter-chern-raw        double i32 i32 i32 i32              :real ml_esk_hofstadter_chern)
+(extern i32    ml-qwz-curvature-at-raw        double double double                :real ml_esk_qwz_curvature_at)
+(extern i32    ml-haldane-curvature-at-raw    double double double double double double :real ml_esk_haldane_curvature_at)
+
+(extern i64    ml-vqe-h2-create-raw           double                              :real ml_esk_vqe_h2_create)
+(extern i64    ml-vqe-lih-create-raw          double                              :real ml_esk_vqe_lih_create)
+(extern i64    ml-vqe-h2o-create-raw                                              :real ml_esk_vqe_h2o_create)
+(extern i64    ml-vqe-pauli-create-raw        i32 i32 double i64                  :real ml_esk_vqe_pauli_create)
+(extern i32    ml-vqe-pauli-add-term-raw      i64 double ptr i32                  :real ml_esk_vqe_pauli_add_term)
+(extern void   ml-vqe-hamiltonian-destroy-raw i64                                 :real ml_esk_vqe_hamiltonian_destroy)
+(extern i32    ml-vqe-hamiltonian-num-qubits-raw i64                              :real ml_esk_vqe_hamiltonian_num_qubits)
+(extern double ml-vqe-exact-energy-raw        i64                                 :real ml_esk_vqe_exact_energy)
+(extern double ml-vqe-optimize-raw            i64 i32                             :real ml_esk_vqe_optimize)
+(extern double ml-vqe-energy-staged-raw       i64                                 :real ml_esk_vqe_energy_staged)
+(extern i32    ml-fermion-taper-z2-h2-raw     double i32                          :real ml_esk_fermion_taper_z2_h2)
+(extern i32    ml-chem-sqd-h2-raw             double                              :real ml_esk_chem_sqd_h2)
+(extern double ml-chem-skqd-h2-raw            double i32                          :real ml_esk_chem_skqd_h2)
+(extern i32    ml-chem-adapt-select-h2-raw    double double                       :real ml_esk_chem_adapt_select_h2)
+(extern i32    ml-chem-vibronic-holstein-raw  double double double double i32 double i32 :real ml_esk_chem_vibronic_holstein)
+
+(extern i32    ml-qsp-eval-wx-staged-raw      double i32                          :real ml_esk_qsp_eval_wx_staged)
+(extern i32    ml-pde-carleman-burgers-raw    double double double double i32     :real ml_esk_pde_carleman_burgers)
+(extern i32    ml-pde-schrodingerisation-heat-raw i32 double double               :real ml_esk_pde_schrodingerisation_heat)
+(extern i32    ml-iqae-estimate-raw           double double double i64            :real ml_esk_iqae_estimate)
+(extern double ml-shadows-predict-z0-raw      i64 i32 i32 i64                     :real ml_esk_shadows_predict_z0)
+(extern i32    ml-gst-reconstruct-1q-x-raw    double                              :real ml_esk_gst_reconstruct_1q_x)
+
+(extern i32    ml-net-repeater-raw            double i32 double double i32 double :real ml_esk_net_repeater)
+(extern i32    ml-net-qkd-rates-raw           double double double double         :real ml_esk_net_qkd_rates)
+(extern i32    ml-hep-neutrino-raw            i32 double double double i32        :real ml_esk_hep_neutrino)
+(extern i32    ml-hep-syk-otoc-raw            i32 double double i32 i64           :real ml_esk_hep_syk_otoc)
+(extern i32    ml-bio-fmo-7site-raw           double double double i32            :real ml_esk_bio_fmo_7site)
+(extern i32    ml-bio-quantum-battery-raw     i32 double double                   :real ml_esk_bio_quantum_battery)
+
+(extern i32    ml-anneal-ising-chain-raw      i32 double double double i32 i32 i64 :real ml_esk_anneal_ising_chain)
+
+(extern i32    ml-ml-diagnose-trainability-raw i32 i32 i32 i64                    :real ml_esk_ml_diagnose_trainability)
+(extern i32    ml-ml-tt-lora-compress-demo-raw i32 i32 i32                        :real ml_esk_ml_tt_lora_compress_demo)
+(extern i32    ml-ml-born-sample-stats-raw    i32 i32 i32 i64                     :real ml_esk_ml_born_sample_stats)
+(extern i32    ml-ml-qbm-free-energy-chain-raw i32 double double double double    :real ml_esk_ml_qbm_free_energy_chain)
+
+;; ===========================================================================
+;; 12. Differentiable Circuits & Staged Exact Reverse-Mode VJP
+;; ===========================================================================
+
+(extern i64    ml-diff-circuit-create-raw     i32                                 :real ml_esk_diff_circuit_create)
+(extern void   ml-diff-circuit-destroy-raw    i64                                 :real ml_esk_diff_circuit_destroy)
+(extern i32    ml-diff-circuit-num-params-raw i64                                 :real ml_esk_diff_circuit_num_params)
+(extern i32    ml-diff-circuit-h-raw          i64 i32                             :real ml_esk_diff_circuit_h)
+(extern i32    ml-diff-circuit-cnot-raw       i64 i32 i32                         :real ml_esk_diff_circuit_cnot)
+(extern i32    ml-diff-circuit-rx-raw         i64 i32 double                      :real ml_esk_diff_circuit_rx)
+(extern i32    ml-diff-circuit-ry-raw         i64 i32 double                      :real ml_esk_diff_circuit_ry)
+(extern i32    ml-diff-circuit-rz-raw         i64 i32 double                      :real ml_esk_diff_circuit_rz)
+(extern i32    ml-vjp-param-reset-raw         i32                                 :real ml_esk_vjp_param_reset)
+(extern i32    ml-vjp-param-set-raw           i32 double                          :real ml_esk_vjp_param_set)
+(extern double ml-vjp-grad-get-raw            i32                                 :real ml_esk_vjp_grad_get)
+(extern i32    ml-vjp-circuit-staged-raw      i64 i32 i32 double                  :real ml_esk_vjp_circuit_staged)
+(extern i32    ml-vjp-vqe-staged-raw          i64 double                          :real ml_esk_vjp_vqe_staged)
+(extern i32    ml-vjp-qnn-staged-raw          i32 i32 double double               :real ml_esk_vjp_qnn_staged)
+(extern i32    ml-vqe-natural-grad-staged-raw i64 double                          :real ml_esk_vqe_natural_grad_staged)
+
+;; ===========================================================================
+;; Shared Error Checking, Introspection & Staging Utilities
+;; ===========================================================================
+
+(define (moonlab-last-error)
+  (let* ((buf (make-string 256 #\nul))
+         (n (ml-last-error-raw buf 256)))
+    (if (> n 0) (substring buf 0 n) "unknown Moonlab shim error")))
+
+(define (moonlab-check-rc! op-name rc)
+  (if (< rc 0)
+      (error (string-append "moonlab: " op-name " failed: " (moonlab-last-error)))
+      rc))
+
+(define (moonlab-check-handle! op-name h)
+  (if (< h 0)
+      (error (string-append "moonlab: " op-name " failed: " (moonlab-last-error)))
+      h))
+
+(define (moonlab-check-real! op-name val)
+  (if (= val val)
+      val
+      (error (string-append "moonlab: " op-name " returned NaN: " (moonlab-last-error)))))
+
+(define (moonlab-abi-info)
+  (capability-require! 'ffi 'moonlab-abi-info)
+  (let* ((packed (ml-abi-version-packed-raw))
+         (major (quotient packed 10000))
+         (rem (modulo packed 10000))
+         (minor (quotient rem 100))
+         (patch (modulo rem 100)))
+    (list (cons 'abi-packed packed)
+          (cons 'major major)
+          (cons 'minor minor)
+          (cons 'patch patch)
+          (cons 'max-qubits (ml-runtime-max-qubits-raw))
+          (cons 'state-dtype (ml-runtime-state-dtype-raw)))))
+
+(define (moonlab-capabilities)
+  (capability-require! 'ffi 'moonlab-capabilities)
+  (let ((flags (ml-runtime-feature-flags-raw)))
+    (list (cons 'raw-flags flags)
+          (cons 'gpu-metal (> (bitwise-and flags 1) 0))
+          (cons 'gpu-vulkan (> (bitwise-and flags 2) 0))
+          (cons 'gpu-cuda (> (bitwise-and flags 4) 0))
+          (cons 'gpu-webgpu (> (bitwise-and flags 8) 0))
+          (cons 'distributed-mpi (> (bitwise-and flags 16) 0))
+          (cons 'blas-accelerate (> (bitwise-and flags 32) 0))
+          (cons 'simd-avx2 (> (bitwise-and flags 64) 0))
+          (cons 'simd-neon (> (bitwise-and flags 128) 0))
+          (cons 'openmp (> (bitwise-and flags 256) 0))
+          (cons 'max-qubits (ml-runtime-max-qubits-raw)))))
+
+(define (moonlab-stage-params! params)
+  "Stage a Scheme vector or list of reals into the shim's thread-local VJP buffer."
+  (let* ((vec (if (vector? params) params (list->vector params)))
+         (n (vector-length vec)))
+    (moonlab-check-rc! "vjp-param-reset" (ml-vjp-param-reset-raw n))
+    (let loop ((i 0))
+      (if (< i n)
+          (begin
+            (moonlab-check-rc! "vjp-param-set"
+                               (ml-vjp-param-set-raw i (exact->inexact (vector-ref vec i))))
+            (loop (+ i 1)))
+          n))))
+
+(define (moonlab-read-grads n)
+  "Read n gradient elements from the shim's thread-local VJP buffer into a Scheme vector."
+  (let ((out (make-vector n 0.0)))
+    (let loop ((i 0))
+      (if (< i n)
+          (begin
+            (vector-set! out i (moonlab-check-real! "vjp-grad-get" (ml-vjp-grad-get-raw i)))
+            (loop (+ i 1)))
+          out))))

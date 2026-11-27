@@ -1,0 +1,66 @@
+;;
+;; test_agentic_intelligence.esk - Agentic Quantum Intelligence & Multi-Agent Bridge Test
+;;
+;; Verifies:
+;;  1. Active-Inference Planner selects appropriate backends for small-dense,
+;;     Clifford-stabilizer, and wide-Pauli-sparse profiles via Eshkol Factor Graph + EFE
+;;  2. Adaptive Simulation Strategist Agent executes QASM3 inside OALR + oracle receipt
+;;  3. Autonomous Circuit Discovery Agent (Global Workspace + exact VJP + ZX + QCEC)
+;;  4. Autonomous VQE Chemistry & qLDPC Explorer Agents
+;;  5. Multi-Agent JSON & S-Expression Tool Protocol Bridge (`moonlab-agent-dispatch-json`)
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.planner)
+(require moonlab.agentic)
+
+(define (assert-true cond msg)
+  (if (not cond)
+      (error (string-append "FAIL [test_agentic_intelligence]: " msg))))
+
+(quantum-reset-all-handles!)
+
+;; 1. Active-Inference Backend Planner Regime Differentiation
+(let* ((prof-small (make-circuit-profile 6 0.4 10 2.0 1e-10 67108864))
+       (prof-cliff (make-circuit-profile 40 1.0 0 10.0 1e-12 67108864))
+       (prof-wide  (make-circuit-profile 64 0.5 200 16.0 1e-2 67108864))
+       (d-small (planner-select-backend prof-small))
+       (d-cliff (planner-select-backend prof-cliff))
+       (d-wide  (planner-select-backend prof-wide)))
+  (assert-true (string=? (cdr (assoc 'selected-backend d-small)) "statevector")
+               "small 6q non-Clifford selects exact statevector")
+  (assert-true (string=? (cdr (assoc 'selected-backend d-cliff)) "clifford-stabilizer")
+               "40q pure-Clifford selects clifford-stabilizer")
+  (assert-true (string=? (cdr (assoc 'selected-backend d-wide)) "pauli-sparse")
+               "64q wide circuit selects pauli-sparse"))
+
+;; 2. Adaptive Simulation Strategist Agent
+(let* ((qasm "OPENQASM 3.0;\nqubit[2] q;\nh q[0];\ncx q[0], q[1];\n")
+       (res (strategist-plan-and-run "bell-strategist" qasm 1e-6 67108864 42))
+       (oracle (cdr (assoc 'oracle res))))
+  (assert-true (cdr (assoc 'passed oracle)) "strategist oracle verification passed")
+  (assert-true (>= (cdr (assoc 'kb-fact-count res)) 3) "strategist populated symbolic KB"))
+
+;; 3. Autonomous Circuit Discovery & Synthesis Agent (Propose -> VJP -> ZX/SABRE -> QCEC)
+(let* ((disc (circuit-discovery-agent 0.0 1e-2 15))
+       (comp (cdr (assoc 'compilation disc))))
+  (assert-true (>= (cdr (assoc 'workspace-cycles disc)) 2) "Global Workspace executed >= 2 cycles")
+  (assert-true (cdr (assoc 'qcec-equivalent comp)) "compiled circuit QCEC-verified"))
+
+;; 4. Autonomous Chemistry (VQE+Z2+ADAPT+SQD) & qLDPC Explorer Agents
+(let* ((chem (experiment-agent-vqe 0.74 8))
+       (qldpc (experiment-agent-qldpc 0.005 7)))
+  (assert-true (cdr (assoc 'passed (cdr (assoc 'oracle chem)))) "VQE agent oracle passed")
+  (assert-true (cdr (assoc 'passed (cdr (assoc 'oracle qldpc)))) "qLDPC agent oracle passed"))
+
+;; 5. Multi-Agent Tool Protocol Bridge (S-expr & JSON)
+(let* ((schema (moonlab-agent-tool-schema))
+       (cap-res (moonlab-agent-dispatch "runtime.capabilities" '()))
+       (json-out (moonlab-agent-dispatch-json "{\"tool\":\"runtime.capabilities\",\"args\":{}}")))
+  (assert-true (string=? (cdr (assoc 'protocol schema)) "moonlab-eshkol-agent-v1")
+               "tool schema protocol matches")
+  (assert-true (= (cdr (assoc 'live-handles cap-res)) 0) "dispatch reports 0 leaked handles")
+  (assert-true (> (string-length json-out) 20) "JSON dispatch produces non-empty receipt"))
+
+(assert-true (= (quantum-live-handles) 0) "zero leaked handles after full agentic suite")
+(display "PASS: test_agentic_intelligence\n")

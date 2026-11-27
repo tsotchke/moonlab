@@ -1,0 +1,91 @@
+;;
+;; test_linear_quantum.esk - Bedrock HoTT Linear Quantum & OALR Region Test Suite
+;;
+;; Verifies:
+;;  1. Linear Bell state preparation, entanglement entropy, zero-copy view metadata
+;;  2. Linear measurement consuming (Linear (QState N)) -> (Pair Bit (Linear (QState N-1)))
+;;  3. Runtime no-cloning / use-after-consume rejection on consumed linear tokens
+;;  4. OALR `with-quantum-region` deterministic cleanup across 100 iterations (0 leaks!)
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.oracle)
+
+(define (assert-true cond msg)
+  (if (not cond)
+      (error (string-append "FAIL [test_linear_quantum]: " msg))))
+
+(define (assert-near a b tol msg)
+  (if (> (abs (- a b)) tol)
+      (error (string-append "FAIL [test_linear_quantum]: " msg))))
+
+(define (assert-raises thunk msg)
+  (let ((caught #f))
+    (guard (e (#t (set! caught #t)))
+      (thunk))
+    (assert-true caught msg)))
+
+;; Reset before test
+(quantum-reset-all-handles!)
+(assert-true (= (quantum-live-handles) 0) "starts with zero live handles")
+
+;; 1. Linear Bell state & borrowed observations inside OALR `with-quantum-region`
+(with-quantum-region
+  (assert-true (= (quantum-region-depth) 1) "region depth == 1")
+  (let* ((s0 (qstate-alloc 2))
+         (s1 (apply-h s0 0))
+         (s2 (apply-cnot s1 0 1)))
+    ;; s0 and s1 were consumed by linear gate evolution!
+    (assert-true (not (qstate-live? s0)) "s0 consumed after apply-h")
+    (assert-true (not (qstate-live? s1)) "s1 consumed after apply-cnot")
+    (assert-true (qstate-live? s2) "s2 is the unique live linear token")
+
+    ;; No-cloning violation test: reusing consumed token s0 MUST raise
+    (assert-raises (lambda () (apply-x s0 0)) "reusing consumed linear s0 raises no-cloning error")
+
+    ;; Borrowed non-consuming observations & formal Bell oracle
+    (assert-true (oracle-bell-state-valid? s2 1e-12) "Bell state passes oracle check")
+    (assert-near (borrow-norm-sq s2) 1.0 1e-12 "norm^2 == 1")
+    (assert-near (borrow-corr-zz s2 0 1) 1.0 1e-12 "Bell <ZZ> == +1")
+
+    ;; Zero-copy view metadata check
+    (let ((view (borrow-state-view s2)))
+      (assert-true (= (cdr (assoc 'total-f64 view)) 8) "2-qubit view has 8 interleaved f64s"))
+
+    ;; Linear measure!: consumes (Linear (QState 2)) -> (Pair Bit (Linear (QState 1)))
+    (let* ((m0 (measure! s2 0))
+           (b0 (car m0))
+           (s3 (cdr m0)))
+      (assert-true (not (qstate-live? s2)) "s2 consumed by measure!")
+      (assert-true (or (= b0 0) (= b0 1)) "bit0 is classical 0 or 1")
+      (assert-true (= (qstate-remaining-qubits s3) 1) "remaining qubits decremented to 1")
+
+      ;; Re-acting on already-measured qubit 0 MUST raise
+      (assert-raises (lambda () (apply-h s3 0)) "cannot apply gate to already-measured qubit 0")
+
+      ;; Second Bell qubit MUST correlate perfectly with b0
+      (let* ((m1 (measure! s3 1))
+             (b1 (car m1))
+             (s4 (cdr m1)))
+        (assert-true (= b0 b1) "Bell measurement outcomes perfectly correlated (b0 == b1)")
+        (assert-true (= (qstate-remaining-qubits s4) 0) "0 unmeasured qubits left")
+        (qstate-drop! s4)
+        (assert-true (not (qstate-live? s4)) "s4 consumed by qstate-drop!")))))
+
+(assert-true (= (quantum-region-depth) 0) "region depth returned to 0")
+(assert-true (= (quantum-live-handles) 0) "zero leaked handles after Bell region")
+
+;; 2. 100-iteration OALR loop deterministic cleanup test (zero explicit drops!)
+(let loop ((i 0))
+  (if (< i 100)
+      (begin
+        (with-quantum-region
+          (let* ((q (qstate-alloc 3))
+                 (q (pipe-gates q (list (lambda (s) (apply-h s 0))
+                                        (lambda (s) (apply-cnot s 0 1))
+                                        (lambda (s) (apply-cnot s 1 2))))))
+            (assert-near (borrow-norm-sq q) 1.0 1e-12 "GHZ norm conserved")))
+        (loop (+ i 1)))))
+
+(assert-true (= (quantum-live-handles) 0) "0 leaked handles after 100 OALR loop iterations")
+(display "PASS: test_linear_quantum\n")
