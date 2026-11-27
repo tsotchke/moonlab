@@ -647,7 +647,7 @@ if(QSIM_ENABLE_LIBIRREP)
         find_package(PkgConfig QUIET)
         if(PkgConfig_FOUND)
             pkg_check_modules(LIBIRREP_PC QUIET libirrep)
-            if(LIBIRREP_PC_FOUND)
+            if(LIBIRREP_PC_FOUND AND LIBIRREP_PC_LINK_LIBRARIES)
                 message(STATUS "libirrep: Found via pkg-config (${LIBIRREP_PC_VERSION})")
                 add_library(qsim_libirrep_import INTERFACE)
                 target_include_directories(qsim_libirrep_import INTERFACE
@@ -655,7 +655,7 @@ if(QSIM_ENABLE_LIBIRREP)
                 target_link_directories(qsim_libirrep_import INTERFACE
                     ${LIBIRREP_PC_LIBRARY_DIRS})
                 target_link_libraries(qsim_libirrep_import INTERFACE
-                    ${LIBIRREP_PC_LIBRARIES})
+                    ${LIBIRREP_PC_LINK_LIBRARIES})
                 set(QSIM_HAS_LIBIRREP ON)
                 set(QSIM_LIBIRREP_TARGET qsim_libirrep_import)
             endif()
