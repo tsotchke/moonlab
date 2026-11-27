@@ -849,6 +849,14 @@ set(QSIM_ALGORITHMS_SOURCES
     src/algorithms/sciml/qsp_pde_verify.c
     src/applications/network_hep_bio.c
     src/algorithms/ml/quantum_ml_substrate.c
+    src/algorithms/frontier_internal/frontier_linalg.c
+    src/applications/frontier_internal/tcad_2d_floquet.c
+    src/algorithms/frontier_internal/dmft_ed_solver.c
+    src/algorithms/frontier_internal/ipeps_ctmrg_engine.c
+    src/algorithms/frontier_internal/chem_tapering_sqd.c
+    src/algorithms/frontier_internal/qsp_gst_pde_engine.c
+    src/applications/frontier_internal/syk_bio_lgt_engine.c
+    src/algorithms/frontier_internal/tt_lora_multicore.c
 )
 
 # Visualization: circuit diagrams + Feynman diagrams.  Pure-render
@@ -1902,6 +1910,14 @@ if(QSIM_BUILD_BENCHMARKS)
     endif()
 
     message(STATUS "Benchmarks: Enabled")
+endif()
+
+# ==============================================================================
+# Eshkol Agentic Bindings (opt-in C11 shim + HoTT/OALR/Agentic .esk library)
+# ==============================================================================
+option(BUILD_ESHKOL_BINDINGS "Build Moonlab Eshkol C shim and agentic bindings" OFF)
+if(BUILD_ESHKOL_BINDINGS)
+    add_subdirectory(bindings/eshkol)
 endif()
 
 # ==============================================================================

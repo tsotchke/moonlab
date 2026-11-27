@@ -168,6 +168,12 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_wave2_qldpc_compiler COMMAND test_wave2_qldpc_compiler)
     set_tests_properties(unit_wave2_qldpc_compiler PROPERTIES LABELS "qec;compiler;wave2")
 
+    # Wave 2 D2-D10 Domain Frontiers (TCAD, DMFT, iPEPS, Z2 tapering, THC, SQD, QSP, IQAE, GST, SYK, LGT, Bio, Repeater, TT-LoRA)
+    add_executable(test_wave2_domains_physics tests/unit/test_wave2_domains_physics.c)
+    target_link_libraries(test_wave2_domains_physics PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_wave2_domains_physics COMMAND test_wave2_domains_physics)
+    set_tests_properties(unit_wave2_domains_physics PROPERTIES LABELS "domains;physics;wave2")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c
