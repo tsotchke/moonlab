@@ -472,8 +472,9 @@ void tdvp_set_dt(tdvp_engine_t *engine, double dt);
 
 /**
  * @brief Get current time
+ * @stability evolving
  */
-double tdvp_get_time(const tdvp_engine_t *engine);
+MOONLAB_API double tdvp_get_time(const tdvp_engine_t *engine);
 
 // ============================================================================
 // SINGLE-STEP EVOLUTION (STATELESS)
@@ -563,8 +564,9 @@ typedef double (*observable_value_callback_t)(const tn_mps_state_t *mps,
  * @param user_data User data for callback
  * @param measure_interval Steps between measurements
  * @return 0 on success
+ * @stability evolving
  */
-int tdvp_evolve_with_observables(tdvp_engine_t *engine,
+MOONLAB_API int tdvp_evolve_with_observables(tdvp_engine_t *engine,
                                   double target_time,
                                   observable_callback_t callback,
                                   void *user_data,

@@ -311,8 +311,9 @@ void dmi_to_coefficients(double D, const double d[3], double coeffs[6]);
  *
  * @param mpo MPO to verify
  * @return true if MPO passes all checks
+ * @stability evolving
  */
-bool mpo_verify(const mpo_t *mpo);
+MOONLAB_API bool mpo_verify(const mpo_t *mpo);
 
 /**
  * @brief Print MPO statistics
