@@ -910,7 +910,10 @@ int main(void) {
         typedef quantum_entropy_ctx_t *(*entropy_hw_fn)(void);
         typedef void (*entropy_destroy_fn)(quantum_entropy_ctx_t *);
         typedef vqe_solver_t *(*vqe_solver_create_fn)(pauli_hamiltonian_t *, vqe_ansatz_t *, vqe_optimizer_t *, quantum_entropy_ctx_t *);
-        typedef void (*vqe_free_fn)(void *);
+        typedef void (*vqe_solver_free_fn)(vqe_solver_t *);
+        typedef void (*vqe_ansatz_free_fn)(vqe_ansatz_t *);
+        typedef void (*vqe_optimizer_free_fn)(vqe_optimizer_t *);
+        typedef void (*vqe_hamiltonian_free_fn)(pauli_hamiltonian_t *);
         typedef double (*vqe_energy_fn)(vqe_solver_t *, const double *);
         typedef int (*vqe_grad_fn)(moonlab_vqe_solver_t *, const double *, double *, size_t);
 
@@ -932,11 +935,11 @@ int main(void) {
                 (entropy_destroy_fn)dlsym(h, "quantum_entropy_ctx_destroy");
             vqe_solver_create_fn solver_create =
                 (vqe_solver_create_fn)dlsym(h, "vqe_solver_create");
-            vqe_free_fn solver_free = (vqe_free_fn)dlsym(h, "vqe_solver_free");
-            vqe_free_fn ansatz_free = (vqe_free_fn)dlsym(h, "vqe_ansatz_free");
-            vqe_free_fn opt_free = (vqe_free_fn)dlsym(h, "vqe_optimizer_free");
-            vqe_free_fn ham_free =
-                (vqe_free_fn)dlsym(h, "pauli_hamiltonian_free");
+            vqe_solver_free_fn solver_free = (vqe_solver_free_fn)dlsym(h, "vqe_solver_free");
+            vqe_ansatz_free_fn ansatz_free = (vqe_ansatz_free_fn)dlsym(h, "vqe_ansatz_free");
+            vqe_optimizer_free_fn opt_free = (vqe_optimizer_free_fn)dlsym(h, "vqe_optimizer_free");
+            vqe_hamiltonian_free_fn ham_free =
+                (vqe_hamiltonian_free_fn)dlsym(h, "pauli_hamiltonian_free");
             vqe_energy_fn energy =
                 (vqe_energy_fn)dlsym(h, "vqe_compute_energy");
 
@@ -1044,7 +1047,10 @@ int main(void) {
         typedef void*  (*entropy_hw_fn)(void);
         typedef void   (*entropy_destroy_fn)(void*);
         typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
-        typedef void   (*vqe_free_fn)(void*);
+        typedef void   (*vqe_solver_free_fn)(vqe_solver_t*);
+        typedef void   (*vqe_ansatz_free_fn)(vqe_ansatz_t*);
+        typedef void   (*vqe_optimizer_free_fn)(vqe_optimizer_t*);
+        typedef void   (*vqe_hamiltonian_free_fn)(pauli_hamiltonian_t*);
         typedef int    (*geom_fn)(void*, const double*, double*, size_t);
         typedef int    (*natgrad_fn)(void*, const double*, const double*,
                                      double, double*, size_t);
@@ -1070,11 +1076,11 @@ int main(void) {
                 (entropy_destroy_fn)dlsym(h, "quantum_entropy_ctx_destroy");
             vqe_solver_create_fn solver_create =
                 (vqe_solver_create_fn)dlsym(h, "vqe_solver_create");
-            vqe_free_fn solver_free = (vqe_free_fn)dlsym(h, "vqe_solver_free");
-            vqe_free_fn ansatz_free = (vqe_free_fn)dlsym(h, "vqe_ansatz_free");
-            vqe_free_fn opt_free = (vqe_free_fn)dlsym(h, "vqe_optimizer_free");
-            vqe_free_fn ham_free =
-                (vqe_free_fn)dlsym(h, "pauli_hamiltonian_free");
+            vqe_solver_free_fn solver_free = (vqe_solver_free_fn)dlsym(h, "vqe_solver_free");
+            vqe_ansatz_free_fn ansatz_free = (vqe_ansatz_free_fn)dlsym(h, "vqe_ansatz_free");
+            vqe_optimizer_free_fn opt_free = (vqe_optimizer_free_fn)dlsym(h, "vqe_optimizer_free");
+            vqe_hamiltonian_free_fn ham_free =
+                (vqe_hamiltonian_free_fn)dlsym(h, "pauli_hamiltonian_free");
 
             if (!h2 || !hea || !opt_create || !entropy_hw ||
                 !entropy_destroy || !solver_create || !solver_free ||
@@ -1171,12 +1177,12 @@ int main(void) {
                             }
                         }
                     }
-                    solver_free(solver);
+                    solver_free((vqe_solver_t*)solver);
                 }
                 if (entropy) entropy_destroy(entropy);
-                if (opt) opt_free(opt);
-                if (ansatz) ansatz_free(ansatz);
-                if (H) ham_free(H);
+                if (opt) opt_free((vqe_optimizer_t*)opt);
+                if (ansatz) ansatz_free((vqe_ansatz_t*)ansatz);
+                if (H) ham_free((pauli_hamiltonian_t*)H);
             }
         }
     }
