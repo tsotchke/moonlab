@@ -788,51 +788,72 @@ void mpo_print_info(const mpo_t *mpo) {
     printf("  Total memory: %.2f KB\n", total_mem / 1024.0);
 }
 
+/* Expand the four physical choices at each site. All matrix entries with
+ * the same low-order bra/ket bits share the current left contraction. */
+static void expand_mpo_prefix(const mpo_t *mpo, uint32_t site, uint32_t row,
+                              uint32_t col, size_t stride, double complex *left,
+                              tensor_t *matrix) {
+    const mpo_tensor_t *tensor = &mpo->tensors[site];
+    const size_t right_dim = tensor->bond_dim_right;
+    double complex *right = left + stride;
+
+    for (uint32_t bra = 0; bra < 2; ++bra) {
+        for (uint32_t ket = 0; ket < 2; ++ket) {
+            memset(right, 0, right_dim * sizeof(*right));
+            for (size_t l = 0; l < tensor->bond_dim_left; ++l) {
+                const double complex *weights =
+                    tensor->W->data + (4 * l + 2 * bra + ket) * right_dim;
+                for (size_t r = 0; r < right_dim; ++r) {
+                    right[r] += left[l] * weights[r];
+                }
+            }
+            uint32_t next_row = row | (bra << site);
+            uint32_t next_col = col | (ket << site);
+            if (site + 1 == mpo->num_sites) {
+                matrix->data[(size_t)next_row * matrix->dims[1] + next_col] = right[0];
+            } else {
+                expand_mpo_prefix(mpo, site + 1, next_row, next_col, stride,
+                                  right, matrix);
+            }
+        }
+    }
+}
+
 tensor_t *mpo_to_matrix(const mpo_t *mpo) {
-    if (!mpo || mpo->num_sites > 12) {
-        fprintf(stderr, "mpo_to_matrix: System too large (max 12 sites)\n");
+    if (!mpo || mpo->num_sites > 12 || (mpo->num_sites && !mpo->tensors)) {
         return NULL;
     }
 
-    uint32_t dim = 1 << mpo->num_sites;  // 2^n
-    tensor_t *H = tensor_create_matrix(dim, dim);
-    if (!H) return NULL;
-
-    memset(H->data, 0, H->total_size * sizeof(double complex));
-
-    // Brute force: compute H[i,j] = <i|H|j> for all basis states
-    for (uint32_t row = 0; row < dim; row++) {
-        for (uint32_t col = 0; col < dim; col++) {
-            // Contract MPO between basis states |row> and |col>
-            // Start with left boundary
-            double complex *vec = (double complex *)calloc(mpo->max_mpo_bond, sizeof(double complex));
-            double complex *vec_new = (double complex *)calloc(mpo->max_mpo_bond, sizeof(double complex));
-            vec[0] = 1.0;  // Left boundary
-
-            for (uint32_t site = 0; site < mpo->num_sites; site++) {
-                mpo_tensor_t *W = &mpo->tensors[site];
-                uint32_t s = (row >> site) & 1;   // Bra state at site
-                uint32_t sp = (col >> site) & 1;  // Ket state at site
-
-                memset(vec_new, 0, mpo->max_mpo_bond * sizeof(double complex));
-
-                for (uint32_t bl = 0; bl < W->bond_dim_left; bl++) {
-                    for (uint32_t br = 0; br < W->bond_dim_right; br++) {
-                        // W[bl, s, sp, br]
-                        uint64_t idx = bl * 4 * W->bond_dim_right + s * 2 * W->bond_dim_right +
-                                       sp * W->bond_dim_right + br;
-                        vec_new[br] += vec[bl] * W->W->data[idx];
-                    }
-                }
-
-                memcpy(vec, vec_new, mpo->max_mpo_bond * sizeof(double complex));
-            }
-
-            H->data[row * dim + col] = vec[0];  // Right boundary contracts to single element
-            free(vec);
-            free(vec_new);
+    size_t stride = 1;
+    for (uint32_t i = 0; i < mpo->num_sites; ++i) {
+        const mpo_tensor_t *tensor = &mpo->tensors[i];
+        if (!tensor->W || !tensor->W->data || tensor->phys_dim != 2 ||
+            !tensor->bond_dim_left || !tensor->bond_dim_right ||
+            tensor->W->total_size / 4 / tensor->bond_dim_right < tensor->bond_dim_left ||
+            (i > 0 && mpo->tensors[i - 1].bond_dim_right != tensor->bond_dim_left)) {
+            return NULL;
         }
+        if (tensor->bond_dim_left > stride) stride = tensor->bond_dim_left;
+        if (tensor->bond_dim_right > stride) stride = tensor->bond_dim_right;
     }
 
-    return H;
+    const uint32_t dim = 1u << mpo->num_sites;
+    const size_t levels = (size_t)mpo->num_sites + 1;
+    if (stride > SIZE_MAX / levels / sizeof(double complex)) return NULL;
+    tensor_t *matrix = tensor_create_matrix(dim, dim);
+    if (!matrix) return NULL;
+    if (mpo->num_sites == 0) {
+        matrix->data[0] = 1.0;
+        return matrix;
+    }
+
+    double complex *scratch = calloc(levels * stride, sizeof(*scratch));
+    if (!scratch) {
+        tensor_free(matrix);
+        return NULL;
+    }
+    scratch[0] = 1.0;
+    expand_mpo_prefix(mpo, 0, 0, 0, stride, scratch, matrix);
+    free(scratch);
+    return matrix;
 }
