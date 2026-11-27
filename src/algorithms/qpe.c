@@ -1,4 +1,5 @@
 #include "qpe.h"
+#include <stdbool.h>
 #include "../quantum/gates.h"
 #include <stdlib.h>
 #include <string.h>
