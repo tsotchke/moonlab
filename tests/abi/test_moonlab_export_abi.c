@@ -745,21 +745,16 @@ int main(void) {
      * a TFIM imag-time short evolve end-to-end to pin the full create
      * -> step -> history -> free lifecycle. */
     ABI_STEP("tdvp");
-    typedef void* (*tdvp_create_tfim_fn)(uint32_t, double, double, uint32_t,
-                                          uint32_t, double, int, double);
-    typedef int   (*tdvp_step_fn)(void*);
-    typedef int   (*tdvp_evolve_to_fn)(void*, double);
-    typedef double (*tdvp_dbl_fn)(const void*);
-    typedef uint32_t (*tdvp_u32_fn)(const void*);
-    typedef uint32_t (*tdvp_bond_fn)(const void*, uint32_t);
-    typedef int   (*tdvp_hist_step_fn)(const void*, uint32_t,
-                                        double*, double*, double*);
-    typedef int   (*tdvp_hist_chi_fn)(const void*, uint32_t,
-                                       uint32_t*, uint32_t);
-    typedef void  (*tdvp_free_fn)(void*);
-    typedef void* (*tdvp_create_heis_fn)(uint32_t, double, double, double,
-                                          uint32_t, uint32_t, double,
-                                          int, double);
+    typedef __typeof__(&moonlab_tdvp_create_tfim) tdvp_create_tfim_fn;
+    typedef __typeof__(&moonlab_tdvp_create_heisenberg) tdvp_create_heis_fn;
+    typedef __typeof__(&moonlab_tdvp_step) tdvp_step_fn;
+    typedef __typeof__(&moonlab_tdvp_evolve_to) tdvp_evolve_to_fn;
+    typedef __typeof__(&moonlab_tdvp_current_time) tdvp_dbl_fn;
+    typedef __typeof__(&moonlab_tdvp_current_max_bond_dim) tdvp_u32_fn;
+    typedef __typeof__(&moonlab_tdvp_bond_chi) tdvp_bond_fn;
+    typedef __typeof__(&moonlab_tdvp_history_get_step) tdvp_hist_step_fn;
+    typedef __typeof__(&moonlab_tdvp_history_get_bond_chi) tdvp_hist_chi_fn;
+    typedef __typeof__(&moonlab_tdvp_engine_free) tdvp_free_fn;
 
     tdvp_create_tfim_fn create_tfim =
         (tdvp_create_tfim_fn)dlsym(h, "moonlab_tdvp_create_tfim");
