@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include "../../src/applications/moonlab_export.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,18 +87,8 @@ typedef int (*moonlab_qrng_bytes_fn)(uint8_t* buf, size_t size);
 typedef void (*moonlab_abi_version_fn)(int* major, int* minor, int* patch);
 typedef int (*moonlab_qwz_chern_fn)(double m, size_t N, double* out_chern);
 
-typedef struct {
-    uint32_t struct_size;
-    uint32_t api_version;
-    uint64_t capabilities;
-    uint64_t conditioned_requests;
-    uint64_t raw_bytes_generated;
-    uint64_t bell_tests_performed;
-    uint64_t bell_tests_passed;
-    double average_chsh;
-    double minimum_chsh;
-} moonlab_qrng_status_abi_t;
-typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_abi_t* status);
+typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_t* status);
+_Static_assert(sizeof(moonlab_qrng_status_t) == 72, "QRNG status ABI size changed");
 
 /* Layout mirror of moonlab_anneal_summary_v1.  This test deliberately does
  * not include the producer header: it behaves like a downstream dlsym client. */
@@ -422,9 +413,6 @@ static int test_qrng(void* h) {
     return 0;
 }
 
-#if defined(__clang__) || defined(__GNUC__)
-__attribute__((no_sanitize("undefined")))
-#endif
 static int test_qrng_status(void* h) {
     dlerror();
     moonlab_qrng_get_status_fn fn =
@@ -440,7 +428,7 @@ static int test_qrng_status(void* h) {
         return 1;
     }
 
-    moonlab_qrng_status_abi_t status;
+    moonlab_qrng_status_t status;
     memset(&status, 0, sizeof(status));
     if (fn(&status) != 0) {
         fprintf(stderr, "moonlab_qrng_get_status failed\n");
