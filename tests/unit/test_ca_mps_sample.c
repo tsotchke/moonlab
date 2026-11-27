@@ -130,7 +130,7 @@ int main(void) {
         moonlab_ca_mps_cnot(ca, 0, 1);        gate_cnot(sv, 0, 1);
         run_one("bell", ca, sv, 4096);
         moonlab_ca_mps_free(ca);
-        quantum_state_free(sv);
+        quantum_state_destroy(sv);
     }
 
     /* Regime 2: GHZ_4. */
@@ -146,7 +146,7 @@ int main(void) {
         }
         run_one("ghz4", ca, sv, 4096);
         moonlab_ca_mps_free(ca);
-        quantum_state_free(sv);
+        quantum_state_destroy(sv);
     }
 
     /* Regime 3: Hadamard wall + T on qubit 0.  Non-Clifford. */
@@ -161,7 +161,7 @@ int main(void) {
         moonlab_ca_mps_t_gate(ca, 0); gate_t(sv, 0);
         run_one("h_wall_t", ca, sv, 8192);
         moonlab_ca_mps_free(ca);
-        quantum_state_free(sv);
+        quantum_state_destroy(sv);
     }
 
     fprintf(stdout, "\n=== %d failure(s) ===\n", failures);

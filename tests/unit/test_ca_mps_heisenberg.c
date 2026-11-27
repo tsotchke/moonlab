@@ -183,7 +183,7 @@ static void test_random_clifford_heisenberg(uint32_t n, uint32_t depth, uint32_t
           creal(e_ca), creal(e_sv), cabs(e_ca - e_sv));
 
     moonlab_ca_mps_free(ca);
-    quantum_state_free(sv);
+    quantum_state_destroy(sv);
     free(paulis); free(coeffs); free(bonds);
 }
 

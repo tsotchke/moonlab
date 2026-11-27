@@ -91,7 +91,7 @@ static int run_one_circuit(uint32_t n, uint32_t depth, uint32_t seed) {
     uint32_t chi_max = chi_full < 128 ? chi_full : 128;
     moonlab_ca_mps_t* ca = moonlab_ca_mps_create(n, chi_max);
     quantum_state_t* sv = quantum_state_create((int)n);
-    if (!ca || !sv) { moonlab_ca_mps_free(ca); quantum_state_free(sv); return -1; }
+    if (!ca || !sv) { moonlab_ca_mps_free(ca); quantum_state_destroy(sv); return -1; }
 
     /* Apply depth random gates to both.  Every gate is logged so we can
      * bisect if the test fails. */
@@ -150,7 +150,7 @@ static int run_one_circuit(uint32_t n, uint32_t depth, uint32_t seed) {
     }
     free(p);
     moonlab_ca_mps_free(ca);
-    quantum_state_free(sv);
+    quantum_state_destroy(sv);
     return local_fail;
 }
 
