@@ -26,7 +26,7 @@
 #  define MOONLAB_OS_HAVE_BLAS 1
 #  define MOONLAB_OS_HAVE_LAPACK 1
 #  define MOONLAB_OS_USE_ACCELERATE 1
-#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || (defined(__linux__) && !defined(QSIM_HAS_CLAPACK))
+#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE)
 #  include <cblas.h>
 #  include <lapacke.h>
 #  define MOONLAB_OS_HAVE_BLAS 1

@@ -22,7 +22,7 @@
 #if defined(__APPLE__)
 #  include <Accelerate/Accelerate.h>
 #  define MOONLAB_DMRG_HAVE_BLAS 1
-#elif defined(MOONLAB_HAVE_CBLAS) || defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || (defined(__linux__) && !defined(QSIM_HAS_CLAPACK))
+#elif defined(MOONLAB_HAVE_CBLAS) || defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE)
 #  include <cblas.h>
 #  define MOONLAB_DMRG_HAVE_BLAS 1
 #endif

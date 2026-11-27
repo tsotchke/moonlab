@@ -39,7 +39,7 @@
 #define HAS_CBLAS 0
 #define HAS_LAPACK 1
 #define HAS_METAL 0
-#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || defined(__linux__)
+#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || defined(MOONLAB_HAVE_CBLAS)
 // OpenBLAS provides both CBLAS and LAPACKE interfaces
 #include <cblas.h>
 #include <lapacke.h>
