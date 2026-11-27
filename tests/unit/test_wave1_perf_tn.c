@@ -512,9 +512,9 @@ static void test_dmrg_heisenberg_and_skyrmion_2d(void) {
         dmrg_result_t* res = dmrg_ground_state(mps, mpo, &cfg);
         CHECK(res != NULL);
         double E_dmrg = dmrg_compute_energy(mps, mpo);
-        CHECK(fabs(E_dmrg - E_ed) < 1e-11);
         printf("   2D Skyrmion %ux%u: herm_err=%.1e, mat_err=%.1e, E_dmrg=%.12f, E_ed=%.12f, err=%.2e\n",
                Lx, Ly, max_herm_err, max_mat_diff, E_dmrg, E_ed, fabs(E_dmrg - E_ed));
+        CHECK(fabs(E_dmrg - E_ed) < 1e-11);
 
         free(H_ref);
         tensor_free(H_mpo);

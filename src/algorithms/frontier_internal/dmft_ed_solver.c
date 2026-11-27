@@ -738,14 +738,15 @@ static void build_bloch_hamiltonian(moonlab_lattice_topo_model_t model,
         H[0] = dz; H[1] = f;
         H[2] = conj(f); H[3] = -dz;
     } else if (model == MOONLAB_TOPO_KAGOME) {
-        /* 3-band Kagome lattice with staggered flux p1 (phi) & NNN hopping p2 */
+        /* 3-band chiral Kagome lattice (Ohgushi-Murakami-Nagaosa) with uniform
+         * triangle flux p1 (phi) & sublattice potential p2 */
         *out_dim = 3u;
         double phi = p1;
         double _Complex eip = cexp(I * phi / 3.0);
         double _Complex emip = conj(eip);
-        double _Complex h01 = -1.0 * (eip + emip * cexp(-I * kx));
-        double _Complex h02 = -1.0 * (emip + eip * cexp(-I * ky));
-        double _Complex h12 = -1.0 * (eip + emip * cexp(I * (kx - ky)));
+        double _Complex h01 = -1.0 * eip * (1.0 + cexp(-I * kx));
+        double _Complex h02 = -1.0 * emip * (1.0 + cexp(-I * ky));
+        double _Complex h12 = -1.0 * eip * (1.0 + cexp(I * (kx - ky)));
         H[0 * 3 + 0] = p2; H[1 * 3 + 1] = 0.0; H[2 * 3 + 2] = -p2;
         H[0 * 3 + 1] = h01; H[1 * 3 + 0] = conj(h01);
         H[0 * 3 + 2] = h02; H[2 * 3 + 0] = conj(h02);

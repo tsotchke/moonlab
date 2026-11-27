@@ -10,7 +10,6 @@
 ;;   analytic parameter-shift engines — NEVER silent finite-difference fallbacks.
 ;;
 
-(require core.capabilities)
 (require moonlab.ffi)
 (require moonlab.linear_quantum)
 

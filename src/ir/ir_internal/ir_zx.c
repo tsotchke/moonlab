@@ -896,6 +896,9 @@ static void peephole_cleanup(moonlab_ir_circuit_t* cur, size_t* out_cancels, siz
                     ((op.kind == MOONLAB_IR_CX && prev->qubits[0] == op.qubits[0] && prev->qubits[1] == op.qubits[1]) ||
                      ((op.kind == MOONLAB_IR_CZ || op.kind == MOONLAB_IR_SWAP) &&
                       ((prev->qubits[0] == op.qubits[0] && prev->qubits[1] == op.qubits[1]) ||
+                       (prev->qubits[0] == op.qubits[1] && prev->qubits[1] == op.qubits[0]))) ||
+                     (op.kind == MOONLAB_IR_CCX && prev->qubits[2] == op.qubits[2] &&
+                      ((prev->qubits[0] == op.qubits[0] && prev->qubits[1] == op.qubits[1]) ||
                        (prev->qubits[0] == op.qubits[1] && prev->qubits[1] == op.qubits[0]))))) {
                     w--; cancels++; changed = true; continue;
                 }
@@ -934,23 +937,25 @@ moonlab_ir_circuit_t* ir_optimize_zx_impl(const moonlab_ir_circuit_t* c,
     if (!base) return NULL;
     peephole_cleanup(base, &cancels, &merges);
 
-    /* Candidate 2: full ZX-calculus graph rewrite + gFlow circuit extraction per unitary segment */
+    /* Candidate 2: full ZX-calculus graph rewrite + gFlow circuit extraction per unitary segment
+     * Run over the peephole-precleaned circuit `base` so trivial involutions (e.g., CCX;CCX) cancel
+     * before Clifford+T decomposition into ZX spiders. */
     moonlab_ir_circuit_t* zx_out = moonlab_ir_create(c->num_qubits, c->num_cbits);
     bool zx_ok = (zx_out != NULL);
     size_t i = 0u;
-    while (zx_ok && i < c->num_ops) {
-        if (c->ops[i].cond_cbit >= 0 || c->ops[i].kind == MOONLAB_IR_MEASURE ||
-            c->ops[i].kind == MOONLAB_IR_RESET) {
-            moonlab_ir_append(zx_out, &c->ops[i]);
+    while (zx_ok && i < base->num_ops) {
+        if (base->ops[i].cond_cbit >= 0 || base->ops[i].kind == MOONLAB_IR_MEASURE ||
+            base->ops[i].kind == MOONLAB_IR_RESET) {
+            moonlab_ir_append(zx_out, &base->ops[i]);
             i++;
             continue;
         }
         size_t seg_start = i;
-        while (i < c->num_ops && c->ops[i].cond_cbit < 0 &&
-               c->ops[i].kind != MOONLAB_IR_MEASURE && c->ops[i].kind != MOONLAB_IR_RESET) {
+        while (i < base->num_ops && base->ops[i].cond_cbit < 0 &&
+               base->ops[i].kind != MOONLAB_IR_MEASURE && base->ops[i].kind != MOONLAB_IR_RESET) {
             i++;
         }
-        zx_graph_t* g = zx_from_circuit_slice(c, seg_start, i);
+        zx_graph_t* g = zx_from_circuit_slice(base, seg_start, i);
         if (!g) { zx_ok = false; break; }
         zx_simplify_full(g);
         moonlab_ir_circuit_t* seg = zx_extract_circuit(g, c->num_cbits);

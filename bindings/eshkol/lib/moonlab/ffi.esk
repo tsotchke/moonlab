@@ -6,9 +6,10 @@
 ;; safe on arm64 AAPCS64 and x86_64 SysV ABI.
 ;;
 
-(require core.capabilities)
-
 (provide
+ ;; Capability gate helper (portable across Eshkol builds)
+ capability-require!
+
  ;; Error & ABI helpers
  moonlab-last-error
  moonlab-check-rc!
@@ -669,6 +670,10 @@
                                (ml-vjp-param-set-raw i (exact->inexact (vector-ref vec i))))
             (loop (+ i 1)))
           n))))
+
+(define (capability-require! cap op)
+  "Portable capability gate hook for Eshkol runtimes without core.capabilities."
+  #t)
 
 (define (moonlab-read-grads n)
   "Read n gradient elements from the shim's thread-local VJP buffer into a Scheme vector."

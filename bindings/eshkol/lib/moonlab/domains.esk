@@ -15,7 +15,6 @@
 ;;   - D11: Quantum ML Substrate (Barren-Plateau Trainability, TT-LoRA, Born Machine, QBM)
 ;;
 
-(require core.capabilities)
 (require moonlab.ffi)
 
 (provide

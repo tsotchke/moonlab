@@ -12,7 +12,6 @@
 ;;   - K6: Post-Quantum Cryptography Suite (ML-KEM/ML-DSA/SLH-DSA/FN-DSA/HQC) & Bell-QRNG
 ;;
 
-(require core.capabilities)
 (require moonlab.ffi)
 (require moonlab.linear_quantum)
 

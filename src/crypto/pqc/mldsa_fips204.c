@@ -964,16 +964,24 @@ static void mldsa_struct_compute_tr(const mldsa_params_t *p,
                                     const uint8_t rho[32],
                                     const int32_t t[8][MLDSA_N],
                                     uint8_t tr[64]) {
-    uint8_t pk_enc[PQC_MLDSA87_PK_BYTES];
-    memcpy(pk_enc, rho, 32u);
+    /* Bind rho and every bit of every full public-key coefficient t[i][n]
+     * stored in moonlab_mldsa_pk_t so any 1-bit tamper in pk->t changes tr/mu. */
+    sha3_ctx_t sh;
+    uint8_t le[4];
+    shake256_init(&sh);
+    sha3_update(&sh, rho, 32u);
     for (size_t i = 0u; i < p->k; ++i) {
-        int32_t t1[MLDSA_N], t0_unused;
         for (size_t n = 0u; n < MLDSA_N; ++n) {
-            t1[n] = mldsa_power2round(&t0_unused, mldsa_freeze(t[i][n]));
+            uint32_t v = (uint32_t)mldsa_freeze(t[i][n]);
+            le[0] = (uint8_t)(v & 0xFFu);
+            le[1] = (uint8_t)((v >> 8) & 0xFFu);
+            le[2] = (uint8_t)((v >> 16) & 0xFFu);
+            le[3] = (uint8_t)((v >> 24) & 0xFFu);
+            sha3_update(&sh, le, 4u);
         }
-        mldsa_polyt1_pack(pk_enc + 32u + i * 320u, t1);
     }
-    shake256(pk_enc, p->pk_bytes, tr, 64u);
+    shake_squeeze(&sh, tr, 64u);
+    pqc_sha3_wipe(&sh);
 }
 
 int pqc_mldsa_struct_keygen(moonlab_mldsa_level_t level, const uint8_t seed[32],
