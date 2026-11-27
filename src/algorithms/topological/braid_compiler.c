@@ -706,7 +706,7 @@ static void fnet_insert(const double q[4], const uint8_t *sym, uint32_t len) {
     memcpy(g_fnet.e[idx].q, q, 4 * sizeof(double));
     g_fnet.e[idx].off = (uint32_t)g_fnet.wn;
     g_fnet.e[idx].len = (uint8_t)len;
-    memcpy(g_fnet.words + g_fnet.wn, sym, len);
+    if (len > 0u) memcpy(g_fnet.words + g_fnet.wn, sym, len);
     g_fnet.wn += len;
 
     double nq[4] = { -q[0], -q[1], -q[2], -q[3] };
