@@ -170,13 +170,17 @@ MOONLAB_API double entanglement_negativity_2qubit(const quantum_state_t* state);
 // ============================================================================
 
 /**
- * @brief Compute Schmidt coefficients
+ * @brief Compute Schmidt coefficients in descending order for a pure state.
+ * @param coefficients Caller-allocated array with space for 2^num_a doubles.
+ * @param num_coefficients Receives 2^num_a on success, zero on error.
+ * @return 0 on success or -1 on error.
+ * @stability evolving
  */
-int entanglement_schmidt_coefficients(const quantum_state_t* state,
-                                      const int* partition_a_qubits,
-                                      int num_a,
-                                      double* coefficients,
-                                      int* num_coefficients);
+MOONLAB_API int entanglement_schmidt_coefficients(const quantum_state_t* state,
+                                                  const int* partition_a_qubits,
+                                                  int num_a,
+                                                  double* coefficients,
+                                                  int* num_coefficients);
 
 /**
  * @brief Compute Schmidt rank

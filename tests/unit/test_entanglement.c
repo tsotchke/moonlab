@@ -70,6 +70,28 @@ static void test_bell_states_max_entropy(void) {
     }
 }
 
+static void test_schmidt_spectrum(void) {
+    quantum_state_t s;
+    if (quantum_state_init(&s, 3) != QS_SUCCESS) {
+        CHECK(0, "three-qubit state initialization");
+        return;
+    }
+    const int partition[] = {2, 0};
+    double coeffs[4];
+    int count;
+    gate_hadamard(&s, 1);
+    int rc = entanglement_schmidt_coefficients(&s, partition, 2, coeffs, &count);
+    CHECK(rc == 0 && count == 4 && close(coeffs[0], 1.0, 1e-10) &&
+          close(coeffs[1], 0.0, 1e-10) && coeffs[2] == 0.0 && coeffs[3] == 0.0,
+          "Schmidt spectrum of a separable superposition with a two-qubit partition");
+    gate_cnot(&s, 1, 2);
+    rc = entanglement_schmidt_coefficients(&s, partition, 2, coeffs, &count);
+    CHECK(rc == 0 && count == 4 && close(coeffs[0], sqrt(0.5), 1e-10) &&
+          close(coeffs[1], sqrt(0.5), 1e-10) && coeffs[2] == 0.0 && coeffs[3] == 0.0,
+          "Schmidt spectrum of a Bell pair across the partition");
+    quantum_state_free(&s);
+}
+
 static void test_fidelity_identical_and_orthogonal(void) {
     fprintf(stdout, "\n-- fidelity of identical and orthogonal states --\n");
     quantum_state_t a, b;
@@ -201,6 +223,7 @@ int main(void) {
     fprintf(stdout, "=== entanglement subsystem tests ===\n");
     test_product_state_zero_entropy();
     test_bell_states_max_entropy();
+    test_schmidt_spectrum();
     test_fidelity_identical_and_orthogonal();
     test_purity_of_pure_states();
     test_partial_trace_bell_to_maximally_mixed();

@@ -30,6 +30,8 @@
 #include "entanglement.h"
 #include "state.h"
 #include "../utils/config.h"
+#include <limits.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -65,7 +67,7 @@ static inline void get_jacobi_params(int* max_iter, double* tolerance) {
 #ifdef __APPLE__
 #include <Accelerate/Accelerate.h>
 #define HAS_LAPACK 1
-#elif defined(QSIM_HAS_OPENBLAS) || defined(__linux__)
+#elif defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE)
 #include <lapacke.h>
 #define HAS_LAPACK 1
 #else
@@ -237,22 +239,9 @@ static int jacobi_hermitian_eigenvalues(const complex_t* matrix, uint64_t dim,
         double phi = carg(apq);
         double mag_apq = cabs(apq);
 
-        double tau;
-        if (mag_apq < 1e-15) {
-            // Off-diagonal element is essentially zero, no rotation needed
-            continue;
-        } else if (fabs(aqq - app) < 1e-15) {
-            tau = 1.0;  // θ = π/4
-        } else {
-            tau = (aqq - app) / (2.0 * mag_apq);
-        }
-
-        double t;
-        if (tau >= 0) {
-            t = 1.0 / (tau + sqrt(1.0 + tau * tau));
-        } else {
-            t = -1.0 / (-tau + sqrt(1.0 + tau * tau));
-        }
+        // The convergence check above guarantees a nonzero pivot.
+        double tau = (aqq - app) / (2.0 * mag_apq);
+        double t = copysign(1.0, tau) / (fabs(tau) + hypot(1.0, tau));
 
         double c = 1.0 / sqrt(1.0 + t * t);  // cos(θ)
         double s = t * c;                      // sin(θ)
@@ -785,87 +774,58 @@ int entanglement_schmidt_coefficients(const quantum_state_t* state,
                                       int num_a,
                                       double* coefficients,
                                       int* num_coefficients) {
-    if (!state || !coefficients || !num_coefficients) {
+    if (!num_coefficients) return -1;
+    *num_coefficients = 0;
+    if (!state || !partition_a_qubits || !coefficients ||
+        state->num_qubits > MOONLAB_MAX_QUBITS || num_a <= 0 ||
+        (size_t)num_a >= state->num_qubits) return -1;
+
+    const uint64_t output_dim = UINT64_C(1) << num_a;
+    if (output_dim > INT_MAX || output_dim > SIZE_MAX / sizeof(*coefficients)) return -1;
+
+    bool in_a[MOONLAB_MAX_QUBITS] = {false};
+    for (int i = 0; i < num_a; ++i) {
+        int q = partition_a_qubits[i];
+        if (q < 0 || (size_t)q >= state->num_qubits || in_a[q]) return -1;
+        in_a[q] = true;
+    }
+
+    // The two reduced states of a pure state have the same nonzero spectrum.
+    int partition_b[MOONLAB_MAX_QUBITS];
+    const int* trace_out = partition_a_qubits;
+    int trace_count = num_a;
+    if ((size_t)num_a <= state->num_qubits - (size_t)num_a) {
+        trace_count = 0;
+        for (size_t q = 0; q < state->num_qubits; ++q) {
+            if (!in_a[q]) partition_b[trace_count++] = (int)q;
+        }
+        trace_out = partition_b;
+    }
+
+    size_t dim = (size_t)1 << (state->num_qubits - (size_t)trace_count);
+    if (dim > SIZE_MAX / sizeof(complex_t) / dim) return -1;
+    complex_t* rho = malloc(dim * dim * sizeof(*rho));
+    if (!rho) return -1;
+    uint64_t reduced_dim;
+    if (entanglement_reduced_density_matrix(state, trace_out, trace_count,
+                                            rho, &reduced_dim) != 0) {
+        free(rho);
         return -1;
     }
 
-    int num_b = state->num_qubits - num_a;
-    if (num_a <= 0 || num_b <= 0) {
-        return -1;
+    int max_iter;
+    double tolerance;
+    get_jacobi_params(&max_iter, &tolerance);
+    int iterations = jacobi_hermitian_eigenvalues(rho, reduced_dim, coefficients,
+                                                  max_iter, tolerance);
+    free(rho);
+    if (iterations < 0 || iterations == max_iter) return -1;
+
+    for (size_t i = 0; i < dim; ++i) {
+        coefficients[i] = sqrt(fmin(1.0, fmax(0.0, coefficients[i])));
     }
-
-    // Create list of qubits in B (complement of A)
-    int* partition_b = malloc(num_b * sizeof(int));
-    int b_idx = 0;
-
-    for (int q = 0; q < (int)state->num_qubits; q++) {
-        int in_a = 0;
-        for (int i = 0; i < num_a; i++) {
-            if (partition_a_qubits[i] == q) {
-                in_a = 1;
-                break;
-            }
-        }
-        if (!in_a) {
-            partition_b[b_idx++] = q;
-        }
-    }
-
-    // Compute reduced density matrix of A
-    uint64_t dim_a;
-    uint64_t max_dim_a = 1ULL << num_a;
-    complex_t* rho_a = malloc(max_dim_a * max_dim_a * sizeof(complex_t));
-
-    int result = entanglement_reduced_density_matrix(state, partition_b, num_b,
-                                                     rho_a, &dim_a);
-    free(partition_b);
-
-    if (result != 0) {
-        free(rho_a);
-        return -1;
-    }
-
-    // Extract eigenvalues using Jacobi decomposition
-    // Schmidt coefficients are square roots of eigenvalues of ρ_A
-    *num_coefficients = (int)dim_a;
-
-    double* eigenvalues = malloc(dim_a * sizeof(double));
-    if (!eigenvalues) {
-        // Fall back to diagonal approximation
-        for (uint64_t i = 0; i < dim_a; i++) {
-            double eigenval = creal(rho_a[i * dim_a + i]);
-            coefficients[i] = (eigenval > 0) ? sqrt(eigenval) : 0;
-        }
-    } else {
-        // Full eigenvalue decomposition
-        int schmidt_max_iter; double schmidt_tol;
-        get_jacobi_params(&schmidt_max_iter, &schmidt_tol);
-        jacobi_hermitian_eigenvalues(rho_a, dim_a, eigenvalues, schmidt_max_iter, schmidt_tol);
-
-        // Schmidt coefficients = sqrt(eigenvalues)
-        for (uint64_t i = 0; i < dim_a; i++) {
-            double eigenval = eigenvalues[i];
-            // Clamp for numerical stability
-            if (eigenval < 0) eigenval = 0;
-            if (eigenval > 1.0) eigenval = 1.0;
-            coefficients[i] = (eigenval > 0) ? sqrt(eigenval) : 0;
-        }
-        free(eigenvalues);
-    }
-
-    // Eigenvalues already sorted descending by jacobi_hermitian_eigenvalues
-    // But double-check the sort for safety
-    for (int i = 0; i < *num_coefficients - 1; i++) {
-        for (int j = i + 1; j < *num_coefficients; j++) {
-            if (coefficients[j] > coefficients[i]) {
-                double tmp = coefficients[i];
-                coefficients[i] = coefficients[j];
-                coefficients[j] = tmp;
-            }
-        }
-    }
-
-    free(rho_a);
+    memset(coefficients + dim, 0, ((size_t)output_dim - dim) * sizeof(*coefficients));
+    *num_coefficients = (int)output_dim;
     return 0;
 }
 
@@ -882,8 +842,12 @@ int entanglement_schmidt_rank(const quantum_state_t* state,
                               const int* partition_a_qubits,
                               int num_a,
                               double threshold) {
-    int max_coeffs = 1 << state->num_qubits;
-    double* coeffs = malloc(max_coeffs * sizeof(double));
+    if (!state || num_a <= 0 || (size_t)num_a >= state->num_qubits ||
+        state->num_qubits > MOONLAB_MAX_QUBITS) return -1;
+    uint64_t max_coeffs = UINT64_C(1) << num_a;
+    if (max_coeffs > INT_MAX || max_coeffs > SIZE_MAX / sizeof(double)) return -1;
+    double* coeffs = malloc((size_t)max_coeffs * sizeof(*coeffs));
+    if (!coeffs) return -1;
     int num_coeffs;
 
     int result = entanglement_schmidt_coefficients(state, partition_a_qubits,
