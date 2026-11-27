@@ -346,8 +346,9 @@ MOONLAB_API void tn_mps_free(tn_mps_state_t *state);
  *
  * @param state MPS state
  * @return Number of qubits
+ * @stability evolving
  */
-uint32_t tn_mps_num_qubits(const tn_mps_state_t *state);
+MOONLAB_API uint32_t tn_mps_num_qubits(const tn_mps_state_t *state);
 
 /**
  * @brief Get bond dimension between qubits
@@ -374,8 +375,9 @@ MOONLAB_API uint32_t tn_mps_max_bond_dim(const tn_mps_state_t *state);
  * @param state MPS state
  * @param qubit Qubit index
  * @return Tensor (do not free)
+ * @stability evolving
  */
-const tensor_t *tn_mps_get_tensor(const tn_mps_state_t *state, uint32_t qubit);
+MOONLAB_API const tensor_t *tn_mps_get_tensor(const tn_mps_state_t *state, uint32_t qubit);
 
 /**
  * @brief Get state statistics

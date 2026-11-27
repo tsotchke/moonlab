@@ -22,6 +22,7 @@
 #define APPLICATIONS_BELL_TEST_H
 
 #include "../quantum/state.h"
+#include "../utils/moonlab_api.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -128,8 +129,9 @@ const char* bell_state_name(bell_state_type_t type);
  * - Bob: π/8, 3π/8
  *
  * @return Default configuration
+ * @stability evolving
  */
-bell_test_config_t bell_test_default_config(void);
+MOONLAB_API bell_test_config_t bell_test_default_config(void);
 
 /**
  * @brief Run full CHSH Bell test
@@ -137,8 +139,9 @@ bell_test_config_t bell_test_default_config(void);
  * @param config Test configuration
  * @param results Output results
  * @return 0 on success, -1 on error
+ * @stability evolving
  */
-int bell_test_run_chsh(const bell_test_config_t* config,
+MOONLAB_API int bell_test_run_chsh(const bell_test_config_t* config,
                        bell_test_results_t* results);
 
 /**
