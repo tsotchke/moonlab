@@ -175,7 +175,7 @@ double entropy_util_double(entropy_util_ctx_t* ctx);
  *
  * @return 1 if available, 0 otherwise
  */
-int entropy_util_hardware_available(void);
+MOONLAB_API int entropy_util_hardware_available(void);
 
 /**
  * @brief Get bytes from hardware RNG directly
@@ -184,7 +184,7 @@ int entropy_util_hardware_available(void);
  * @param size Number of bytes
  * @return Number of bytes obtained, -1 on error
  */
-int entropy_util_hardware_bytes(uint8_t* buffer, size_t size);
+MOONLAB_API int entropy_util_hardware_bytes(uint8_t* buffer, size_t size);
 
 /**
  * @brief Get hardware RNG name
@@ -204,7 +204,7 @@ const char* entropy_util_hardware_name(void);
  * @param size Number of bytes
  * @return Number of bytes obtained, -1 on error
  */
-int entropy_util_os_bytes(uint8_t* buffer, size_t size);
+MOONLAB_API int entropy_util_os_bytes(uint8_t* buffer, size_t size);
 
 /**
  * @brief Get OS entropy source name
@@ -314,7 +314,7 @@ double entropy_util_estimate(const uint8_t* data, size_t size);
  * @param size Number of bytes
  * @return Number of bytes generated
  */
-size_t entropy_util_generate(uint8_t* buffer, size_t size);
+MOONLAB_API size_t entropy_util_generate(uint8_t* buffer, size_t size);
 
 /**
  * @brief Get single random uint64 (one-shot)

@@ -727,6 +727,18 @@ int main(void) {
         }
     }
 
+    ABI_STEP("QGTL entropy primitives");
+    const char *entropy_symbols[] = {
+        "entropy_util_hardware_available", "entropy_util_hardware_bytes",
+        "entropy_util_os_bytes", "entropy_util_generate"
+    };
+    for (size_t i = 0; i < sizeof(entropy_symbols) / sizeof(entropy_symbols[0]); ++i) {
+        if (!dlsym(h, entropy_symbols[i])) {
+            fprintf(stderr, "missing entropy symbol %s\n", entropy_symbols[i]);
+            ++failures;
+        }
+    }
+
     /* moonlab_status_string: probe the diagnostic stringifier. */
     ABI_STEP("status string");
     typedef const char* (*status_fn)(int, int);

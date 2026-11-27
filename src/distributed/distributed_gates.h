@@ -65,19 +65,19 @@ typedef struct {
 } gate_matrix_4x4_t;
 
 // Standard gate matrices
-extern const gate_matrix_2x2_t GATE_H;    // Hadamard
-extern const gate_matrix_2x2_t GATE_X;    // Pauli-X
-extern const gate_matrix_2x2_t GATE_Y;    // Pauli-Y
-extern const gate_matrix_2x2_t GATE_Z;    // Pauli-Z
-extern const gate_matrix_2x2_t GATE_S;    // Phase (S = sqrt(Z))
-extern const gate_matrix_2x2_t GATE_T;    // T gate (sqrt(S))
-extern const gate_matrix_2x2_t GATE_SDAG; // S-dagger
-extern const gate_matrix_2x2_t GATE_TDAG; // T-dagger
+MOONLAB_API extern const gate_matrix_2x2_t GATE_H;    // Hadamard
+MOONLAB_API extern const gate_matrix_2x2_t GATE_X;    // Pauli-X
+MOONLAB_API extern const gate_matrix_2x2_t GATE_Y;    // Pauli-Y
+MOONLAB_API extern const gate_matrix_2x2_t GATE_Z;    // Pauli-Z
+MOONLAB_API extern const gate_matrix_2x2_t GATE_S;    // Phase (S = sqrt(Z))
+MOONLAB_API extern const gate_matrix_2x2_t GATE_T;    // T gate (sqrt(S))
+MOONLAB_API extern const gate_matrix_2x2_t GATE_SDAG; // S-dagger
+MOONLAB_API extern const gate_matrix_2x2_t GATE_TDAG; // T-dagger
 
-extern const gate_matrix_4x4_t GATE_CNOT;    // Controlled-NOT
-extern const gate_matrix_4x4_t GATE_CZ;      // Controlled-Z
-extern const gate_matrix_4x4_t GATE_SWAP;    // SWAP
-extern const gate_matrix_4x4_t GATE_ISWAP;   // iSWAP
+MOONLAB_API extern const gate_matrix_4x4_t GATE_CNOT;    // Controlled-NOT
+MOONLAB_API extern const gate_matrix_4x4_t GATE_CZ;      // Controlled-Z
+MOONLAB_API extern const gate_matrix_4x4_t GATE_SWAP;    // SWAP
+MOONLAB_API extern const gate_matrix_4x4_t GATE_ISWAP;   // iSWAP
 
 // ============================================================================
 // SINGLE-QUBIT GATES
