@@ -548,7 +548,7 @@ int main(void) {
      * (default after create) so Q_k must equal the input string and the
      * phase is 0. */
     ABI_STEP("ca-mps conjugate_pauli");
-    typedef int (*camps_conj_fn)(const void*, const uint8_t*, uint8_t*, int*);
+    typedef __typeof__(&moonlab_ca_mps_conjugate_pauli) camps_conj_fn;
     dlerror();
     camps_conj_fn camps_conj =
         (camps_conj_fn)dlsym(h, "moonlab_ca_mps_conjugate_pauli");
