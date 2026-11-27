@@ -898,7 +898,7 @@ int main(void) {
         typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
         typedef void   (*vqe_free_fn)(void*);
         typedef double (*vqe_energy_fn)(void*, const double*);
-        typedef int    (*vqe_grad_fn)(void*, const double*, double*, size_t);
+        typedef __typeof__(&moonlab_vqe_gradient) vqe_grad_fn;
 
         dlerror();
         vqe_grad_fn vqe_grad = (vqe_grad_fn)dlsym(h, "moonlab_vqe_gradient");
