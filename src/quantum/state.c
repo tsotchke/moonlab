@@ -70,7 +70,12 @@ qs_error_t quantum_state_init(quantum_state_t *state, size_t num_qubits) {
         : DEFAULT_MAX_MEASUREMENTS;
     state->measurement_outcomes = (uint64_t *)calloc(state->max_measurements, sizeof(uint64_t));
     if (!state->measurement_outcomes) {
+        #if HAS_ACCELERATE
+        accelerate_free_complex_array(state->amplitudes);
+        #else
         free(state->amplitudes);
+        #endif
+        memset(state, 0, sizeof(quantum_state_t));
         return QS_ERROR_OUT_OF_MEMORY;
     }
     

@@ -368,6 +368,10 @@ int moonlab_mpdo_truncate_positive(size_t dim, size_t kraus_rank,
 
     /* Construct truncated Kraus factor M' (dim x k): M'[:, r] = M * v_{ord[r]} / sqrt(kept_tr). */
     double _Complex* M_trunc = (double _Complex*)calloc(dim * k, sizeof(double _Complex));
+    if (!M_trunc) {
+        free(ord); free(G); free(evals); free(evecs);
+        return -1;
+    }
     double inv_sqrt_tr = 1.0 / sqrt(kept_tr);
     for (size_t r = 0; r < k; ++r) {
         size_t col = ord[r];
@@ -578,16 +582,22 @@ int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
     double z_op[4]  = {1, 0, 0, -1};
     double x_op[4]  = {0, 1, 1, 0};
 
-    double* a_id = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
-    double* a_z  = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
-    double* a_x  = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
-    double* M    = (double*)calloc(dim_big * dim_big, sizeof(double));
+    double* a_id  = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
+    double* a_z   = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
+    double* a_x   = (double*)calloc(D2 * D2 * D2 * D2, sizeof(double));
+    double* M     = (double*)calloc(dim_big * dim_big, sizeof(double));
+    double* Mcopy = (double*)malloc(dim_big * dim_big * sizeof(double));
     double* evals = (double*)calloc(dim_big, sizeof(double));
     double* evecs = (double*)calloc(dim_big * dim_big, sizeof(double));
-    double* U    = (double*)calloc(dim_big * chi, sizeof(double));
-    double* Tnew = (double*)calloc(chi * D2 * chi, sizeof(double));
-    if (!a_id || !a_z || !a_x || !M || !evals || !evecs || !U || !Tnew) {
-        free(a_id); free(a_z); free(a_x); free(M); free(evals); free(evecs); free(U); free(Tnew);
+    double* U     = (double*)calloc(dim_big * chi, sizeof(double));
+    double* Tnew  = (double*)calloc(chi * D2 * chi, sizeof(double));
+    size_t* ord   = (size_t*)malloc(dim_big * sizeof(size_t));
+    double* CT    = (double*)calloc(chi * D2 * chi, sizeof(double));
+    double* L_id  = (double*)calloc(chi * D2 * chi, sizeof(double));
+    double* L_z   = (double*)calloc(chi * D2 * chi, sizeof(double));
+    if (!a_id || !a_z || !a_x || !M || !Mcopy || !evals || !evecs || !U || !Tnew || !ord || !CT || !L_id || !L_z) {
+        free(a_id); free(a_z); free(a_x); free(M); free(Mcopy); free(evals); free(evecs);
+        free(U); free(Tnew); free(ord); free(CT); free(L_id); free(L_z);
         return -1;
     }
 
@@ -640,13 +650,10 @@ int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
                 M[i * dim_big + j] = M[j * dim_big + i] = avg;
             }
         }
-        double* Mcopy = (double*)malloc(dim_big * dim_big * sizeof(double));
         memcpy(Mcopy, M, dim_big * dim_big * sizeof(double));
         real_sym_jacobi(dim_big, Mcopy, evals, evecs);
-        free(Mcopy);
 
         /* Sort by |eigenvalue| descending, pick top chi isometry columns */
-        size_t ord[64];
         for (size_t i = 0; i < dim_big; ++i) ord[i] = i;
         for (size_t i = 0; i < dim_big; ++i) {
             size_t best = i;
@@ -703,12 +710,7 @@ int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
     }
 
     /* Evaluate exact 1-site environment contraction Tr(C T C T C T C T * a_op) */
-    double env_1site[16 * 16 * 16 * 16]; /* Max D=2 -> D2=4 -> 256 entries; fallback dynamic if D>2 */
-    (void)env_1site;
-    size_t d2_4 = D2 * D2 * D2 * D2;
-    double* E1 = (double*)calloc(d2_4, sizeof(double));
     /* Build 4 corner-edge matrices CT[a, d, b] = sum_k C[a,k] * T[k, d, b] */
-    double* CT = (double*)calloc(chi * D2 * chi, sizeof(double));
     for (size_t a = 0; a < chi; ++a)
     for (size_t d = 0; d < D2; ++d)
     for (size_t b = 0; b < chi; ++b) {
@@ -744,8 +746,6 @@ int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
     /* Evaluate 2-site horizontal bond <Z_i Z_j> via 2-site CTMRG contraction! */
     double num_zz = 0.0, den_zz = 0.0;
     /* Left half L[c_top, r_bond, c_bot] and Right half R[c_top, l_bond, c_bot] */
-    double* L_id = (double*)calloc(chi * D2 * chi, sizeof(double));
-    double* L_z  = (double*)calloc(chi * D2 * chi, sizeof(double));
     for (size_t ct = 0; ct < chi; ++ct)
     for (size_t cb = 0; cb < chi; ++cb)
     for (size_t u = 0; u < D2; ++u)
@@ -778,7 +778,7 @@ int moonlab_ipeps_ctmrg_expect(moonlab_ipeps_t* p, double J, double h,
     /* Square lattice has 2 bonds per site: E/site = -2*J*<Z_i Z_j> - h*<X_i> */
     if (out_energy_per_site) *out_energy_per_site = -2.0 * J * mzz - h * mx;
 
-    free(L_id); free(L_z); free(E1); free(CT);
+    free(L_id); free(L_z); free(CT); free(ord); free(Mcopy);
     free(a_id); free(a_z); free(a_x); free(M); free(evals); free(evecs); free(U); free(Tnew);
     return 0;
 }

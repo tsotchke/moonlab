@@ -677,7 +677,7 @@ clifford_error_t clifford_measure(clifford_tableau_t* t, size_t q,
 clifford_error_t clifford_sample_all(clifford_tableau_t* t,
                                      uint64_t* rng_state,
                                      uint64_t* result) {
-    if (!t || !rng_state || !result) return CLIFFORD_ERR_INVALID;
+    if (!t || !rng_state || !result || t->n > 64) return CLIFFORD_ERR_INVALID;
     uint64_t r = 0;
     for (size_t q = 0; q < t->n; q++) {
         int out = 0;

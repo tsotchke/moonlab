@@ -388,7 +388,7 @@ static inline void pf_flip_all(bf_word_t* row, size_t S) {
 
 /* X_ERROR / Z_ERROR: flip one component on a Bernoulli(p) subset of shots. */
 static void pf_noise_1comp(bf_word_t* row, size_t S, double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
     if (p >= 1.0) { pf_flip_all(row, S); return; }
     const double ilq = 1.0 / log1p(-p);
     long long pos = -1;
@@ -403,7 +403,7 @@ static void pf_noise_1comp(bf_word_t* row, size_t S, double p, uint64_t* rng) {
  * draws), so the x and z rows must share one position stream. */
 static void pf_noise_y(bf_word_t* xr, bf_word_t* zr, size_t S,
                        double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
     if (p >= 1.0) { pf_flip_all(xr, S); pf_flip_all(zr, S); return; }
     const double ilq = 1.0 / log1p(-p);
     long long pos = -1;
@@ -420,7 +420,7 @@ static void pf_noise_y(bf_word_t* xr, bf_word_t* zr, size_t S,
  * X sets x; Y sets x and z; Z sets z. */
 static void pf_noise_depol1(bf_word_t* xr, bf_word_t* zr, size_t S,
                             double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
     if (p >= 1.0) {
         for (size_t s = 0; s < S; s++) {
             const bf_word_t bit = (bf_word_t)1 << (s & 63);
@@ -448,7 +448,19 @@ static void pf_noise_depol1(bf_word_t* xr, bf_word_t* zr, size_t S,
 static void pf_noise_depol2(bf_word_t* xa, bf_word_t* za,
                             bf_word_t* xb, bf_word_t* zb, size_t S,
                             double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
+    if (p >= 1.0) {
+        for (size_t s = 0; s < S; s++) {
+            const bf_word_t bit = (bf_word_t)1 << (s & 63);
+            const size_t w = s >> 6;
+            const unsigned k = 1u + (unsigned)(sm64_next(rng) % 15u);
+            if (k & 1u) xa[w] ^= bit;
+            if (k & 2u) za[w] ^= bit;
+            if (k & 4u) xb[w] ^= bit;
+            if (k & 8u) zb[w] ^= bit;
+        }
+        return;
+    }
     const double ilq = 1.0 / log1p(-p);
     long long pos = -1;
     for (;;) {
@@ -473,28 +485,27 @@ static void pf_noise_depol2(bf_word_t* xa, bf_word_t* za,
 static void pf_noise_pauli1(bf_word_t* xr, bf_word_t* zr, size_t S,
                             const double* pr, uint64_t* rng) {
     const double px = pr[0], py = pr[1], pz = pr[2];
-    double p = px + py + pz;
-    if (p <= 0.0 || S == 0) return;
-    if (p > 1.0) p = 1.0;
+    const double total = px + py + pz;
+    if (isnan(total) || total <= 0.0 || S == 0) return;
 
-    if (p >= 1.0) {
+    if (total >= 1.0) {
         for (size_t s = 0; s < S; s++) {
             const bf_word_t bit = (bf_word_t)1 << (s & 63);
-            const double u = (double)(sm64_next(rng) >> 11) * 0x1.0p-53 * p;
+            const double u = (double)(sm64_next(rng) >> 11) * 0x1.0p-53 * total;
             if (u < px)            { xr[s >> 6] ^= bit; }
             else if (u < px + py)  { xr[s >> 6] ^= bit; zr[s >> 6] ^= bit; }
             else                   { zr[s >> 6] ^= bit; }
         }
         return;
     }
-    const double ilq = 1.0 / log1p(-p);
+    const double ilq = 1.0 / log1p(-total);
     long long pos = -1;
     for (;;) {
         pos += (long long)pf_next_gap(ilq, rng);
         if (pos >= (long long)S) return;
         const bf_word_t bit = (bf_word_t)1 << ((size_t)pos & 63);
         const size_t w = (size_t)pos >> 6;
-        const double u = (double)(sm64_next(rng) >> 11) * 0x1.0p-53 * p;
+        const double u = (double)(sm64_next(rng) >> 11) * 0x1.0p-53 * total;
         if (u < px)            { xr[w] ^= bit; }
         else if (u < px + py)  { xr[w] ^= bit; zr[w] ^= bit; }
         else                   { zr[w] ^= bit; }
@@ -527,30 +538,29 @@ static inline void pf_pc2_apply(bf_word_t* xa, bf_word_t* za,
 static void pf_noise_pauli2(bf_word_t* xa, bf_word_t* za,
                             bf_word_t* xb, bf_word_t* zb, size_t S,
                             const double* pr, uint64_t* rng) {
-    double p = 0.0;
-    for (int k = 0; k < 15; k++) p += pr[k];
-    if (p <= 0.0 || S == 0) return;
-    if (p > 1.0) p = 1.0;
+    double total = 0.0;
+    for (int k = 0; k < 15; k++) total += pr[k];
+    if (isnan(total) || total <= 0.0 || S == 0) return;
 
-    if (p >= 1.0) {
+    if (total >= 1.0) {
         for (size_t s = 0; s < S; s++)
             pf_pc2_apply(xa, za, xb, zb, s >> 6,
-                         (bf_word_t)1 << (s & 63), pr, p, rng);
+                         (bf_word_t)1 << (s & 63), pr, total, rng);
         return;
     }
-    const double ilq = 1.0 / log1p(-p);
+    const double ilq = 1.0 / log1p(-total);
     long long pos = -1;
     for (;;) {
         pos += (long long)pf_next_gap(ilq, rng);
         if (pos >= (long long)S) return;
         pf_pc2_apply(xa, za, xb, zb, (size_t)pos >> 6,
-                     (bf_word_t)1 << ((size_t)pos & 63), pr, p, rng);
+                     (bf_word_t)1 << ((size_t)pos & 63), pr, total, rng);
     }
 }
 
 /* Flip a Bernoulli(p) subset of already-written measurement result bytes. */
 static void pf_noise_flip_bytes(uint8_t* dst, size_t S, double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
     if (p >= 1.0) { for (size_t s = 0; s < S; s++) dst[s] ^= 1u; return; }
     const double ilq = 1.0 / log1p(-p);
     long long pos = -1;
@@ -564,7 +574,7 @@ static void pf_noise_flip_bytes(uint8_t* dst, size_t S, double p, uint64_t* rng)
 /* Packed equivalent of pf_noise_flip_bytes.  It deliberately uses the same
  * gap sampler and therefore consumes exactly the same RNG draws. */
 static void pf_noise_flip_words(bf_word_t* dst, size_t S, double p, uint64_t* rng) {
-    if (p <= 0.0 || S == 0) return;
+    if (isnan(p) || p <= 0.0 || S == 0) return;
     if (p >= 1.0) { pf_flip_all(dst, S); return; }
     const double ilq = 1.0 / log1p(-p);
     long long pos = -1;
@@ -616,14 +626,35 @@ static inline uint64_t pf_stream_seed(uint64_t seed, uint64_t offset) {
  * spawn overhead exceeds the per-call work. */
 void pauli_frame_batch_depolarising(pauli_frame_batch_t* b, size_t q,
                                      double p, uint64_t* rng_state) {
-    if (!b || q >= b->n || !rng_state || p <= 0.0) return;
+    if (!b || q >= b->n || !rng_state || isnan(p) || p <= 0.0) return;
     bf_word_t* xq = row_x(b, q);
     bf_word_t* zq = row_z(b, q);
+    const size_t S = b->s;
+    const size_t W = b->words_per_row;
+
+    if (p >= 1.0) {
+        const uint64_t pX_t  = UINT64_MAX / 3ULL;
+        const uint64_t pXY_t = (UINT64_MAX / 3ULL) * 2ULL;
+        for (size_t w = 0; w < W; w++) {
+            const size_t s_lo = w * BF_BITS_PER_WORD;
+            const size_t s_hi = s_lo + BF_BITS_PER_WORD <= S ? s_lo + BF_BITS_PER_WORD : S;
+            bf_word_t x_w = 0, z_w = 0;
+            for (size_t s = s_lo; s < s_hi; s++) {
+                const uint64_t u = sm64_next(rng_state);
+                const uint64_t bit = ((uint64_t)1) << (s - s_lo);
+                if (u < pX_t)        { x_w |= bit; }
+                else if (u < pXY_t)  { x_w |= bit; z_w |= bit; }
+                else                 { z_w |= bit; }
+            }
+            xq[w] ^= x_w;
+            zq[w] ^= z_w;
+        }
+        return;
+    }
+
     const uint64_t pX_t  = (uint64_t)((double)UINT64_MAX * (p / 3.0));
     const uint64_t pXY_t = (uint64_t)((double)UINT64_MAX * (2.0 * p / 3.0));
     const uint64_t p_t   = (uint64_t)((double)UINT64_MAX * p);
-    const size_t S = b->s;
-    const size_t W = b->words_per_row;
 
     for (size_t w = 0; w < W; w++) {
         const size_t s_lo = w * BF_BITS_PER_WORD;
@@ -643,7 +674,7 @@ void pauli_frame_batch_depolarising(pauli_frame_batch_t* b, size_t q,
 
 void pauli_frame_batch_bit_flip(pauli_frame_batch_t* b, size_t q,
                                  double p, uint64_t* rng_state) {
-    if (!b || q >= b->n || !rng_state || p <= 0.0) return;
+    if (!b || q >= b->n || !rng_state || isnan(p) || p <= 0.0) return;
     bf_word_t* xq = row_x(b, q);
     const size_t S = b->s;
     const size_t W = b->words_per_row;
@@ -702,7 +733,9 @@ void pauli_frame_batch_measure_z_noisy(pauli_frame_batch_t* b, size_t q,
     if (!b || q >= b->n || !out) return;
     bf_word_t* xq = row_x(b, q);
     bf_word_t* zq = row_z(b, q);
-    const uint64_t threshold = (p_flip > 0.0 && rng_state)
+    const int flip_all = (!isnan(p_flip) && p_flip >= 1.0);
+    const int flip_some = (!isnan(p_flip) && p_flip > 0.0 && p_flip < 1.0 && rng_state != NULL);
+    const uint64_t threshold = flip_some
         ? (uint64_t)((double)UINT64_MAX * p_flip) : 0;
     const size_t S = b->s;
     const size_t W = b->words_per_row;
@@ -713,7 +746,10 @@ void pauli_frame_batch_measure_z_noisy(pauli_frame_batch_t* b, size_t q,
         bf_word_t x_w = xq[w];
         for (size_t s = s_lo; s < s_hi; s++) {
             uint8_t bit = (uint8_t)((x_w >> (s - s_lo)) & 1);
-            if (threshold && rng_state) {
+            if (flip_all) {
+                if (rng_state) (void)sm64_next(rng_state);
+                bit ^= 1;
+            } else if (flip_some) {
                 if (sm64_next(rng_state) < threshold) bit ^= 1;
             }
             out[s] = bit;

@@ -42,7 +42,8 @@ enum {
     OP_PROBABILITIES = 8,
     OP_NORMALIZE = 9,
     OP_REDUCE_SUM = 10,
-    OP_DIFFUSION  = 11
+    OP_DIFFUSION  = 11,
+    VULKAN_NUM_OPS = 12
 };
 
 // ============================================================================
@@ -78,7 +79,7 @@ struct vulkan_compute_ctx {
 
     // Pipelines for each operation
     VkPipelineLayout pipeline_layout;
-    VkPipeline pipelines[10];  // One per operation
+    VkPipeline pipelines[VULKAN_NUM_OPS];  // One per operation
     VkShaderModule shader_module;
 
     // Device properties
@@ -229,7 +230,7 @@ static int create_compute_pipelines(vulkan_compute_ctx_t* ctx) {
     }
 
     // Create pipelines for each operation using specialization constants
-    for (int op = 0; op < 10; op++) {
+    for (int op = 0; op < VULKAN_NUM_OPS; op++) {
         VkSpecializationMapEntry spec_entry = {
             .constantID = 0,
             .offset = 0,
@@ -504,12 +505,13 @@ vulkan_compute_ctx_t* vulkan_compute_init_device(int device_index) {
     // Create descriptor pool
     VkDescriptorPoolSize pool_size = {
         .type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-        .descriptorCount = 30  // 3 buffers * 10 operations
+        .descriptorCount = 3 * VULKAN_NUM_OPS
     };
 
     VkDescriptorPoolCreateInfo desc_pool_info = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-        .maxSets = 10,
+        .flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT,
+        .maxSets = VULKAN_NUM_OPS,
         .poolSizeCount = 1,
         .pPoolSizes = &pool_size
     };
@@ -538,7 +540,7 @@ void vulkan_compute_free(vulkan_compute_ctx_t* ctx) {
 
     vkDeviceWaitIdle(ctx->device);
 
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < VULKAN_NUM_OPS; i++) {
         if (ctx->pipelines[i]) {
             vkDestroyPipeline(ctx->device, ctx->pipelines[i], NULL);
         }
@@ -747,7 +749,7 @@ static int dispatch_compute(
     push_constants_t* push_constants,
     uint32_t dispatch_count
 ) {
-    if (!ctx || operation < 0 || operation >= 10) return -1;
+    if (!ctx || operation < 0 || operation >= VULKAN_NUM_OPS) return -1;
 
     double start_time = ctx->perf_monitoring ? get_time_seconds() : 0;
 
@@ -857,17 +859,16 @@ static int dispatch_compute(
 
     result = vkQueueSubmit(ctx->compute_queue, 1, &submit_info, VK_NULL_HANDLE);
     if (result != VK_SUCCESS) {
+        vkFreeDescriptorSets(ctx->device, ctx->descriptor_pool, 1, &descriptor_set);
         set_error(ctx, "Failed to submit command buffer");
         return -1;
     }
 
     vkQueueWaitIdle(ctx->compute_queue);
 
-    // Reset command buffer for reuse
+    // Reset command buffer and release descriptor set for reuse
     vkResetCommandBuffer(ctx->command_buffer, 0);
-
-    // Free descriptor set by resetting pool (simple approach)
-    // In production, would use a pool per frame or free individually
+    vkFreeDescriptorSets(ctx->device, ctx->descriptor_pool, 1, &descriptor_set);
 
     if (ctx->perf_monitoring) {
         ctx->last_exec_time = get_time_seconds() - start_time;
@@ -900,12 +901,13 @@ int vulkan_hadamard_all(
     uint32_t num_qubits,
     uint64_t state_dim
 ) {
-    push_constants_t pc = {
-        .num_qubits = num_qubits,
-        .state_dim = (uint32_t)state_dim
-    };
-
-    return dispatch_compute(ctx, OP_HADAMARD_ALL, amplitudes, NULL, NULL, &pc, state_dim);
+    if (!ctx || !amplitudes) return -1;
+    // Exact n-stage Fast Walsh-Hadamard Transform: H^{\otimes n}|psi>
+    for (uint32_t q = 0; q < num_qubits; q++) {
+        int ret = vulkan_hadamard(ctx, amplitudes, q, state_dim);
+        if (ret != 0) return ret;
+    }
+    return 0;
 }
 
 int vulkan_pauli_x(
@@ -1071,20 +1073,24 @@ int vulkan_grover_diffusion(
     }
 
     free(partial_sums);
-    vulkan_buffer_free(reduction_buf);
 
-    // Compute mean
-    float mean_real = sum_real / (float)state_dim;
-    float mean_imag = sum_imag / (float)state_dim;
+    // Compute mean and store it in reduction_buf[0] for OP_DIFFUSION
+    float mean[2] = {
+        sum_real / (float)state_dim,
+        sum_imag / (float)state_dim
+    };
+    if (vulkan_buffer_write(reduction_buf, mean, sizeof(mean), 0) != 0) {
+        vulkan_buffer_free(reduction_buf);
+        return -1;
+    }
 
     // Step 2: Apply diffusion transformation: α_i = 2*mean - α_i
     push_constants_t diff_pc = {
-        .phase = mean_real,      // Using phase for mean_real
-        .target = (uint64_t)(*(uint32_t*)&mean_imag),  // mean_imag packed
         .state_dim = (uint32_t)state_dim
     };
 
-    ret = dispatch_compute(ctx, OP_DIFFUSION, amplitudes, NULL, NULL, &diff_pc, state_dim);
+    ret = dispatch_compute(ctx, OP_DIFFUSION, amplitudes, reduction_buf, NULL, &diff_pc, state_dim);
+    vulkan_buffer_free(reduction_buf);
 
     return ret;
 }

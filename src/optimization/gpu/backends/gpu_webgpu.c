@@ -230,14 +230,14 @@ fn rz_kernel(@builtin(global_invocation_id) gid: vec3<u32>) {
   }
   let v = rz_src[i];
   let bit = (i & (1u << rz_params.qubit)) != 0u;
-  // sign: -1 on |0>, +1 on |1> for the imag exponent.
+  // sign: -1 on |0>, +1 on |1> for the imag exponent e^{i * s * theta/2}.
   let s = select(-1.0, 1.0, bit);
-  // (cos - i*s*sin) * (re + i*im) = (cos*re + s*sin*im) + i (cos*im - s*sin*re)
+  // (cos + i*s*sin) * (re + i*im) = (cos*re - s*sin*im) + i (cos*im + s*sin*re)
   let c = rz_params.cos_half;
   let ssin = s * rz_params.sin_half;
   rz_dst[i] = vec2<f32>(
-    c * v.x + ssin * v.y,
-    c * v.y - ssin * v.x
+    c * v.x - ssin * v.y,
+    c * v.y + ssin * v.x
   );
 }
 

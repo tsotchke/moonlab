@@ -232,8 +232,18 @@ int cuquantum_get_capabilities(cuquantum_compute_ctx_t* ctx,
     }
     caps->max_qubits--; // Stay within limit
 
+#if defined(CUDART_VERSION) && CUDART_VERSION >= 13000
+    {
+        int mem_clock_khz = 0;
+        cudaDeviceGetAttribute(&mem_clock_khz,
+            cudaDevAttrMemoryClockRate, ctx->device_id);
+        caps->memory_bandwidth_gbps = (ctx->device_props.memoryBusWidth / 8.0) *
+                                       (mem_clock_khz * 2.0 / 1e6);
+    }
+#else
     caps->memory_bandwidth_gbps = (ctx->device_props.memoryBusWidth / 8.0) *
                                    (ctx->device_props.memoryClockRate * 2.0 / 1e6);
+#endif
 
     return 0;
 }
@@ -573,19 +583,35 @@ int cuquantum_oracle_single_target(cuquantum_compute_ctx_t* ctx,
     return (cudaGetLastError() == cudaSuccess) ? 0 : -1;
 }
 
-// Kernel for sparse oracle
+// Kernel for sparse oracle (grid-stride safe for n > 24)
 __global__ void sparse_oracle_kernel(cuDoubleComplex* amplitudes,
                                      const uint64_t* targets,
                                      uint32_t num_targets,
                                      uint64_t state_dim) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        for (uint32_t i = 0; i < num_targets; i++) {
+            if (tid == targets[i]) {
+                cuDoubleComplex amp = amplitudes[tid];
+                amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
+                break;
+            }
+        }
+    }
+}
 
-    for (uint32_t i = 0; i < num_targets; i++) {
-        if (tid == targets[i]) {
+// Kernel for (2|0...0><0...0| - I): leaves index 0 unchanged, negates all i >= 1.
+__global__ void grover_zero_reflect_kernel(cuDoubleComplex* amplitudes,
+                                           uint64_t state_dim) {
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        if (tid != 0) {
             cuDoubleComplex amp = amplitudes[tid];
             amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
-            break;
         }
     }
 }
@@ -596,24 +622,33 @@ int cuquantum_sparse_oracle(cuquantum_compute_ctx_t* ctx,
                             const uint64_t* targets,
                             uint32_t num_targets) {
     if (!ctx || !statevec || !targets) return -1;
+    if (num_targets == 0) return 0;
 
     uint64_t state_dim = 1ULL << num_qubits;
 
-    uint64_t* d_targets;
-    cudaMalloc(&d_targets, num_targets * sizeof(uint64_t));
-    cudaMemcpy(d_targets, targets, num_targets * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    uint64_t* d_targets = NULL;
+    if (cudaMalloc(&d_targets, num_targets * sizeof(uint64_t)) != cudaSuccess) {
+        return -1;
+    }
+    if (cudaMemcpyAsync(d_targets, targets, num_targets * sizeof(uint64_t),
+                        cudaMemcpyHostToDevice, ctx->stream) != cudaSuccess) {
+        cudaFree(d_targets);
+        return -1;
+    }
 
     uint32_t threads = 256;
-    uint32_t blocks = (state_dim + threads - 1) / threads;
-    if (blocks > 65535) blocks = 65535;
+    uint64_t blocks = (state_dim + threads - 1) / threads;
+    if (blocks == 0) blocks = 1;
+    if (blocks > 1048576ULL) blocks = 1048576ULL;
 
-    sparse_oracle_kernel<<<blocks, threads, 0, ctx->stream>>>(
+    sparse_oracle_kernel<<<(uint32_t)blocks, threads, 0, ctx->stream>>>(
         (cuDoubleComplex*)statevec->device_ptr,
         d_targets,
         num_targets,
         state_dim
     );
 
+    cudaStreamSynchronize(ctx->stream);
     cudaFree(d_targets);
     return (cudaGetLastError() == cudaSuccess) ? 0 : -1;
 }
@@ -630,42 +665,19 @@ int cuquantum_grover_diffusion(cuquantum_compute_ctx_t* ctx,
     int err = cuquantum_hadamard_all(ctx, statevec, num_qubits);
     if (err != 0) return err;
 
-    // 2. Apply 2|0⟩⟨0| - I (conditional phase flip on |0⟩)
-    // This requires multi-controlled Z gate or direct manipulation
-
-    // For now, use cuStateVec's built-in diagonal matrix
+    // 2. Apply 2|0⟩⟨0| - I directly via grid-stride reflection kernel
     uint64_t state_dim = 1ULL << num_qubits;
+    uint32_t threads = 256;
+    uint64_t blocks = (state_dim + threads - 1) / threads;
+    if (blocks == 0) blocks = 1;
+    if (blocks > 1048576ULL) blocks = 1048576ULL;
 
-    // Create diagonal: all -1 except +1 at index 0
-    cuDoubleComplex* h_diagonal = (cuDoubleComplex*)malloc(state_dim * sizeof(cuDoubleComplex));
-    for (uint64_t i = 0; i < state_dim; i++) {
-        h_diagonal[i] = (i == 0) ? make_cuDoubleComplex(1.0, 0.0)
-                                 : make_cuDoubleComplex(-1.0, 0.0);
-    }
-
-    cuDoubleComplex* d_diagonal;
-    cudaMalloc(&d_diagonal, state_dim * sizeof(cuDoubleComplex));
-    cudaMemcpy(d_diagonal, h_diagonal, state_dim * sizeof(cuDoubleComplex),
-               cudaMemcpyHostToDevice);
-
-    custatevecStatus_t status = custatevecApplyGeneralizedPermutationMatrix(
-        ctx->handle,
-        statevec->device_ptr,
-        CUDA_C_64F,
-        num_qubits,
-        NULL,  // No permutation, just diagonal
-        d_diagonal,
-        CUDA_C_64F,
-        NULL,  // All qubits as basis
-        num_qubits,
-        NULL, NULL, 0  // No mask
+    grover_zero_reflect_kernel<<<(uint32_t)blocks, threads, 0, ctx->stream>>>(
+        (cuDoubleComplex*)statevec->device_ptr,
+        state_dim
     );
-
-    free(h_diagonal);
-    cudaFree(d_diagonal);
-
-    if (status != CUSTATEVEC_STATUS_SUCCESS) {
-        return check_custatevec(status, ctx, "diffusion diagonal");
+    if (cudaGetLastError() != cudaSuccess) {
+        return -1;
     }
 
     // 3. Apply H to all qubits again
@@ -795,18 +807,28 @@ int cuquantum_measure(cuquantum_compute_ctx_t* ctx,
         return check_custatevec(status, ctx, "samplerPreprocess");
     }
 
-    custatevecIndex_t sample;
+    int32_t* bit_ordering = (int32_t*)malloc(num_qubits * sizeof(int32_t));
+    if (!bit_ordering) {
+        custatevecSamplerDestroy(sampler);
+        return -1;
+    }
+    for (uint32_t i = 0; i < num_qubits; i++) {
+        bit_ordering[i] = (int32_t)i;
+    }
+    double randnum = ((double)rand() + 0.5) / ((double)RAND_MAX + 1.0);
+    custatevecIndex_t sample = 0;
     status = custatevecSamplerSample(
         ctx->handle,
         sampler,
         &sample,
-        NULL,  // bitOrdering (NULL = ascending)
+        bit_ordering,
         num_qubits,
-        NULL,  // randnums
+        &randnum,
         1,     // nShots
         CUSTATEVEC_SAMPLER_OUTPUT_ASCENDING_ORDER
     );
 
+    free(bit_ordering);
     custatevecSamplerDestroy(sampler);
 
     if (status != CUSTATEVEC_STATUS_SUCCESS) {
@@ -891,16 +913,18 @@ int cuquantum_expectation_value(cuquantum_compute_ctx_t* ctx,
     return 0;
 }
 
-// Kernel for normalization
+// Kernel for normalization (grid-stride safe for n > 24)
 __global__ void normalize_kernel(cuDoubleComplex* amplitudes,
                                  double inv_norm,
                                  uint64_t state_dim) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
-    cuDoubleComplex amp = amplitudes[tid];
-    amplitudes[tid] = make_cuDoubleComplex(cuCreal(amp) * inv_norm,
-                                           cuCimag(amp) * inv_norm);
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        cuDoubleComplex amp = amplitudes[tid];
+        amplitudes[tid] = make_cuDoubleComplex(cuCreal(amp) * inv_norm,
+                                               cuCimag(amp) * inv_norm);
+    }
 }
 
 int cuquantum_normalize(cuquantum_compute_ctx_t* ctx,
@@ -931,10 +955,11 @@ int cuquantum_normalize(cuquantum_compute_ctx_t* ctx,
     double inv_norm = 1.0 / total_norm;
 
     uint32_t threads = 256;
-    uint32_t blocks = (state_dim + threads - 1) / threads;
-    if (blocks > 65535) blocks = 65535;
+    uint64_t blocks = (state_dim + threads - 1) / threads;
+    if (blocks == 0) blocks = 1;
+    if (blocks > 1048576ULL) blocks = 1048576ULL;
 
-    normalize_kernel<<<blocks, threads, 0, ctx->stream>>>(
+    normalize_kernel<<<(uint32_t)blocks, threads, 0, ctx->stream>>>(
         (cuDoubleComplex*)statevec->device_ptr,
         inv_norm,
         state_dim

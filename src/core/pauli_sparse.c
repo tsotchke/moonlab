@@ -11,6 +11,11 @@
 
 #define PAULI_ZERO_EPS 1e-14
 
+typedef struct pauli_sum_internal {
+    moonlab_pauli_sum_t pub;
+    size_t tombstones;
+} pauli_sum_internal_t;
+
 static uint64_t hash_pauli(const moonlab_pauli_str_t* p) {
     uint64_t h = 0xCBF29CE484222325ULL;
     for (size_t w = 0; w < MOONLAB_PAULI_WORDS; ++w) {
@@ -130,13 +135,15 @@ static int sum_rehash(moonlab_pauli_sum_t* sum, size_t new_cap) {
     sum->states = ns;
     sum->cap = new_cap;
     sum->count = cnt;
+    ((pauli_sum_internal_t*)sum)->tombstones = 0u;
     return 0;
 }
 
 moonlab_pauli_sum_t* moonlab_pauli_sum_create(size_t num_qubits, size_t initial_cap) {
     if (num_qubits == 0u || num_qubits > MOONLAB_PAULI_MAX_QUBITS) return NULL;
-    moonlab_pauli_sum_t* s = (moonlab_pauli_sum_t*)calloc(1, sizeof(*s));
-    if (!s) return NULL;
+    pauli_sum_internal_t* is = (pauli_sum_internal_t*)calloc(1, sizeof(*is));
+    if (!is) return NULL;
+    moonlab_pauli_sum_t* s = &is->pub;
     s->num_qubits = num_qubits;
     size_t cap = next_pow2(initial_cap < 16u ? 16u : initial_cap);
     s->keys = (moonlab_pauli_str_t*)calloc(cap, sizeof(*s->keys));
@@ -147,6 +154,7 @@ moonlab_pauli_sum_t* moonlab_pauli_sum_create(size_t num_qubits, size_t initial_
         return NULL;
     }
     s->cap = cap;
+    is->tombstones = 0u;
     return s;
 }
 
@@ -177,26 +185,42 @@ moonlab_pauli_sum_t* moonlab_pauli_sum_clone(const moonlab_pauli_sum_t* src) {
 int moonlab_pauli_sum_add(moonlab_pauli_sum_t* sum, const moonlab_pauli_str_t* p, double _Complex coeff) {
     if (!sum || !p) return -1;
     if (cabs(coeff) < PAULI_ZERO_EPS) return 0;
-    if ((sum->count + 1u) * 10u >= sum->cap * 6u) {
-        if (sum_rehash(sum, sum->cap * 2u) != 0) return -1;
+    pauli_sum_internal_t* isum = (pauli_sum_internal_t*)sum;
+    if ((sum->count + isum->tombstones + 1u) * 10u >= sum->cap * 6u) {
+        size_t target_cap = ((sum->count + 1u) * 10u >= sum->cap * 6u) ? (sum->cap * 2u) : sum->cap;
+        if (sum_rehash(sum, target_cap) != 0) return -1;
     }
     size_t mask = sum->cap - 1u;
     size_t slot = (size_t)(hash_pauli(p) & mask);
     size_t first_tomb = sum->cap;
-    while (sum->states[slot] != 0u) {
+    size_t step = 0u;
+    for (; step < sum->cap && sum->states[slot] != 0u; ++step) {
         if (sum->states[slot] == 1u && pauli_eq(&sum->keys[slot], p)) {
             sum->coeffs[slot] += coeff;
             if (cabs(sum->coeffs[slot]) < PAULI_ZERO_EPS) {
                 sum->coeffs[slot] = 0.0;
                 sum->states[slot] = 2u;
                 sum->count--;
+                isum->tombstones++;
             }
             return 0;
         }
         if (sum->states[slot] == 2u && first_tomb == sum->cap) first_tomb = slot;
         slot = (slot + 1u) & mask;
     }
+    if (step == sum->cap && first_tomb == sum->cap) {
+        if (sum_rehash(sum, sum->cap * 2u) != 0) return -1;
+        mask = sum->cap - 1u;
+        slot = (size_t)(hash_pauli(p) & mask);
+        for (step = 0u; step < sum->cap && sum->states[slot] != 0u; ++step) {
+            slot = (slot + 1u) & mask;
+        }
+        if (step == sum->cap) return -1;
+    }
     size_t dst = (first_tomb != sum->cap) ? first_tomb : slot;
+    if (sum->states[dst] == 2u && isum->tombstones > 0u) {
+        isum->tombstones--;
+    }
     sum->keys[dst] = *p;
     sum->coeffs[dst] = coeff;
     sum->states[dst] = 1u;
@@ -205,10 +229,10 @@ int moonlab_pauli_sum_add(moonlab_pauli_sum_t* sum, const moonlab_pauli_str_t* p
 }
 
 double _Complex moonlab_pauli_sum_get(const moonlab_pauli_sum_t* sum, const moonlab_pauli_str_t* p) {
-    if (!sum || !p) return 0.0;
+    if (!sum || !p || sum->cap == 0u) return 0.0;
     size_t mask = sum->cap - 1u;
     size_t slot = (size_t)(hash_pauli(p) & mask);
-    while (sum->states[slot] != 0u) {
+    for (size_t step = 0u; step < sum->cap && sum->states[slot] != 0u; ++step) {
         if (sum->states[slot] == 1u && pauli_eq(&sum->keys[slot], p)) {
             return sum->coeffs[slot];
         }
@@ -219,6 +243,7 @@ double _Complex moonlab_pauli_sum_get(const moonlab_pauli_sum_t* sum, const moon
 
 int moonlab_pauli_sum_scale(moonlab_pauli_sum_t* sum, double _Complex factor) {
     if (!sum) return -1;
+    pauli_sum_internal_t* isum = (pauli_sum_internal_t*)sum;
     for (size_t i = 0; i < sum->cap; ++i) {
         if (sum->states[i] == 1u) {
             sum->coeffs[i] *= factor;
@@ -226,6 +251,7 @@ int moonlab_pauli_sum_scale(moonlab_pauli_sum_t* sum, double _Complex factor) {
                 sum->coeffs[i] = 0.0;
                 sum->states[i] = 2u;
                 sum->count--;
+                isum->tombstones++;
             }
         }
     }
@@ -299,6 +325,7 @@ static int spd_replace_table(moonlab_pauli_sum_t* dst, moonlab_pauli_sum_t* src)
     dst->cap = src->cap;
     dst->count = src->count;
     dst->trunc_l1_bound += src->trunc_l1_bound;
+    ((pauli_sum_internal_t*)dst)->tombstones = ((pauli_sum_internal_t*)src)->tombstones;
     free(src);
     return 0;
 }
@@ -402,6 +429,7 @@ static int cmp_idx_mag_desc(const void* a, const void* b) {
 
 static int spd_prune(moonlab_pauli_sum_t* sum, const moonlab_spd_config_t* cfg) {
     if (!cfg) return 0;
+    pauli_sum_internal_t* isum = (pauli_sum_internal_t*)sum;
     for (size_t i = 0; i < sum->cap; ++i) {
         if (sum->states[i] != 1u) continue;
         double mag = cabs(sum->coeffs[i]);
@@ -413,6 +441,7 @@ static int spd_prune(moonlab_pauli_sum_t* sum, const moonlab_spd_config_t* cfg) 
             sum->coeffs[i] = 0.0;
             sum->states[i] = 2u;
             sum->count--;
+            isum->tombstones++;
         }
     }
     if (cfg->max_terms > 0u && sum->count > cfg->max_terms) {
@@ -433,6 +462,7 @@ static int spd_prune(moonlab_pauli_sum_t* sum, const moonlab_spd_config_t* cfg) 
             sum->coeffs[slot] = 0.0;
             sum->states[slot] = 2u;
             sum->count--;
+            isum->tombstones++;
         }
         free(arr);
     }
@@ -477,6 +507,7 @@ int moonlab_spd_apply_pauli_rot(moonlab_pauli_sum_t* sum,
 
 int moonlab_spd_apply_depolarizing(moonlab_pauli_sum_t* sum, size_t q, double p) {
     if (!sum || q >= sum->num_qubits || p < 0.0 || p > 1.0) return -1;
+    pauli_sum_internal_t* isum = (pauli_sum_internal_t*)sum;
     double scale = 1.0 - p;
     for (size_t i = 0; i < sum->cap; ++i) {
         if (sum->states[i] != 1u) continue;
@@ -486,6 +517,7 @@ int moonlab_spd_apply_depolarizing(moonlab_pauli_sum_t* sum, size_t q, double p)
                 sum->coeffs[i] = 0.0;
                 sum->states[i] = 2u;
                 sum->count--;
+                isum->tombstones++;
             }
         }
     }
@@ -494,6 +526,7 @@ int moonlab_spd_apply_depolarizing(moonlab_pauli_sum_t* sum, size_t q, double p)
 
 int moonlab_spd_apply_dephasing(moonlab_pauli_sum_t* sum, size_t q, double p) {
     if (!sum || q >= sum->num_qubits || p < 0.0 || p > 1.0) return -1;
+    pauli_sum_internal_t* isum = (pauli_sum_internal_t*)sum;
     double scale = 1.0 - 2.0 * p;
     for (size_t i = 0; i < sum->cap; ++i) {
         if (sum->states[i] != 1u) continue;
@@ -504,6 +537,7 @@ int moonlab_spd_apply_dephasing(moonlab_pauli_sum_t* sum, size_t q, double p) {
                 sum->coeffs[i] = 0.0;
                 sum->states[i] = 2u;
                 sum->count--;
+                isum->tombstones++;
             }
         }
     }

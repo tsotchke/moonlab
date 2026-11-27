@@ -431,7 +431,7 @@ gpu_error_t gpu_get_capabilities(gpu_context_t* ctx, gpu_capabilities_t* caps) {
             caps->max_threads_per_group = max_threads;
             caps->max_compute_units = num_cores;
             caps->supports_unified_memory = 1;
-            caps->supports_double = 1;
+            caps->supports_double = 0;  /* Metal shaders use FP32 float2 */
             strncpy(caps->vendor_name, "Apple", sizeof(caps->vendor_name) - 1);
             break;
         }
@@ -445,7 +445,7 @@ gpu_error_t gpu_get_capabilities(gpu_context_t* ctx, gpu_capabilities_t* caps) {
             caps->max_threads_per_group = max_work_group;
             caps->max_compute_units = compute_units;
             caps->supports_unified_memory = 1;
-            caps->supports_double = 1;
+            caps->supports_double = 0;  /* WGSL compute shaders use FP32 vec2<f32> */
             strncpy(caps->vendor_name, "WebGPU", sizeof(caps->vendor_name) - 1);
             break;
         }
@@ -617,7 +617,7 @@ gpu_buffer_t* gpu_buffer_create(gpu_context_t* ctx, size_t size) {
             }
             buffer->host_ptr = cuquantum_buffer_device_ptr(buffer->cuda_buffer);
             if (!buffer->host_ptr) {
-                cuquantum_statevec_free(buffer->cuda_buffer);
+                cuquantum_buffer_free(buffer->cuda_buffer);
                 free(buffer);
                 return NULL;
             }
@@ -668,7 +668,8 @@ gpu_buffer_t* gpu_buffer_create_from_data(gpu_context_t* ctx, void* data, size_t
             break;
 #endif
         default:
-            // For other backends, create buffer and copy data
+            // For other backends, delegate allocation to gpu_buffer_create
+            free(buffer);
             buffer = gpu_buffer_create(ctx, size);
             if (buffer) {
                 gpu_buffer_write(buffer, data, size, 0);
@@ -808,8 +809,12 @@ void gpu_buffer_free(gpu_buffer_t* buffer) {
 #endif
 #ifdef HAS_CUDA
         case GPU_BACKEND_CUDA:
-        case GPU_BACKEND_CUQUANTUM:
             if (buffer->cuda_buffer) cuda_buffer_free(buffer->cuda_buffer);
+            break;
+#endif
+#ifdef HAS_CUQUANTUM
+        case GPU_BACKEND_CUQUANTUM:
+            if (buffer->cuda_buffer) cuquantum_buffer_free(buffer->cuda_buffer);
             break;
 #endif
         default:

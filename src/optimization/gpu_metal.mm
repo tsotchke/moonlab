@@ -55,6 +55,8 @@ struct metal_compute_ctx {
     id<MTLComputePipelineState> oraclePipeline;
     id<MTLComputePipelineState> oracleMultiPipeline;
     id<MTLComputePipelineState> diffusionPipeline;
+    id<MTLComputePipelineState> diffusionSumPipeline;
+    id<MTLComputePipelineState> diffusionApplyPipeline;
     id<MTLComputePipelineState> batchSearchPipeline;
     id<MTLComputePipelineState> batchHadamardPipeline;
 
@@ -282,6 +284,8 @@ metal_compute_ctx_t* metal_compute_init(void) {
             @"oracle_single_target",
             @"sparse_oracle",
             @"grover_diffusion_fused",
+            @"grover_diffusion_sum",
+            @"grover_diffusion_apply",
             @"compute_probabilities",
             @"normalize_state",
             @"pauli_x",
@@ -294,6 +298,8 @@ metal_compute_ctx_t* metal_compute_init(void) {
             &ctx->oraclePipeline,
             &ctx->oracleMultiPipeline,
             &ctx->diffusionPipeline,
+            &ctx->diffusionSumPipeline,
+            &ctx->diffusionApplyPipeline,
             &ctx->probabilitiesPipeline,
             &ctx->normalizePipeline,
             &ctx->pauliXPipeline,
@@ -700,15 +706,46 @@ int metal_hadamard_all(
     uint32_t num_qubits,
     uint32_t state_dim
 ) {
-    if (!ctx || !amplitudes) return -1;
-    
-    metal_buffer_t* buffers[] = {amplitudes};
-    uint32_t constants[] = {num_qubits, state_dim};
-    
-    return dispatch_kernel(ctx, ctx->hadamardAllPipeline,
-                          buffers, 1,
-                          constants, 2,
-                          state_dim);
+    if (!ctx || !amplitudes || !ctx->hadamardPipeline) return -1;
+    if (num_qubits == 0 || state_dim < 2) return 0;
+
+    // Exact n-stage Fast Walsh-Hadamard Transform (H^{\otimes n}|psi>)
+    // encoded sequentially into a single command buffer.
+    @autoreleasepool {
+        double start_time = ctx->performance_monitoring ? get_time_seconds() : 0.0;
+
+        id<MTLCommandBuffer> commandBuffer = [ctx->commandQueue commandBuffer];
+        uint32_t num_pairs = state_dim / 2;
+        NSUInteger maxThreads = [ctx->hadamardPipeline maxTotalThreadsPerThreadgroup];
+        NSUInteger threadgroupSize = std::min((NSUInteger)1024, maxThreads);
+        NSUInteger threadgroups = (num_pairs + threadgroupSize - 1) / threadgroupSize;
+        MTLSize threadsPerThreadgroup = MTLSizeMake(threadgroupSize, 1, 1);
+        MTLSize threadgroupCount = MTLSizeMake(threadgroups, 1, 1);
+
+        for (uint32_t q = 0; q < num_qubits; q++) {
+            id<MTLComputeCommandEncoder> encoder = [commandBuffer computeCommandEncoder];
+            [encoder setComputePipelineState:ctx->hadamardPipeline];
+            [encoder setBuffer:amplitudes->buffer offset:0 atIndex:0];
+            [encoder setBytes:&q length:sizeof(uint32_t) atIndex:1];
+            [encoder setBytes:&state_dim length:sizeof(uint32_t) atIndex:2];
+            [encoder dispatchThreadgroups:threadgroupCount
+                    threadsPerThreadgroup:threadsPerThreadgroup];
+            [encoder endEncoding];
+        }
+
+        [commandBuffer commit];
+        [commandBuffer waitUntilCompleted];
+
+        if (ctx->performance_monitoring) {
+            ctx->last_execution_time = get_time_seconds() - start_time;
+        }
+
+        if ([commandBuffer status] == MTLCommandBufferStatusError) {
+            set_error(ctx, @"Command buffer execution failed in metal_hadamard_all");
+            return -1;
+        }
+        return 0;
+    }
 }
 
 int metal_oracle(
@@ -761,22 +798,104 @@ int metal_grover_diffusion(
     uint32_t num_qubits,
     uint32_t state_dim
 ) {
-    if (!ctx || !amplitudes) return -1;
-    
-    // Create scratch buffer for average computation
-    metal_buffer_t* scratch = metal_buffer_create(ctx, 8);  // 2 floats
-    if (!scratch) return -1;
-    
-    metal_buffer_t* buffers[] = {amplitudes, scratch};
-    uint32_t constants[] = {num_qubits, state_dim};
-    
-    int result = dispatch_kernel(ctx, ctx->diffusionPipeline,
-                                buffers, 2,
-                                constants, 2,
-                                state_dim);
-    
-    metal_buffer_free(scratch);
-    return result;
+    if (!ctx || !amplitudes || state_dim == 0) return -1;
+
+    @autoreleasepool {
+        NSUInteger maxFusedThreads = ctx->diffusionPipeline
+            ? std::min((NSUInteger)1024, [ctx->diffusionPipeline maxTotalThreadsPerThreadgroup])
+            : 0;
+
+        // Single-threadgroup fused path: threadgroup_barrier is valid only
+        // within a single threadgroup.
+        if (ctx->diffusionPipeline && state_dim <= maxFusedThreads) {
+            metal_buffer_t* scratch = metal_buffer_create(ctx, 2 * sizeof(float));
+            if (!scratch) return -1;
+
+            double start_time = ctx->performance_monitoring ? get_time_seconds() : 0.0;
+            id<MTLCommandBuffer> commandBuffer = [ctx->commandQueue commandBuffer];
+            id<MTLComputeCommandEncoder> encoder = [commandBuffer computeCommandEncoder];
+
+            [encoder setComputePipelineState:ctx->diffusionPipeline];
+            [encoder setBuffer:amplitudes->buffer offset:0 atIndex:0];
+            [encoder setBuffer:scratch->buffer offset:0 atIndex:1];
+            [encoder setBytes:&num_qubits length:sizeof(uint32_t) atIndex:2];
+            [encoder setBytes:&state_dim length:sizeof(uint32_t) atIndex:3];
+
+            NSUInteger tpg = std::min((NSUInteger)state_dim, maxFusedThreads);
+            [encoder dispatchThreadgroups:MTLSizeMake(1, 1, 1)
+                    threadsPerThreadgroup:MTLSizeMake(tpg, 1, 1)];
+            [encoder endEncoding];
+
+            [commandBuffer commit];
+            [commandBuffer waitUntilCompleted];
+
+            if (ctx->performance_monitoring) {
+                ctx->last_execution_time = get_time_seconds() - start_time;
+            }
+
+            int result = ([commandBuffer status] == MTLCommandBufferStatusError) ? -1 : 0;
+            metal_buffer_free(scratch);
+            return result;
+        }
+
+        // Multi-threadgroup two-pass path for state_dim > maxFusedThreads
+        if (!ctx->diffusionSumPipeline || !ctx->diffusionApplyPipeline) return -1;
+
+        NSUInteger maxSumThreads = std::min((NSUInteger)1024,
+            [ctx->diffusionSumPipeline maxTotalThreadsPerThreadgroup]);
+        NSUInteger num_groups = std::min((NSUInteger)1024,
+            ((NSUInteger)state_dim + maxSumThreads - 1) / maxSumThreads);
+        if (num_groups == 0) num_groups = 1;
+
+        metal_buffer_t* partial_buf = metal_buffer_create(ctx, num_groups * 2 * sizeof(float));
+        if (!partial_buf) return -1;
+
+        double start_time = ctx->performance_monitoring ? get_time_seconds() : 0.0;
+
+        // Pass 1: Parallel reduction per threadgroup
+        id<MTLCommandBuffer> sumCmd = [ctx->commandQueue commandBuffer];
+        id<MTLComputeCommandEncoder> sumEnc = [sumCmd computeCommandEncoder];
+        [sumEnc setComputePipelineState:ctx->diffusionSumPipeline];
+        [sumEnc setBuffer:amplitudes->buffer offset:0 atIndex:0];
+        [sumEnc setBuffer:partial_buf->buffer offset:0 atIndex:1];
+        [sumEnc setBytes:&state_dim length:sizeof(uint32_t) atIndex:2];
+        [sumEnc dispatchThreadgroups:MTLSizeMake(num_groups, 1, 1)
+               threadsPerThreadgroup:MTLSizeMake(maxSumThreads, 1, 1)];
+        [sumEnc endEncoding];
+        [sumCmd commit];
+        [sumCmd waitUntilCompleted];
+
+        if ([sumCmd status] == MTLCommandBufferStatusError) {
+            set_error(ctx, @"Command buffer execution failed in metal_grover_diffusion sum pass");
+            metal_buffer_free(partial_buf);
+            return -1;
+        }
+
+        // Finalize mean on host (unified shared memory)
+        float* partials = (float*)[partial_buf->buffer contents];
+        double sum_re = 0.0, sum_im = 0.0;
+        for (NSUInteger g = 0; g < num_groups; g++) {
+            sum_re += (double)partials[2 * g];
+            sum_im += (double)partials[2 * g + 1];
+        }
+        partials[0] = (float)(sum_re / (double)state_dim);
+        partials[1] = (float)(sum_im / (double)state_dim);
+
+        // Pass 2: Inversion about average
+        metal_buffer_t* apply_buffers[] = {amplitudes, partial_buf};
+        uint32_t apply_constants[] = {state_dim};
+        int result = dispatch_kernel(ctx, ctx->diffusionApplyPipeline,
+                                     apply_buffers, 2,
+                                     apply_constants, 1,
+                                     state_dim);
+
+        if (ctx->performance_monitoring) {
+            ctx->last_execution_time = get_time_seconds() - start_time;
+        }
+
+        metal_buffer_free(partial_buf);
+        return result;
+    }
 }
 
 int metal_pauli_x(

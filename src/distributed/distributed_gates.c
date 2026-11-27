@@ -395,10 +395,14 @@ dist_gate_error_t dist_t_gate(partitioned_state_t* state, uint32_t target) {
 static dist_gate_error_t apply_local_2q(partitioned_state_t* state,
                                         uint32_t q1, uint32_t q2,
                                         const gate_matrix_4x4_t* matrix) {
-    if (q1 > q2) {
-        uint32_t tmp = q1; q1 = q2; q2 = tmp;
-    }
-
+    /* Basis order matches GATE_CNOT and remote paths: |q1 q2> where q1 is the
+     * high bit (control) and q2 is the low bit (target):
+     *   |00> = i
+     *   |01> = i | (1 << q2)
+     *   |10> = i | (1 << q1)
+     *   |11> = i | (1 << q1) | (1 << q2)
+     * Works identically for both q1 < q2 and q1 > q2 without transposing
+     * asymmetric 2-qubit gates. */
     uint64_t stride1 = 1ULL << q1;
     uint64_t stride2 = 1ULL << q2;
 
@@ -408,8 +412,8 @@ static dist_gate_error_t apply_local_2q(partitioned_state_t* state,
         if ((i & stride1) || (i & stride2)) continue;
 
         uint64_t i00 = i;
-        uint64_t i01 = i | stride1;
-        uint64_t i10 = i | stride2;
+        uint64_t i01 = i | stride2;
+        uint64_t i10 = i | stride1;
         uint64_t i11 = i | stride1 | stride2;
 
         if (i11 >= state->local_count) continue;
@@ -544,46 +548,26 @@ static dist_gate_error_t apply_remote_2q_single_partition(
             new_a10 = matrix->m[8]*a00 + matrix->m[9]*a01 + matrix->m[10]*a10 + matrix->m[11]*a11;
             new_a11 = matrix->m[12]*a00 + matrix->m[13]*a01 + matrix->m[14]*a10 + matrix->m[15]*a11;
 
-            // Unpack back to local and send_buffer (for partner)
+            // Both ranks independently compute the same 4-tuple from the
+            // initial exchange and write back only their own local amplitudes,
+            // so no second exchange is needed.
             if (local_is_qubit1) {
                 if (holds_pq_zero) {
                     state->amplitudes[i] = new_a00;
-                    state->send_buffer[2 * p] = new_a01;  // Send to partner
                     state->amplitudes[i | local_stride] = new_a10;
-                    state->send_buffer[2 * p + 1] = new_a11;
                 } else {
-                    state->send_buffer[2 * p] = new_a00;
                     state->amplitudes[i] = new_a01;
-                    state->send_buffer[2 * p + 1] = new_a10;
                     state->amplitudes[i | local_stride] = new_a11;
                 }
             } else {
                 if (holds_pq_zero) {
                     state->amplitudes[i] = new_a00;
                     state->amplitudes[i | local_stride] = new_a01;
-                    state->send_buffer[2 * p] = new_a10;
-                    state->send_buffer[2 * p + 1] = new_a11;
                 } else {
-                    state->send_buffer[2 * p] = new_a00;
-                    state->send_buffer[2 * p + 1] = new_a01;
                     state->amplitudes[i] = new_a10;
                     state->amplitudes[i | local_stride] = new_a11;
                 }
             }
-        }
-
-        // Exchange updated remote values back to partner
-        err = mpi_exchange_amplitudes(
-            state->dist_ctx,
-            state->send_buffer,
-            state->recv_buffer,
-            pair_count * 2,
-            partner_rank,
-            1
-        );
-
-        if (err != MPI_BRIDGE_SUCCESS) {
-            return DIST_GATE_ERROR_COMM;
         }
     }
 

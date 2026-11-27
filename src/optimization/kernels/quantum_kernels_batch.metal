@@ -87,16 +87,8 @@ kernel void batch_hadamard_init(
     float scale = 1.0f / sqrt((float)(1u << num_qubits));
     
     for (uint i = tid; i < state_dim; i += tpg) {
-        // H⊗n|0...0⟩ = uniform superposition
-        uint hamming = popcount(i);
-        float sign = (hamming & 1) ? -1.0f : 1.0f;
-        
-        // Initialize: only |0...0⟩ has amplitude, rest are 0
-        if (i == 0) {
-            state[i] = complex_t(sign * scale, 0.0f);
-        } else {
-            state[i] = complex_t(0.0f, 0.0f);
-        }
+        // H^{\otimes n}|0...0> = (1/sqrt(2^n)) sum_x |x> (uniform superposition)
+        state[i] = complex_t(scale, 0.0f);
     }
 }
 
@@ -214,15 +206,26 @@ inline void batch_hadamard_all(
     uint tid,
     uint tpg
 ) {
-    float scale = 1.0f / sqrt((float)(1u << num_qubits));
-    
-    for (uint i = tid; i < state_dim; i += tpg) {
-        uint hamming = popcount(i);
-        float sign = (hamming & 1) ? -1.0f : 1.0f;
-        state[i] = cscale(state[i], sign * scale);
+    // Exact n-stage Fast Walsh-Hadamard Transform within this search's threadgroup
+    const float inv_sqrt2 = 0.7071067811865475f;
+    const uint num_pairs = state_dim >> 1;
+
+    for (uint q = 0; q < num_qubits; q++) {
+        uint stride = 1u << q;
+        uint mask = stride - 1u;
+        for (uint p = tid; p < num_pairs; p += tpg) {
+            uint base = (p >> q) << (q + 1u);
+            uint idx0 = base + (p & mask);
+            uint idx1 = idx0 + stride;
+
+            complex_t amp0 = state[idx0];
+            complex_t amp1 = state[idx1];
+
+            state[idx0] = cscale(cadd(amp0, amp1), inv_sqrt2);
+            state[idx1] = cscale(csub(amp0, amp1), inv_sqrt2);
+        }
+        threadgroup_barrier(mem_flags::mem_device);
     }
-    
-    threadgroup_barrier(mem_flags::mem_device);
 }
 
 // ============================================================================

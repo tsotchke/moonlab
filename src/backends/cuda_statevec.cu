@@ -144,17 +144,18 @@ __global__ void k_apply_cnot(double2 * __restrict__ amps,
  * one quadruple (i00, i01, i10, i11) -- four state indices that
  * share all other-qubit values and differ only in (q0, q1).
  *
- * Matrix layout in constant args:
- *   M[r][c] = m[8*r + 2*c]  (real),  m[8*r + 2*c + 1] (imag)
- *
- * We pass the matrix as 16 double2's via __constant__ memory --
- * faster than 32 scalar doubles in the launch param list. */
-__constant__ double2 k_apply_2q_M[16];
+ * Matrix is passed by value in a 256-byte kernel parameter struct
+ * (mat4x4_c64) rather than a global __constant__ symbol so concurrent
+ * streams on separate moonlab_cuda_state_t instances never race. */
+typedef struct mat4x4_c64 {
+    double2 m[16];
+} mat4x4_c64_t;
 
 __global__ void k_apply_2q(double2 * __restrict__ amps,
                            uint64_t              dim,
                            uint32_t              q0,
-                           uint32_t              q1)
+                           uint32_t              q1,
+                           mat4x4_c64_t          M)
 {
     uint64_t quad = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
                   +  (uint64_t)threadIdx.x;
@@ -190,10 +191,10 @@ __global__ void k_apply_2q(double2 * __restrict__ amps,
     #pragma unroll
     for (int r = 0; r < 4; r++) {
         double2 sum = { 0.0, 0.0 };
-        sum = cadd(sum, cmul(k_apply_2q_M[4*r + 0], v0));
-        sum = cadd(sum, cmul(k_apply_2q_M[4*r + 1], v1));
-        sum = cadd(sum, cmul(k_apply_2q_M[4*r + 2], v2));
-        sum = cadd(sum, cmul(k_apply_2q_M[4*r + 3], v3));
+        sum = cadd(sum, cmul(M.m[4*r + 0], v0));
+        sum = cadd(sum, cmul(M.m[4*r + 1], v1));
+        sum = cadd(sum, cmul(M.m[4*r + 2], v2));
+        sum = cadd(sum, cmul(M.m[4*r + 3], v3));
         switch (r) {
             case 0: amps[i00] = sum; break;
             case 1: amps[i01] = sum; break;
@@ -627,14 +628,12 @@ moonlab_cuda_apply_2q(moonlab_cuda_state_t *state,
         uint32_t tmp = q0; q0 = q1; q1 = tmp;
     }
 
-    /* Upload matrix to constant memory.  16 double2 = 32 doubles. */
-    double2 host_m[16];
+    /* Pack matrix into a by-value kernel parameter struct (race-free across streams). */
+    mat4x4_c64_t host_m;
     for (int i = 0; i < 16; i++) {
-        host_m[i].x = m_ordered[2 * i];
-        host_m[i].y = m_ordered[2 * i + 1];
+        host_m.m[i].x = m_ordered[2 * i];
+        host_m.m[i].y = m_ordered[2 * i + 1];
     }
-    CUDA_TRY(cudaMemcpyToSymbolAsync(k_apply_2q_M, host_m, sizeof(host_m),
-                                     0, cudaMemcpyHostToDevice, state->stream));
 
     uint64_t n_quads = state->dim >> 2;
     int  threads = 256;
@@ -644,7 +643,7 @@ moonlab_cuda_apply_2q(moonlab_cuda_state_t *state,
     if (blocks < 1) blocks = 1;
 
     k_apply_2q<<<blocks, threads, 0, state->stream>>>(
-        state->amps, state->dim, q0, q1);
+        state->amps, state->dim, q0, q1, host_m);
     CUDA_TRY(cudaGetLastError());
     return MOONLAB_CUDA_OK;
 }

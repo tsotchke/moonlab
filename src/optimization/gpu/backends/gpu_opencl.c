@@ -629,19 +629,14 @@ int opencl_hadamard_all(
     uint32_t num_qubits,
     uint64_t state_dim
 ) {
-    if (!ctx || !amplitudes || !ctx->hadamard_all_kernel) return -1;
+    if (!ctx || !amplitudes || !ctx->hadamard_kernel) return -1;
 
-    cl_uint n = num_qubits;
-    cl_uint dim = (cl_uint)state_dim;
-
-    clSetKernelArg(ctx->hadamard_all_kernel, 0, sizeof(cl_mem), &amplitudes->mem);
-    clSetKernelArg(ctx->hadamard_all_kernel, 1, sizeof(cl_uint), &n);
-    clSetKernelArg(ctx->hadamard_all_kernel, 2, sizeof(cl_uint), &dim);
-
-    size_t global_size = state_dim;
-    size_t local_size = (ctx->max_work_group_size < 256) ? ctx->max_work_group_size : 256;
-
-    return dispatch_kernel_1d(ctx, ctx->hadamard_all_kernel, global_size, local_size);
+    // Exact n-stage Fast Walsh-Hadamard Transform: H^{\otimes n}|psi>
+    for (uint32_t q = 0; q < num_qubits; q++) {
+        int ret = opencl_hadamard(ctx, amplitudes, q, state_dim);
+        if (ret != 0) return ret;
+    }
+    return 0;
 }
 
 int opencl_pauli_x(

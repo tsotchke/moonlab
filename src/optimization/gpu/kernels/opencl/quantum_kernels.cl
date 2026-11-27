@@ -134,22 +134,31 @@ __kernel void hadamard_all_qubits(
     const uint num_qubits,
     const uint state_dim
 ) {
-    uint tid = get_global_id(0);
+    // Exact n-stage Fast Walsh-Hadamard Transform within workgroup 0.
+    // Host dispatches hadamard_transform per qubit for arbitrary state_dim.
+    if (get_group_id(0) != 0) return;
 
-    if (tid >= state_dim) return;
+    uint lid = get_local_id(0);
+    uint lsize = get_local_size(0);
+    uint num_pairs = state_dim >> 1;
+    const float inv_sqrt2 = 0.70710678118f;
 
-    complex_t amp = amplitudes[tid];
+    for (uint q = 0; q < num_qubits; q++) {
+        uint stride = 1u << q;
+        uint mask = stride - 1u;
+        for (uint p = lid; p < num_pairs; p += lsize) {
+            uint base = (p >> q) << (q + 1u);
+            uint idx0 = base + (p & mask);
+            uint idx1 = idx0 + stride;
 
-    // Count number of 1s in binary representation
-    uint hamming = popcount(tid);
+            complex_t amp0 = amplitudes[idx0];
+            complex_t amp1 = amplitudes[idx1];
 
-    // Sign: (-1)^hamming for proper Hadamard
-    float sign = (hamming & 1) ? -1.0f : 1.0f;
-
-    // Scale factor: 1/sqrt(2^n)
-    float scale = 1.0f / sqrt((float)(1u << num_qubits));
-
-    amplitudes[tid] = cscale(amp, sign * scale);
+            amplitudes[idx0] = cscale(cadd(amp0, amp1), inv_sqrt2);
+            amplitudes[idx1] = cscale(csub(amp0, amp1), inv_sqrt2);
+        }
+        barrier(CLK_GLOBAL_MEM_FENCE);
+    }
 }
 
 // ============================================================================

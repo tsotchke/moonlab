@@ -343,6 +343,7 @@ qrng_v3_error_t qrng_v3_init_with_config(
     const qrng_v3_config_t *config
 ) {
     VALIDATE_NOT_NULL(ctx_out, QRNG_V3_ERROR_NULL_CONTEXT);
+    *ctx_out = NULL;
     VALIDATE_NOT_NULL(config, QRNG_V3_ERROR_INVALID_PARAM);
     
     // Validate configuration
@@ -1246,6 +1247,8 @@ qrng_v3_error_t qrng_v3_set_mode(qrng_v3_ctx_t *ctx, qrng_v3_mode_t mode) {
     VALIDATE_NOT_NULL(ctx, QRNG_V3_ERROR_NULL_CONTEXT);
     
     ctx->config.mode = mode;
+    ctx->buffer_pos = ctx->output_buffer_size;
+    ctx->buffer_valid = 0;
     return QRNG_V3_SUCCESS;
 }
 

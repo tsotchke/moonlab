@@ -118,25 +118,32 @@ void hadamard_transform() {
 // ============================================================================
 
 void hadamard_all() {
-    uint tid = gl_GlobalInvocationID.x;
+    // Exact n-stage Fast Walsh-Hadamard Transform within workgroup 0.
+    // Host dispatches hadamard_transform per qubit for arbitrary state_dim.
+    if (gl_WorkGroupID.x != 0u) return;
 
-    if (tid >= params.state_dim) return;
+    uint lid = gl_LocalInvocationID.x;
+    uint tpg = gl_WorkGroupSize.x;
+    uint num_pairs = params.state_dim >> 1u;
+    const float inv_sqrt2 = 0.70710678118;
 
-    complex_t amp = amplitudes[tid];
+    for (uint q = 0u; q < params.num_qubits; q++) {
+        uint stride = 1u << q;
+        uint mask = stride - 1u;
+        for (uint p = lid; p < num_pairs; p += tpg) {
+            uint base = (p >> q) << (q + 1u);
+            uint idx0 = base + (p & mask);
+            uint idx1 = idx0 + stride;
 
-    // Count bits (Hamming weight)
-    uint n = tid;
-    n = (n & 0x55555555u) + ((n >> 1u) & 0x55555555u);
-    n = (n & 0x33333333u) + ((n >> 2u) & 0x33333333u);
-    n = (n & 0x0F0F0F0Fu) + ((n >> 4u) & 0x0F0F0F0Fu);
-    n = (n & 0x00FF00FFu) + ((n >> 8u) & 0x00FF00FFu);
-    n = (n & 0x0000FFFFu) + ((n >> 16u) & 0x0000FFFFu);
-    uint hamming = n;
+            complex_t amp0 = amplitudes[idx0];
+            complex_t amp1 = amplitudes[idx1];
 
-    float sign = ((hamming & 1u) != 0u) ? -1.0 : 1.0;
-    float scale = 1.0 / sqrt(float(1u << params.num_qubits));
-
-    amplitudes[tid] = cscale(amp, sign * scale);
+            amplitudes[idx0] = cscale(cadd(amp0, amp1), inv_sqrt2);
+            amplitudes[idx1] = cscale(csub(amp0, amp1), inv_sqrt2);
+        }
+        memoryBarrierBuffer();
+        barrier();
+    }
 }
 
 // ============================================================================
@@ -277,6 +284,41 @@ void normalize_state() {
 }
 
 // ============================================================================
+// GROVER DIFFUSION - PASS 1: WORKGROUP SUM REDUCTION (OP_REDUCE_SUM = 10)
+// ============================================================================
+
+void reduce_sum() {
+    uint tid = gl_GlobalInvocationID.x;
+    uint lid = gl_LocalInvocationID.x;
+
+    shared_data[lid] = (tid < params.state_dim) ? amplitudes[tid] : complex_t(0.0, 0.0);
+    barrier();
+
+    for (uint s = gl_WorkGroupSize.x >> 1u; s > 0u; s >>= 1u) {
+        if (lid < s) {
+            shared_data[lid] = cadd(shared_data[lid], shared_data[lid + s]);
+        }
+        barrier();
+    }
+
+    if (lid == 0u) {
+        output_data[gl_WorkGroupID.x] = shared_data[0];
+    }
+}
+
+// ============================================================================
+// GROVER DIFFUSION - PASS 2: INVERSION ABOUT AVERAGE (OP_DIFFUSION = 11)
+// ============================================================================
+
+void diffusion_apply() {
+    uint tid = gl_GlobalInvocationID.x;
+    if (tid >= params.state_dim) return;
+
+    complex_t two_avg = cscale(output_data[0], 2.0);
+    amplitudes[tid] = csub(two_avg, amplitudes[tid]);
+}
+
+// ============================================================================
 // MAIN - Select operation via specialization constant
 // ============================================================================
 
@@ -294,6 +336,8 @@ void main() {
         case 7: cnot_gate(); break;
         case 8: compute_probabilities(); break;
         case 9: normalize_state(); break;
+        case 10: reduce_sum(); break;
+        case 11: diffusion_apply(); break;
         default: break;
     }
 }

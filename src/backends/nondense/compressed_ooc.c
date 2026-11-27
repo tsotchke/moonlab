@@ -170,9 +170,17 @@ static void* comp_clone(const void* impl) {
     return k;
 }
 
+static inline bool bitvec_fits_u64(const moonlab_bitvec_t* b) {
+    uint64_t hi = 0ULL;
+    for (size_t w = 1u; w < MOONLAB_BITVEC_WORDS; ++w) {
+        hi |= b->words[w];
+    }
+    return hi == 0ULL;
+}
+
 static moonlab_nd_status_t comp_set_basis(void* impl, const moonlab_bitvec_t* basis) {
     comp_impl_t* c = (comp_impl_t*)impl;
-    if (basis->words[0] >= c->dim) return MOONLAB_ND_ERR_QUBIT;
+    if (!bitvec_fits_u64(basis) || basis->words[0] >= c->dim) return MOONLAB_ND_ERR_QUBIT;
     memset(c->scales, 0, c->num_blocks * sizeof(double));
     if (c->bits == 8u) { memset(c->q8_re, 0, c->dim); memset(c->q8_im, 0, c->dim); }
     else { memset(c->q16_re, 0, c->dim * 2u); memset(c->q16_im, 0, c->dim * 2u); }
@@ -185,7 +193,7 @@ static moonlab_nd_status_t comp_set_basis(void* impl, const moonlab_bitvec_t* ba
 
 static moonlab_nd_status_t comp_get_amplitude(void* impl, const moonlab_bitvec_t* basis, double _Complex* out) {
     const comp_impl_t* c = (const comp_impl_t*)impl;
-    if (basis->words[0] >= c->dim) { *out = 0.0; return MOONLAB_ND_OK; }
+    if (!bitvec_fits_u64(basis) || basis->words[0] >= c->dim) { *out = 0.0; return MOONLAB_ND_OK; }
     *out = comp_read_at(c, (size_t)basis->words[0]);
     return MOONLAB_ND_OK;
 }
@@ -266,6 +274,7 @@ static moonlab_nd_status_t comp_norm_sq(void* impl, double* out_norm_sq) {
 
 static moonlab_nd_status_t comp_sample(void* impl, size_t num_shots, uint64_t seed, moonlab_bitvec_t* out_shots) {
     const comp_impl_t* c = (const comp_impl_t*)impl;
+    if (num_shots == 0u) return MOONLAB_ND_OK;
     double* cdf = (double*)malloc(c->dim * sizeof(double));
     if (!cdf) return MOONLAB_ND_ERR_OOM;
     double total = 0.0;
@@ -273,6 +282,10 @@ static moonlab_nd_status_t comp_sample(void* impl, size_t num_shots, uint64_t se
         double _Complex a = comp_read_at(c, i);
         total += creal(a) * creal(a) + cimag(a) * cimag(a);
         cdf[i] = total;
+    }
+    if (!(total > 0.0) || !isfinite(total)) {
+        free(cdf);
+        return MOONLAB_ND_ERR_INVALID;
     }
     uint64_t rng = seed ? seed : 0x517CC1B727220A95ULL;
     for (size_t s = 0; s < num_shots; ++s) {
@@ -322,7 +335,7 @@ static moonlab_nd_status_t comp_import(void* impl, const moonlab_bitvec_t* keys,
     double _Complex* buf = (double _Complex*)calloc(c->dim, sizeof(double _Complex));
     if (!buf) return MOONLAB_ND_ERR_OOM;
     for (size_t i = 0; i < nnz; ++i) {
-        if (keys[i].words[0] < c->dim) buf[keys[i].words[0]] += vals[i];
+        if (bitvec_fits_u64(&keys[i]) && keys[i].words[0] < c->dim) buf[keys[i].words[0]] += vals[i];
     }
     c->cumulative_l2_error += comp_pack_from_dense(c, buf);
     free(buf);
@@ -385,7 +398,7 @@ static void* dense_clone(const void* impl) {
 
 static moonlab_nd_status_t dense_set_basis(void* impl, const moonlab_bitvec_t* basis) {
     dense_impl_t* d = (dense_impl_t*)impl;
-    if (basis->words[0] >= d->dim) return MOONLAB_ND_ERR_QUBIT;
+    if (!bitvec_fits_u64(basis) || basis->words[0] >= d->dim) return MOONLAB_ND_ERR_QUBIT;
     memset(d->amps, 0, d->dim * sizeof(double _Complex));
     d->amps[basis->words[0]] = 1.0 + 0.0 * I;
     return MOONLAB_ND_OK;
@@ -393,7 +406,7 @@ static moonlab_nd_status_t dense_set_basis(void* impl, const moonlab_bitvec_t* b
 
 static moonlab_nd_status_t dense_get_amplitude(void* impl, const moonlab_bitvec_t* basis, double _Complex* out) {
     const dense_impl_t* d = (const dense_impl_t*)impl;
-    *out = (basis->words[0] < d->dim) ? d->amps[basis->words[0]] : 0.0;
+    *out = (bitvec_fits_u64(basis) && basis->words[0] < d->dim) ? d->amps[basis->words[0]] : 0.0;
     return MOONLAB_ND_OK;
 }
 
@@ -458,12 +471,17 @@ static moonlab_nd_status_t dense_norm_sq(void* impl, double* out_norm_sq) {
 
 static moonlab_nd_status_t dense_sample(void* impl, size_t num_shots, uint64_t seed, moonlab_bitvec_t* out_shots) {
     const dense_impl_t* d = (const dense_impl_t*)impl;
+    if (num_shots == 0u) return MOONLAB_ND_OK;
     double* cdf = (double*)malloc(d->dim * sizeof(double));
     if (!cdf) return MOONLAB_ND_ERR_OOM;
     double total = 0.0;
     for (size_t i = 0; i < d->dim; ++i) {
         total += creal(d->amps[i])*creal(d->amps[i]) + cimag(d->amps[i])*cimag(d->amps[i]);
         cdf[i] = total;
+    }
+    if (!(total > 0.0) || !isfinite(total)) {
+        free(cdf);
+        return MOONLAB_ND_ERR_INVALID;
     }
     uint64_t rng = seed ? seed : 0x517CC1B727220A95ULL;
     for (size_t s = 0; s < num_shots; ++s) {
@@ -510,7 +528,7 @@ static moonlab_nd_status_t dense_import(void* impl, const moonlab_bitvec_t* keys
     dense_impl_t* d = (dense_impl_t*)impl;
     memset(d->amps, 0, d->dim * sizeof(double _Complex));
     for (size_t i = 0; i < nnz; ++i) {
-        if (keys[i].words[0] < d->dim) d->amps[keys[i].words[0]] += vals[i];
+        if (bitvec_fits_u64(&keys[i]) && keys[i].words[0] < d->dim) d->amps[keys[i].words[0]] += vals[i];
     }
     return MOONLAB_ND_OK;
 }

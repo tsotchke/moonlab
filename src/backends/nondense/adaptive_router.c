@@ -21,6 +21,7 @@ struct moonlab_nd_state {
     const moonlab_nd_vtable_t* vt;
     void* impl;
     uint64_t migrations_count;
+    double migrated_l2_error;
 };
 
 void moonlab_nd_config_default(moonlab_nd_config_t* out) {
@@ -40,6 +41,9 @@ void moonlab_nd_config_default(moonlab_nd_config_t* out) {
 
 static moonlab_nd_status_t router_migrate_to(moonlab_nd_state_t* s, moonlab_state_rep_t target) {
     if (s->vt->rep == target) return MOONLAB_ND_OK;
+    moonlab_nd_telemetry_t prev_tel;
+    memset(&prev_tel, 0, sizeof(prev_tel));
+    (void)s->vt->telemetry(s->impl, &prev_tel);
     moonlab_bitvec_t* keys = NULL;
     double _Complex* vals = NULL;
     size_t nnz = 0;
@@ -72,6 +76,7 @@ static moonlab_nd_status_t router_migrate_to(moonlab_nd_state_t* s, moonlab_stat
         new_vt->destroy(new_impl);
         return st;
     }
+    s->migrated_l2_error += prev_tel.cumulative_l2_error;
     s->vt->destroy(s->impl);
     s->vt = new_vt;
     s->impl = new_impl;
@@ -171,6 +176,7 @@ moonlab_nd_status_t moonlab_nd_set_basis(moonlab_nd_state_t* s, const moonlab_bi
         st = router_migrate_to(s, MOONLAB_STATE_REP_SPARSE);
         if (st == MOONLAB_ND_OK) st = s->vt->set_basis(s->impl, basis);
     }
+    if (st == MOONLAB_ND_OK) s->migrated_l2_error = 0.0;
     return st;
 }
 
@@ -317,6 +323,9 @@ moonlab_nd_status_t moonlab_nd_convert(moonlab_nd_state_t* s, moonlab_state_rep_
 moonlab_nd_status_t moonlab_nd_telemetry(moonlab_nd_state_t* s, moonlab_nd_telemetry_t* out) {
     if (!s || !out) return MOONLAB_ND_ERR_INVALID;
     moonlab_nd_status_t st = s->vt->telemetry(s->impl, out);
-    if (st == MOONLAB_ND_OK) out->migrations_count = s->migrations_count;
+    if (st == MOONLAB_ND_OK) {
+        out->migrations_count = s->migrations_count;
+        out->cumulative_l2_error += s->migrated_l2_error;
+    }
     return st;
 }

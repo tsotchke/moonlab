@@ -197,42 +197,35 @@ moonlab_eshkol_status_t moonlab_eshkol_zgemm(
     split_complex(A, M, K, lda, Ar, Ai);
     split_complex(B, K, N, ldb, Br, Bi);
 
-    EshkolHostBuf bAr, bAi, bBr, bBi, bCr, bCi, bTmp;
-    if (bAr.wrap(Ar,  M * K * sizeof(double)) != 0 ||
-        bAi.wrap(Ai,  M * K * sizeof(double)) != 0 ||
-        bBr.wrap(Br,  K * N * sizeof(double)) != 0 ||
-        bBi.wrap(Bi,  K * N * sizeof(double)) != 0 ||
-        bCr.wrap(Cr,  M * N * sizeof(double)) != 0 ||
-        bCi.wrap(Ci,  M * N * sizeof(double)) != 0 ||
-        bTmp.wrap(tmp, M * N * sizeof(double)) != 0) {
-        std::free(Ar); std::free(Ai); std::free(Br); std::free(Bi);
-        std::free(Cr); std::free(Ci); std::free(tmp);
-        return MOONLAB_ESHKOL_DISPATCH_FAILED;
+    moonlab_eshkol_status_t status = MOONLAB_ESHKOL_OK;
+    {
+        EshkolHostBuf bAr, bAi, bBr, bBi, bCr, bCi, bTmp;
+        if (bAr.wrap(Ar,  M * K * sizeof(double)) != 0 ||
+            bAi.wrap(Ai,  M * K * sizeof(double)) != 0 ||
+            bBr.wrap(Br,  K * N * sizeof(double)) != 0 ||
+            bBi.wrap(Bi,  K * N * sizeof(double)) != 0 ||
+            bCr.wrap(Cr,  M * N * sizeof(double)) != 0 ||
+            bCi.wrap(Ci,  M * N * sizeof(double)) != 0 ||
+            bTmp.wrap(tmp, M * N * sizeof(double)) != 0) {
+            status = MOONLAB_ESHKOL_DISPATCH_FAILED;
+        } else if (eshkol_gpu_matmul_f64(&bAr.buf, &bBr.buf, &bCr.buf,  M, K, N) != 0 ||
+                   eshkol_gpu_matmul_f64(&bAi.buf, &bBi.buf, &bTmp.buf, M, K, N) != 0) {
+            status = MOONLAB_ESHKOL_DISPATCH_FAILED;
+        } else {
+            for (size_t i = 0; i < M * N; i++) Cr[i] -= tmp[i];
+            if (eshkol_gpu_matmul_f64(&bAr.buf, &bBi.buf, &bCi.buf,  M, K, N) != 0 ||
+                eshkol_gpu_matmul_f64(&bAi.buf, &bBr.buf, &bTmp.buf, M, K, N) != 0) {
+                status = MOONLAB_ESHKOL_DISPATCH_FAILED;
+            } else {
+                for (size_t i = 0; i < M * N; i++) Ci[i] += tmp[i];
+                merge_complex(Cr, Ci, M, N, ldc, alpha, beta, C);
+            }
+        }
     }
-
-    /* 4-real-GEMM lift:
-     *   Re(C) = Ar * Br - Ai * Bi
-     *   Im(C) = Ar * Bi + Ai * Br
-     * Each Eshkol call overwrites its output buffer, so we emulate
-     * the subtraction / addition on CPU after each pair. Future:
-     * fused 2x2 block form once Eshkol exposes accumulation in a
-     * single dispatch. */
-    if (eshkol_gpu_matmul_f64(&bAr.buf, &bBr.buf, &bCr.buf,  M, K, N) != 0 ||
-        eshkol_gpu_matmul_f64(&bAi.buf, &bBi.buf, &bTmp.buf, M, K, N) != 0) {
-        return MOONLAB_ESHKOL_DISPATCH_FAILED;
-    }
-    for (size_t i = 0; i < M * N; i++) Cr[i] -= tmp[i];
-    if (eshkol_gpu_matmul_f64(&bAr.buf, &bBi.buf, &bCi.buf,  M, K, N) != 0 ||
-        eshkol_gpu_matmul_f64(&bAi.buf, &bBr.buf, &bTmp.buf, M, K, N) != 0) {
-        return MOONLAB_ESHKOL_DISPATCH_FAILED;
-    }
-    for (size_t i = 0; i < M * N; i++) Ci[i] += tmp[i];
-
-    merge_complex(Cr, Ci, M, N, ldc, alpha, beta, C);
 
     std::free(Ar); std::free(Ai); std::free(Br); std::free(Bi);
     std::free(Cr); std::free(Ci); std::free(tmp);
-    return MOONLAB_ESHKOL_OK;
+    return status;
 }
 
 } /* extern "C" */

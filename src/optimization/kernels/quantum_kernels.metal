@@ -137,29 +137,34 @@ kernel void hadamard_all_qubits(
     device complex_t* amplitudes [[buffer(0)]],
     constant uint& num_qubits [[buffer(1)]],
     constant uint& state_dim [[buffer(2)]],
-    uint tid [[thread_position_in_grid]]
+    uint local_id [[thread_position_in_threadgroup]],
+    uint tpg [[threads_per_threadgroup]],
+    uint group_id [[threadgroup_position_in_grid]]
 ) {
-    if (tid >= state_dim) return;
-    
-    // Each thread processes one amplitude
-    // Result: amp → amp / √(2^n) if |0...0⟩ else 0
-    
-    complex_t amp = amplitudes[tid];
-    
-    // H⊗n|0...0⟩ = |+⟩⊗n = (1/√(2^n)) Σ|x⟩
-    // For |0...0⟩: multiply by 1/√(2^n)
-    // For others: multiply by sgn depending on Hamming weight
-    
-    // Count number of 1s in binary representation
-    uint hamming = popcount(tid);
-    
-    // Sign: (-1)^hamming for proper Hadamard
-    float sign = (hamming & 1) ? -1.0f : 1.0f;
-    
-    // Scale factor: 1/√(2^n)
-    float scale = 1.0f / sqrt((float)(1u << num_qubits));
-    
-    amplitudes[tid] = cscale(amp, sign * scale);
+    // Exact n-stage Fast Walsh-Hadamard Transform: H^{\otimes n}|psi>.
+    // Single-threadgroup path for small states (larger states dispatch
+    // hadamard_transform per qubit from the host).
+    if (group_id != 0) return;
+
+    const float inv_sqrt2 = 0.7071067811865475f;
+    const uint num_pairs = state_dim >> 1;
+
+    for (uint q = 0; q < num_qubits; q++) {
+        uint stride = 1u << q;
+        uint mask = stride - 1u;
+        for (uint p = local_id; p < num_pairs; p += tpg) {
+            uint base = (p >> q) << (q + 1u);
+            uint idx0 = base + (p & mask);
+            uint idx1 = idx0 + stride;
+
+            complex_t amp0 = amplitudes[idx0];
+            complex_t amp1 = amplitudes[idx1];
+
+            amplitudes[idx0] = cscale(cadd(amp0, amp1), inv_sqrt2);
+            amplitudes[idx1] = cscale(csub(amp0, amp1), inv_sqrt2);
+        }
+        threadgroup_barrier(mem_flags::mem_device);
+    }
 }
 
 // ============================================================================
@@ -257,47 +262,93 @@ kernel void grover_diffusion_fused(
     uint local_id [[thread_position_in_threadgroup]],
     uint group_id [[threadgroup_position_in_grid]]
 ) {
-    // Shared memory for reduction (safe 32KB limit)
+    // threadgroup_barrier only synchronizes within a single threadgroup.
+    // Host dispatches this fused kernel with 1 threadgroup for small states,
+    // and uses the 2-pass grover_diffusion_sum + grover_diffusion_apply
+    // kernels for larger states.
+    (void)num_qubits;
+    (void)tid;
+    if (group_id != 0) return;
+
     threadgroup complex_t shared_sums[1024];
-    
-    // Calculate grid stride once for entire function
-    uint grid_stride = tpg;
-    
-    // Phase 1: Each thread computes partial sum
+
+    // Phase 1: Each thread in threadgroup 0 accumulates its strided slice
     complex_t local_sum = complex_t(0.0f, 0.0f);
-    
-    for (uint i = tid; i < state_dim; i += grid_stride) {
+    for (uint i = local_id; i < state_dim; i += tpg) {
         local_sum = cadd(local_sum, amplitudes[i]);
     }
-    
+
     shared_sums[local_id] = local_sum;
     threadgroup_barrier(mem_flags::mem_threadgroup);
-    
-    // Phase 2: Tree reduction within threadgroup
-    for (uint s = tpg / 2; s > 0; s >>= 1) {
+
+    // Phase 2: Tree reduction within threadgroup (supports arbitrary tpg <= 1024)
+    uint stride = 1u;
+    while (stride < tpg) stride <<= 1;
+    for (uint s = stride >> 1; s > 0; s >>= 1) {
         if (local_id < s && local_id + s < tpg) {
             shared_sums[local_id] = cadd(shared_sums[local_id], shared_sums[local_id + s]);
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
-    
-    // Phase 3: Threadgroup 0 computes global average
-    if (group_id == 0 && local_id == 0) {
-        complex_t total_sum = shared_sums[0];
-        complex_t avg = cscale(total_sum, 1.0f / (float)state_dim);
-        scratch[0] = avg;  // Store average
+
+    // Phase 3: Compute average and broadcast via threadgroup memory
+    if (local_id == 0) {
+        complex_t avg = cscale(shared_sums[0], 1.0f / (float)state_dim);
+        shared_sums[0] = avg;
+        scratch[0] = avg;
     }
-    
-    // Synchronize across all threadgroups
-    threadgroup_barrier(mem_flags::mem_device);
-    
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
     // Phase 4: Apply inversion about average
-    complex_t avg = scratch[0];
-    complex_t two_avg = cscale(avg, 2.0f);
-    
-    for (uint i = tid; i < state_dim; i += grid_stride) {
+    complex_t two_avg = cscale(shared_sums[0], 2.0f);
+    for (uint i = local_id; i < state_dim; i += tpg) {
         amplitudes[i] = csub(two_avg, amplitudes[i]);
     }
+}
+
+kernel void grover_diffusion_sum(
+    device const complex_t* amplitudes [[buffer(0)]],
+    device complex_t* partial_sums [[buffer(1)]],
+    constant uint& state_dim [[buffer(2)]],
+    uint tid [[thread_position_in_grid]],
+    uint grid_size [[threads_per_grid]],
+    uint tpg [[threads_per_threadgroup]],
+    uint local_id [[thread_position_in_threadgroup]],
+    uint group_id [[threadgroup_position_in_grid]]
+) {
+    threadgroup complex_t shared_sums[1024];
+
+    complex_t local_sum = complex_t(0.0f, 0.0f);
+    for (uint i = tid; i < state_dim; i += grid_size) {
+        local_sum = cadd(local_sum, amplitudes[i]);
+    }
+
+    shared_sums[local_id] = local_sum;
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+
+    uint stride = 1u;
+    while (stride < tpg) stride <<= 1;
+    for (uint s = stride >> 1; s > 0; s >>= 1) {
+        if (local_id < s && local_id + s < tpg) {
+            shared_sums[local_id] = cadd(shared_sums[local_id], shared_sums[local_id + s]);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+
+    if (local_id == 0) {
+        partial_sums[group_id] = shared_sums[0];
+    }
+}
+
+kernel void grover_diffusion_apply(
+    device complex_t* amplitudes [[buffer(0)]],
+    device const complex_t* avg_buf [[buffer(1)]],
+    constant uint& state_dim [[buffer(2)]],
+    uint tid [[thread_position_in_grid]]
+) {
+    if (tid >= state_dim) return;
+    complex_t two_avg = cscale(avg_buf[0], 2.0f);
+    amplitudes[tid] = csub(two_avg, amplitudes[tid]);
 }
 
 // ============================================================================

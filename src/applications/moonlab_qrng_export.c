@@ -117,6 +117,7 @@ int moonlab_qrng_bytes(uint8_t* buf, size_t size) {
                                conditioner_seed,
                                sizeof(conditioner_seed)) != 0) {
         secure_memzero(buf, size);
+        secure_memzero(conditioner_seed, sizeof(conditioner_seed));
         qrng_v3_reset_locked();
         pthread_mutex_unlock(&g_qrng_mutex);
         return -4;

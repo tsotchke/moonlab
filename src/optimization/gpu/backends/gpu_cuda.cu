@@ -54,31 +54,32 @@ __global__ void hadamard_transform_kernel(
     uint32_t qubit_index,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
     uint64_t stride = 1ULL << qubit_index;
     uint64_t num_pairs = state_dim / 2;
-
-    if (tid >= num_pairs) return;
-
     uint64_t mask = stride - 1;
-    uint64_t base = (tid / stride) * (stride * 2);
-    uint64_t offset = tid & mask;
-    uint64_t idx0 = base + offset;
-    uint64_t idx1 = idx0 + stride;
-
-    cuDoubleComplex amp0 = amplitudes[idx0];
-    cuDoubleComplex amp1 = amplitudes[idx1];
-
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
     const double inv_sqrt2 = 0.7071067811865476;
 
-    amplitudes[idx0] = make_cuDoubleComplex(
-        (cuCreal(amp0) + cuCreal(amp1)) * inv_sqrt2,
-        (cuCimag(amp0) + cuCimag(amp1)) * inv_sqrt2
-    );
-    amplitudes[idx1] = make_cuDoubleComplex(
-        (cuCreal(amp0) - cuCreal(amp1)) * inv_sqrt2,
-        (cuCimag(amp0) - cuCimag(amp1)) * inv_sqrt2
-    );
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < num_pairs;
+         tid += grid_stride) {
+        uint64_t base = (tid / stride) * (stride * 2);
+        uint64_t offset = tid & mask;
+        uint64_t idx0 = base + offset;
+        uint64_t idx1 = idx0 + stride;
+
+        cuDoubleComplex amp0 = amplitudes[idx0];
+        cuDoubleComplex amp1 = amplitudes[idx1];
+
+        amplitudes[idx0] = make_cuDoubleComplex(
+            (cuCreal(amp0) + cuCreal(amp1)) * inv_sqrt2,
+            (cuCimag(amp0) + cuCimag(amp1)) * inv_sqrt2
+        );
+        amplitudes[idx1] = make_cuDoubleComplex(
+            (cuCreal(amp0) - cuCreal(amp1)) * inv_sqrt2,
+            (cuCimag(amp0) - cuCimag(amp1)) * inv_sqrt2
+        );
+    }
 }
 
 __global__ void hadamard_all_kernel(
@@ -86,18 +87,37 @@ __global__ void hadamard_all_kernel(
     uint32_t num_qubits,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
+    /* Single-block Fast Walsh-Hadamard Transform (H^{\otimes n}|psi>) exact for
+     * arbitrary input states |psi>. Larger states dispatch per-qubit stages via
+     * hadamard_transform_kernel in cuda_hadamard_all(). */
+    if (blockIdx.x != 0) return;
 
-    cuDoubleComplex amp = amplitudes[tid];
-    uint32_t hamming = __popcll(tid);
-    double sign = (hamming & 1) ? -1.0 : 1.0;
-    double scale = 1.0 / sqrt((double)(1ULL << num_qubits));
+    uint64_t num_pairs = state_dim / 2;
+    const double inv_sqrt2 = 0.7071067811865476;
 
-    amplitudes[tid] = make_cuDoubleComplex(
-        cuCreal(amp) * sign * scale,
-        cuCimag(amp) * sign * scale
-    );
+    for (uint32_t q = 0; q < num_qubits; q++) {
+        uint64_t stride = 1ULL << q;
+        uint64_t mask = stride - 1;
+        for (uint64_t tid = (uint64_t)threadIdx.x; tid < num_pairs; tid += (uint64_t)blockDim.x) {
+            uint64_t base = (tid / stride) * (stride * 2);
+            uint64_t offset = tid & mask;
+            uint64_t idx0 = base + offset;
+            uint64_t idx1 = idx0 + stride;
+
+            cuDoubleComplex amp0 = amplitudes[idx0];
+            cuDoubleComplex amp1 = amplitudes[idx1];
+
+            amplitudes[idx0] = make_cuDoubleComplex(
+                (cuCreal(amp0) + cuCreal(amp1)) * inv_sqrt2,
+                (cuCimag(amp0) + cuCimag(amp1)) * inv_sqrt2
+            );
+            amplitudes[idx1] = make_cuDoubleComplex(
+                (cuCreal(amp0) - cuCreal(amp1)) * inv_sqrt2,
+                (cuCimag(amp0) - cuCimag(amp1)) * inv_sqrt2
+            );
+        }
+        __syncthreads();
+    }
 }
 
 __global__ void pauli_x_kernel(
@@ -105,21 +125,23 @@ __global__ void pauli_x_kernel(
     uint32_t qubit_index,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
     uint64_t stride = 1ULL << qubit_index;
     uint64_t num_pairs = state_dim / 2;
-
-    if (tid >= num_pairs) return;
-
     uint64_t mask = stride - 1;
-    uint64_t base = (tid / stride) * (stride * 2);
-    uint64_t offset = tid & mask;
-    uint64_t idx0 = base + offset;
-    uint64_t idx1 = idx0 + stride;
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
-    cuDoubleComplex temp = amplitudes[idx0];
-    amplitudes[idx0] = amplitudes[idx1];
-    amplitudes[idx1] = temp;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < num_pairs;
+         tid += grid_stride) {
+        uint64_t base = (tid / stride) * (stride * 2);
+        uint64_t offset = tid & mask;
+        uint64_t idx0 = base + offset;
+        uint64_t idx1 = idx0 + stride;
+
+        cuDoubleComplex temp = amplitudes[idx0];
+        amplitudes[idx0] = amplitudes[idx1];
+        amplitudes[idx1] = temp;
+    }
 }
 
 __global__ void pauli_y_kernel(
@@ -127,25 +149,27 @@ __global__ void pauli_y_kernel(
     uint32_t qubit_index,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
     uint64_t stride = 1ULL << qubit_index;
     uint64_t num_pairs = state_dim / 2;
-
-    if (tid >= num_pairs) return;
-
     uint64_t mask = stride - 1;
-    uint64_t base = (tid / stride) * (stride * 2);
-    uint64_t offset = tid & mask;
-    uint64_t idx0 = base + offset;
-    uint64_t idx1 = idx0 + stride;
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
-    cuDoubleComplex amp0 = amplitudes[idx0];
-    cuDoubleComplex amp1 = amplitudes[idx1];
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < num_pairs;
+         tid += grid_stride) {
+        uint64_t base = (tid / stride) * (stride * 2);
+        uint64_t offset = tid & mask;
+        uint64_t idx0 = base + offset;
+        uint64_t idx1 = idx0 + stride;
 
-    // Y = | 0  -i |
-    //     | i   0 |
-    amplitudes[idx0] = make_cuDoubleComplex(cuCimag(amp1), -cuCreal(amp1));
-    amplitudes[idx1] = make_cuDoubleComplex(-cuCimag(amp0), cuCreal(amp0));
+        cuDoubleComplex amp0 = amplitudes[idx0];
+        cuDoubleComplex amp1 = amplitudes[idx1];
+
+        // Y = | 0  -i |
+        //     | i   0 |
+        amplitudes[idx0] = make_cuDoubleComplex(cuCimag(amp1), -cuCreal(amp1));
+        amplitudes[idx1] = make_cuDoubleComplex(-cuCimag(amp0), cuCreal(amp0));
+    }
 }
 
 __global__ void pauli_z_kernel(
@@ -153,13 +177,16 @@ __global__ void pauli_z_kernel(
     uint32_t qubit_index,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
     uint64_t mask = 1ULL << qubit_index;
-    if (tid & mask) {
-        cuDoubleComplex amp = amplitudes[tid];
-        amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        if (tid & mask) {
+            cuDoubleComplex amp = amplitudes[tid];
+            amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
+        }
     }
 }
 
@@ -169,18 +196,21 @@ __global__ void phase_gate_kernel(
     double phase,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
     uint64_t mask = 1ULL << qubit_index;
-    if (tid & mask) {
-        cuDoubleComplex amp = amplitudes[tid];
-        double c = cos(phase);
-        double s = sin(phase);
-        amplitudes[tid] = make_cuDoubleComplex(
-            cuCreal(amp) * c - cuCimag(amp) * s,
-            cuCreal(amp) * s + cuCimag(amp) * c
-        );
+    double c = cos(phase);
+    double s = sin(phase);
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        if (tid & mask) {
+            cuDoubleComplex amp = amplitudes[tid];
+            amplitudes[tid] = make_cuDoubleComplex(
+                cuCreal(amp) * c - cuCimag(amp) * s,
+                cuCreal(amp) * s + cuCimag(amp) * c
+            );
+        }
     }
 }
 
@@ -190,18 +220,20 @@ __global__ void cnot_kernel(
     uint32_t target_qubit,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
     uint64_t control_mask = 1ULL << control_qubit;
     uint64_t target_mask = 1ULL << target_qubit;
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
-    // Only process when control is 1 and target is 0
-    if ((tid & control_mask) && !(tid & target_mask)) {
-        uint64_t partner = tid | target_mask;
-        cuDoubleComplex temp = amplitudes[tid];
-        amplitudes[tid] = amplitudes[partner];
-        amplitudes[partner] = temp;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        // Only process when control is 1 and target is 0
+        if ((tid & control_mask) && !(tid & target_mask)) {
+            uint64_t partner = tid | target_mask;
+            cuDoubleComplex temp = amplitudes[tid];
+            amplitudes[tid] = amplitudes[partner];
+            amplitudes[partner] = temp;
+        }
     }
 }
 
@@ -209,10 +241,9 @@ __global__ void oracle_single_target_kernel(
     cuDoubleComplex* amplitudes,
     uint64_t target
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid == target) {
-        cuDoubleComplex amp = amplitudes[tid];
-        amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
+    if (blockIdx.x == 0 && threadIdx.x == 0) {
+        cuDoubleComplex amp = amplitudes[target];
+        amplitudes[target] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
     }
 }
 
@@ -222,14 +253,17 @@ __global__ void sparse_oracle_kernel(
     uint32_t num_targets,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
-    for (uint32_t i = 0; i < num_targets; i++) {
-        if (tid == targets[i]) {
-            cuDoubleComplex amp = amplitudes[tid];
-            amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
-            break;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        for (uint32_t i = 0; i < num_targets; i++) {
+            if (tid == targets[i]) {
+                cuDoubleComplex amp = amplitudes[tid];
+                amplitudes[tid] = make_cuDoubleComplex(-cuCreal(amp), -cuCimag(amp));
+                break;
+            }
         }
     }
 }
@@ -242,8 +276,8 @@ __global__ void diffusion_sum_kernel(
     extern __shared__ cuDoubleComplex shared_data[];
 
     uint64_t tid = threadIdx.x;
-    uint64_t gid = blockIdx.x * blockDim.x + threadIdx.x;
-    uint64_t grid_size = blockDim.x * gridDim.x;
+    uint64_t gid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+    uint64_t grid_size = (uint64_t)blockDim.x * (uint64_t)gridDim.x;
 
     // Accumulate per-thread
     cuDoubleComplex sum = make_cuDoubleComplex(0.0, 0.0);
@@ -280,17 +314,19 @@ __global__ void diffusion_apply_kernel(
     const cuDoubleComplex* avg_buffer,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
     cuDoubleComplex avg = avg_buffer[0];
-    cuDoubleComplex amp = amplitudes[tid];
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
-    // 2*avg - amp
-    amplitudes[tid] = make_cuDoubleComplex(
-        2.0 * cuCreal(avg) - cuCreal(amp),
-        2.0 * cuCimag(avg) - cuCimag(amp)
-    );
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        cuDoubleComplex amp = amplitudes[tid];
+        // 2*avg - amp
+        amplitudes[tid] = make_cuDoubleComplex(
+            2.0 * cuCreal(avg) - cuCreal(amp),
+            2.0 * cuCimag(avg) - cuCimag(amp)
+        );
+    }
 }
 
 __global__ void grover_diffusion_fused_kernel(
@@ -438,11 +474,13 @@ __global__ void compute_probabilities_kernel(
     double* probabilities,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
-    cuDoubleComplex amp = amplitudes[tid];
-    probabilities[tid] = cuCreal(amp) * cuCreal(amp) + cuCimag(amp) * cuCimag(amp);
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        cuDoubleComplex amp = amplitudes[tid];
+        probabilities[tid] = cuCreal(amp) * cuCreal(amp) + cuCimag(amp) * cuCimag(amp);
+    }
 }
 
 __global__ void normalize_state_kernel(
@@ -450,14 +488,16 @@ __global__ void normalize_state_kernel(
     double inv_norm,
     uint64_t state_dim
 ) {
-    uint64_t tid = blockIdx.x * blockDim.x + threadIdx.x;
-    if (tid >= state_dim) return;
-
-    cuDoubleComplex amp = amplitudes[tid];
-    amplitudes[tid] = make_cuDoubleComplex(
-        cuCreal(amp) * inv_norm,
-        cuCimag(amp) * inv_norm
-    );
+    uint64_t grid_stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    for (uint64_t tid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         tid < state_dim;
+         tid += grid_stride) {
+        cuDoubleComplex amp = amplitudes[tid];
+        amplitudes[tid] = make_cuDoubleComplex(
+            cuCreal(amp) * inv_norm,
+            cuCimag(amp) * inv_norm
+        );
+    }
 }
 
 __global__ void sum_squared_magnitudes_kernel(
@@ -468,8 +508,8 @@ __global__ void sum_squared_magnitudes_kernel(
     extern __shared__ double shared_data_d[];
 
     uint64_t tid = threadIdx.x;
-    uint64_t gid = blockIdx.x * blockDim.x + threadIdx.x;
-    uint64_t grid_size = blockDim.x * gridDim.x;
+    uint64_t gid = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+    uint64_t grid_size = (uint64_t)blockDim.x * (uint64_t)gridDim.x;
 
     double sum = 0.0;
     for (uint64_t i = gid; i < state_dim; i += grid_size) {
@@ -717,12 +757,15 @@ void cuda_buffer_free(cuda_buffer_t* buffer) {
     free(buffer);
 }
 
-// Helper function to calculate launch configuration
+// Helper function to calculate launch configuration.
+// All element/pair kernels use 64-bit grid-stride loops so any grid cap safely
+// covers arbitrarily large state dimensions (n > 24) without truncation.
 static void calculate_launch_config(uint64_t n, uint32_t max_threads,
                                     dim3* grid, dim3* block) {
-    uint32_t threads = (max_threads > 256) ? 256 : max_threads;
+    uint32_t threads = (max_threads > 256) ? 256 : (max_threads > 0 ? max_threads : 256);
     uint64_t blocks = (n + threads - 1) / threads;
-    if (blocks > 65535) blocks = 65535;
+    if (blocks == 0) blocks = 1;
+    if (blocks > 1048576ULL) blocks = 1048576ULL;
 
     *block = dim3(threads, 1, 1);
     *grid = dim3((uint32_t)blocks, 1, 1);
@@ -762,16 +805,29 @@ int cuda_hadamard_all(cuda_compute_ctx_t* ctx, cuda_buffer_t* amplitudes,
                       uint32_t num_qubits, uint64_t state_dim) {
     if (!ctx || !amplitudes) return -1;
 
-    dim3 grid, block;
-    calculate_launch_config(state_dim, ctx->device_props.maxThreadsPerBlock, &grid, &block);
-
     cudaEventRecord(ctx->start_event, ctx->stream);
 
-    hadamard_all_kernel<<<grid, block, 0, ctx->stream>>>(
-        (cuDoubleComplex*)amplitudes->device_ptr,
-        num_qubits,
-        state_dim
-    );
+    if (state_dim <= 2048) {
+        uint32_t threads = (ctx->device_props.maxThreadsPerBlock > 256)
+                               ? 256
+                               : ctx->device_props.maxThreadsPerBlock;
+        hadamard_all_kernel<<<1, threads, 0, ctx->stream>>>(
+            (cuDoubleComplex*)amplitudes->device_ptr,
+            num_qubits,
+            state_dim
+        );
+    } else {
+        dim3 grid, block;
+        uint64_t num_pairs = state_dim / 2;
+        calculate_launch_config(num_pairs, ctx->device_props.maxThreadsPerBlock, &grid, &block);
+        for (uint32_t q = 0; q < num_qubits; q++) {
+            hadamard_transform_kernel<<<grid, block, 0, ctx->stream>>>(
+                (cuDoubleComplex*)amplitudes->device_ptr,
+                q,
+                state_dim
+            );
+        }
+    }
 
     cudaEventRecord(ctx->stop_event, ctx->stream);
     cudaStreamSynchronize(ctx->stream);
@@ -884,11 +940,18 @@ int cuda_sparse_oracle(cuda_compute_ctx_t* ctx, cuda_buffer_t* amplitudes,
                        const uint64_t* targets, uint32_t num_targets,
                        uint64_t state_dim) {
     if (!ctx || !amplitudes || !targets) return -1;
+    if (num_targets == 0) return 0;
 
     // Copy targets to device
-    uint64_t* d_targets;
-    cudaMalloc(&d_targets, num_targets * sizeof(uint64_t));
-    cudaMemcpy(d_targets, targets, num_targets * sizeof(uint64_t), cudaMemcpyHostToDevice);
+    uint64_t* d_targets = NULL;
+    if (cudaMalloc(&d_targets, num_targets * sizeof(uint64_t)) != cudaSuccess) {
+        return -1;
+    }
+    if (cudaMemcpyAsync(d_targets, targets, num_targets * sizeof(uint64_t),
+                        cudaMemcpyHostToDevice, ctx->stream) != cudaSuccess) {
+        cudaFree(d_targets);
+        return -1;
+    }
 
     dim3 grid, block;
     calculate_launch_config(state_dim, ctx->device_props.maxThreadsPerBlock, &grid, &block);
@@ -900,6 +963,7 @@ int cuda_sparse_oracle(cuda_compute_ctx_t* ctx, cuda_buffer_t* amplitudes,
         state_dim
     );
 
+    cudaStreamSynchronize(ctx->stream);
     cudaFree(d_targets);
 
     return (cudaGetLastError() == cudaSuccess) ? 0 : -1;
