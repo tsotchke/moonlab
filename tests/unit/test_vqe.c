@@ -71,7 +71,7 @@ static void test_h2_single_energy_evaluation(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t* solver = vqe_solver_create(H, ansatz, opt, &e);
     CHECK(solver != NULL, "built VQE solver");
@@ -110,7 +110,7 @@ static void test_h2_optimizer_converges_below_hf(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t* solver = vqe_solver_create(H, ansatz, opt, &e);
     vqe_result_t res = vqe_solve(solver);
@@ -217,7 +217,7 @@ static void test_h2_noisy(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t* solver = vqe_solver_create(H, ansatz, opt, &e);
     CHECK(solver != NULL, "built VQE solver");
@@ -266,7 +266,7 @@ static void test_h2_adjoint_gradient_matches_finite_diff(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t* solver = vqe_solver_create(H, ansatz, opt, &e);
     CHECK(solver != NULL, "built VQE solver");
@@ -588,7 +588,7 @@ static void test_qng_metric_and_convergence(void) {
     opt->verbose = 0;
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
     vqe_solver_t *solver = vqe_solver_create(H, ansatz, opt, &e);
     CHECK(solver != NULL, "built QNG VQE solver");
     if (!solver) return;
@@ -706,7 +706,7 @@ static void test_h2_uccsd_chemical_accuracy(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t *solver = vqe_solver_create(H, ansatz, opt, &e);
     vqe_result_t res = vqe_solve(solver);
@@ -758,7 +758,7 @@ static void test_lih_uccsd_chemical_accuracy(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     vqe_solver_t *solver = vqe_solver_create(H, ansatz, opt, &e);
     vqe_result_t res = vqe_solve(solver);
@@ -809,7 +809,7 @@ static void test_qng_exact_qgt_uccsd_givens(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     /* (a) UCCSD singles on LiH: 3 electrons, HF |0111>. */
     {
@@ -898,7 +898,7 @@ static void test_qng_lih_uccsd_convergence(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     const double init[3] = { 0.02, 0.02, 0.02 };
 
@@ -951,7 +951,7 @@ static void test_qng_berry_curvature(void) {
     fprintf(stdout, "\n-- VQE: Berry curvature (imaginary half of the QGT) --\n");
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     /* (a,b) single-qubit HEA: params = (alpha for RY, beta for RZ) -> Bloch state.
      * Berry curvature F_01 = -sin(alpha)/2 exactly. */
@@ -1122,7 +1122,7 @@ static void test_custom_ansatz_end_to_end(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     /* Argument validation: the constructor is the only way in, so it has to
      * reject the cases that would produce an unusable ansatz. */

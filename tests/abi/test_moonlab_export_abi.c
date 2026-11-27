@@ -12,6 +12,7 @@
 
 #include <stdio.h>
 #include <stdint.h>
+#include "../../src/applications/moonlab_export.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,35 +87,8 @@ typedef int (*moonlab_qrng_bytes_fn)(uint8_t* buf, size_t size);
 typedef void (*moonlab_abi_version_fn)(int* major, int* minor, int* patch);
 typedef int (*moonlab_qwz_chern_fn)(double m, size_t N, double* out_chern);
 
-typedef struct {
-    uint32_t struct_size;
-    uint32_t api_version;
-    uint64_t capabilities;
-    uint64_t conditioned_requests;
-    uint64_t raw_bytes_generated;
-    uint64_t bell_tests_performed;
-    uint64_t bell_tests_passed;
-    double average_chsh;
-    double minimum_chsh;
-} moonlab_qrng_status_abi_t;
-typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_abi_t* status);
-
-/* Layout mirror of moonlab_anneal_summary_v1.  This test deliberately does
- * not include the producer header: it behaves like a downstream dlsym client. */
-typedef struct {
-    uint64_t effective_seed;
-    uint64_t best_bitstring;
-    uint64_t most_likely_bitstring;
-    uint64_t ground_bitstring;
-    size_t ground_degeneracy;
-    double best_energy;
-    double ground_energy;
-    double expected_energy;
-    double success_probability;
-    double residual_energy;
-    double problem_gap;
-    double final_norm;
-} moonlab_anneal_summary_v1;
+typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_t* status);
+_Static_assert(sizeof(moonlab_qrng_status_t) == 64, "QRNG status ABI size changed");
 
 static const char* const LIB_CANDIDATES[] = {
 #if defined(_WIN32)
@@ -437,7 +411,7 @@ static int test_qrng_status(void* h) {
         return 1;
     }
 
-    moonlab_qrng_status_abi_t status;
+    moonlab_qrng_status_t status;
     memset(&status, 0, sizeof(status));
     if (fn(&status) != 0) {
         fprintf(stderr, "moonlab_qrng_get_status failed\n");
@@ -526,11 +500,11 @@ int main(void) {
      * signatures.  Two-qubit Bell-state round-trip pins the most-used
      * shape (H + CNOT, then <Z_0 Z_1> = +1 on the +Phi+ Bell state). */
     ABI_STEP("ca-mps bell");
-    typedef void* (*camps_create_fn)(uint32_t, uint32_t);
-    typedef void  (*camps_free_fn)(void*);
-    typedef int   (*camps_q_fn)(void*, uint32_t);
-    typedef int   (*camps_cc_fn)(void*, uint32_t, uint32_t);
-    typedef int   (*camps_expect_fn)(const void*, const uint8_t*, double _Complex*);
+    typedef moonlab_ca_mps_t *(*camps_create_fn)(uint32_t, uint32_t);
+    typedef void (*camps_free_fn)(moonlab_ca_mps_t *);
+    typedef int (*camps_q_fn)(moonlab_ca_mps_t *, uint32_t);
+    typedef int (*camps_cc_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t);
+    typedef int (*camps_expect_fn)(const moonlab_ca_mps_t *, const uint8_t *, double _Complex *);
 
     dlerror();
     camps_create_fn  camps_create  = (camps_create_fn)  dlsym(h, "moonlab_ca_mps_create");
@@ -574,7 +548,7 @@ int main(void) {
      * (default after create) so Q_k must equal the input string and the
      * phase is 0. */
     ABI_STEP("ca-mps conjugate_pauli");
-    typedef int (*camps_conj_fn)(const void*, const uint8_t*, uint8_t*, int*);
+    typedef int (*camps_conj_fn)(const moonlab_ca_mps_t *, const uint8_t *, uint8_t *, int *);
     dlerror();
     camps_conj_fn camps_conj =
         (camps_conj_fn)dlsym(h, "moonlab_ca_mps_conjugate_pauli");
@@ -783,21 +757,16 @@ int main(void) {
      * a TFIM imag-time short evolve end-to-end to pin the full create
      * -> step -> history -> free lifecycle. */
     ABI_STEP("tdvp");
-    typedef void* (*tdvp_create_tfim_fn)(uint32_t, double, double, uint32_t,
-                                          uint32_t, double, int, double);
-    typedef int   (*tdvp_step_fn)(void*);
-    typedef int   (*tdvp_evolve_to_fn)(void*, double);
-    typedef double (*tdvp_dbl_fn)(const void*);
-    typedef uint32_t (*tdvp_u32_fn)(const void*);
-    typedef uint32_t (*tdvp_bond_fn)(const void*, uint32_t);
-    typedef int   (*tdvp_hist_step_fn)(const void*, uint32_t,
-                                        double*, double*, double*);
-    typedef int   (*tdvp_hist_chi_fn)(const void*, uint32_t,
-                                       uint32_t*, uint32_t);
-    typedef void  (*tdvp_free_fn)(void*);
-    typedef void* (*tdvp_create_heis_fn)(uint32_t, double, double, double,
-                                          uint32_t, uint32_t, double,
-                                          int, double);
+    typedef moonlab_tdvp_engine_t *(*tdvp_create_tfim_fn)(uint32_t, double, double, uint32_t, uint32_t, double, int, double);
+    typedef moonlab_tdvp_engine_t *(*tdvp_create_heis_fn)(uint32_t, double, double, double, uint32_t, uint32_t, double, int, double);
+    typedef int (*tdvp_step_fn)(moonlab_tdvp_engine_t *);
+    typedef int (*tdvp_evolve_to_fn)(moonlab_tdvp_engine_t *, double);
+    typedef double (*tdvp_dbl_fn)(const moonlab_tdvp_engine_t *);
+    typedef uint32_t (*tdvp_u32_fn)(const moonlab_tdvp_engine_t *);
+    typedef uint32_t (*tdvp_bond_fn)(const moonlab_tdvp_engine_t *, uint32_t);
+    typedef int (*tdvp_hist_step_fn)(const moonlab_tdvp_engine_t *, uint32_t, double *, double *, double *);
+    typedef int (*tdvp_hist_chi_fn)(const moonlab_tdvp_engine_t *, uint32_t, uint32_t *, uint32_t);
+    typedef void (*tdvp_free_fn)(moonlab_tdvp_engine_t *);
 
     tdvp_create_tfim_fn create_tfim =
         (tdvp_create_tfim_fn)dlsym(h, "moonlab_tdvp_create_tfim");
@@ -941,7 +910,7 @@ int main(void) {
         typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
         typedef void   (*vqe_free_fn)(void*);
         typedef double (*vqe_energy_fn)(void*, const double*);
-        typedef int    (*vqe_grad_fn)(void*, const double*, double*, size_t);
+        typedef int (*vqe_grad_fn)(moonlab_vqe_solver_t *, const double *, double *, size_t);
 
         dlerror();
         vqe_grad_fn vqe_grad = (vqe_grad_fn)dlsym(h, "moonlab_vqe_gradient");
@@ -1317,23 +1286,21 @@ int main(void) {
      * the documented signature and returns success on a tiny state. */
     ABI_STEP("ca-mps full surface");
     {
-        typedef void*    (*mk_fn)(uint32_t, uint32_t);
-        typedef void*    (*clone_fn)(const void*);
-        typedef void     (*free1_fn)(void*);
-        typedef uint32_t (*u32_fn)(const void*);
-        typedef int      (*q_fn)(void*, uint32_t);
-        typedef int      (*qq_fn)(void*, uint32_t, uint32_t);
-        typedef int      (*qt_fn)(void*, uint32_t, double);
-        typedef int      (*cct_fn)(void*, uint32_t, uint32_t, double);
-        typedef int      (*u3_fn)(void*, uint32_t, double, double, double);
-        typedef int      (*ccc_fn)(void*, uint32_t, uint32_t, uint32_t);
-        typedef int      (*pr_fn)(void*, const uint8_t*, double);
-        typedef int      (*n_fn)(void*);
-        typedef double   (*d_fn)(const void*);
-        typedef int      (*esum_fn)(const void*, const uint8_t*,
-                                    const double _Complex*, uint32_t,
-                                    double _Complex*);
-        typedef int      (*pz_fn)(const void*, uint32_t, double*);
+        typedef moonlab_ca_mps_t *(*mk_fn)(uint32_t, uint32_t);
+        typedef moonlab_ca_mps_t *(*clone_fn)(const moonlab_ca_mps_t *);
+        typedef void (*free1_fn)(moonlab_ca_mps_t *);
+        typedef uint32_t (*u32_fn)(const moonlab_ca_mps_t *);
+        typedef int (*q_fn)(moonlab_ca_mps_t *, uint32_t);
+        typedef int (*qq_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t);
+        typedef int (*qt_fn)(moonlab_ca_mps_t *, uint32_t, double);
+        typedef int (*cct_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t, double);
+        typedef int (*u3_fn)(moonlab_ca_mps_t *, uint32_t, double, double, double);
+        typedef int (*ccc_fn)(moonlab_ca_mps_t *, uint32_t, uint32_t, uint32_t);
+        typedef int (*pr_fn)(moonlab_ca_mps_t *, const uint8_t *, double);
+        typedef int (*n_fn)(moonlab_ca_mps_t *);
+        typedef double (*d_fn)(const moonlab_ca_mps_t *);
+        typedef int (*esum_fn)(const moonlab_ca_mps_t *, const uint8_t *, const double _Complex *, uint32_t, double _Complex *);
+        typedef int (*pz_fn)(const moonlab_ca_mps_t *, uint32_t, double *);
 
         mk_fn    mk       = (mk_fn)   dlsym(h, "moonlab_ca_mps_create");
         free1_fn fr       = (free1_fn)dlsym(h, "moonlab_ca_mps_free");

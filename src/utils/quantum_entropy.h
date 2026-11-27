@@ -43,6 +43,12 @@ typedef struct {
     void *user_data;               /**< Opaque context for entropy source */
 } quantum_entropy_ctx_t;
 
+/* Type-safe adapter for callers that own an entropy_ctx_t from
+ * applications/hardware_entropy.h. */
+MOONLAB_API int quantum_entropy_hardware_callback(void *user_data,
+                                                  uint8_t *buffer,
+                                                  size_t size);
+
 /**
  * @brief Initialize quantum entropy context
  * 

@@ -70,7 +70,7 @@ static void test_t_gate_phase(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     const size_t M = 6;
     qpe_result_t r = qpe_estimate_phase(U, es, M, &e);

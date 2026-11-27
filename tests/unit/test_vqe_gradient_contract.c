@@ -54,7 +54,7 @@ int main(void) {
     vqe_optimizer_t *opt = vqe_optimizer_create(VQE_OPTIMIZER_ADAM);
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
     vqe_solver_t *solver = vqe_solver_create(H, ansatz, opt, &e);
     CHECK(solver != NULL, "solver");
     if (!solver) { return 1; }

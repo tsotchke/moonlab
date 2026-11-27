@@ -51,7 +51,7 @@ int main(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     qaoa_solver_t *solver = qaoa_solver_create(m, p, &e);
     CHECK(solver != NULL, "qaoa_solver_create");

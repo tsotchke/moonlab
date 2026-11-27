@@ -607,16 +607,19 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                 for (size_t k = 0; k < dim; ++k) if (!(k & m0)) {
                     double _Complex a = sv[k], b = sv[k | m0];
                     sv[k] = (a + b) * invs2; sv[k | m0] = (a - b) * invs2;
-                } break;
+                }
+                break;
             case MOONLAB_IR_X:
                 for (size_t k = 0; k < dim; ++k) if (!(k & m0)) {
                     double _Complex t = sv[k]; sv[k] = sv[k | m0]; sv[k | m0] = t;
-                } break;
+                }
+                break;
             case MOONLAB_IR_Y:
                 for (size_t k = 0; k < dim; ++k) if (!(k & m0)) {
                     double _Complex a = sv[k], b = sv[k | m0];
                     sv[k] = -I * b; sv[k | m0] = I * a;
-                } break;
+                }
+                break;
             case MOONLAB_IR_Z:
                 for (size_t k = 0; k < dim; ++k) if (k & m0) sv[k] = -sv[k];
                 break;
@@ -642,7 +645,8 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                     double _Complex a = sv[k], b = sv[k | m0];
                     sv[k] = cs * a - I * sn * b;
                     sv[k | m0] = -I * sn * a + cs * b;
-                } break;
+                }
+                break;
             }
             case MOONLAB_IR_RY: {
                 double cs = cos(0.5 * op->angle), sn = sin(0.5 * op->angle);
@@ -650,7 +654,8 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                     double _Complex a = sv[k], b = sv[k | m0];
                     sv[k] = cs * a - sn * b;
                     sv[k | m0] = sn * a + cs * b;
-                } break;
+                }
+                break;
             }
             case MOONLAB_IR_RZ: {
                 double _Complex p0 = cos(0.5 * op->angle) - I * sin(0.5 * op->angle);
@@ -662,7 +667,8 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                 size_t m1 = (size_t)1u << q1;
                 for (size_t k = 0; k < dim; ++k) if ((k & m0) && !(k & m1)) {
                     double _Complex t = sv[k]; sv[k] = sv[k | m1]; sv[k | m1] = t;
-                } break;
+                }
+                break;
             }
             case MOONLAB_IR_CZ: {
                 size_t m1 = (size_t)1u << q1;
@@ -674,13 +680,15 @@ static void apply_circuit_sv(const moonlab_ir_circuit_t* c, double _Complex* sv,
                 for (size_t k = 0; k < dim; ++k) if ((k & m0) && !(k & m1)) {
                     size_t j = (k ^ m0) | m1;
                     double _Complex t = sv[k]; sv[k] = sv[j]; sv[j] = t;
-                } break;
+                }
+                break;
             }
             case MOONLAB_IR_CCX: {
                 size_t m1 = (size_t)1u << q1, m2 = (size_t)1u << q2;
                 for (size_t k = 0; k < dim; ++k) if ((k & m0) && (k & m1) && !(k & m2)) {
                     double _Complex t = sv[k]; sv[k] = sv[k | m2]; sv[k | m2] = t;
-                } break;
+                }
+                break;
             }
             default: break;
         }

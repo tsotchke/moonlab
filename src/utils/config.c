@@ -902,7 +902,7 @@ qsim_config_t* qsim_config_from_json(const char* json) {
     // Very simplified JSON parsing
     // In production, use a proper JSON parser
 
-    char* backend = strstr(json, "\"backend\"");
+    const char* backend = strstr(json, "\"backend\"");
     if (backend) {
         char value[64];
         if (sscanf(backend, "\"backend\": \"%63[^\"]\"", value) == 1) {
@@ -910,7 +910,7 @@ qsim_config_t* qsim_config_from_json(const char* json) {
         }
     }
 
-    char* simd = strstr(json, "\"simd\"");
+    const char* simd = strstr(json, "\"simd\"");
     if (simd) {
         char value[64];
         if (sscanf(simd, "\"simd\": \"%63[^\"]\"", value) == 1) {
@@ -918,7 +918,7 @@ qsim_config_t* qsim_config_from_json(const char* json) {
         }
     }
 
-    char* max_qubits = strstr(json, "\"max_qubits\"");
+    const char* max_qubits = strstr(json, "\"max_qubits\"");
     if (max_qubits) {
         int value;
         if (sscanf(max_qubits, "\"max_qubits\": %d", &value) == 1) {
@@ -926,7 +926,7 @@ qsim_config_t* qsim_config_from_json(const char* json) {
         }
     }
 
-    char* threads = strstr(json, "\"threads\"");
+    const char* threads = strstr(json, "\"threads\"");
     if (threads) {
         int value;
         if (sscanf(threads, "\"threads\": %d", &value) == 1) {

@@ -1303,6 +1303,11 @@ endif()
 if(QSIM_ENABLE_CONTROL_PLANE)
     # Wire the production control-plane daemon binary to quantumsim.
     target_link_libraries(moonlab-control-server PRIVATE quantumsim ${MATH_LIBRARY} Threads::Threads)
+    if(QSIM_ENABLE_SANITIZERS AND (QSIM_COMPILER_CLANG OR QSIM_COMPILER_GCC))
+        # The daemon target is declared before the global sanitizer link
+        # options below; carry the runtime into this application explicitly.
+        target_link_options(moonlab-control-server PRIVATE ${QSIM_SANITIZER_FLAGS})
+    endif()
 
     # The daemon links libquantumsim via an @rpath (macOS) / SONAME (Linux)
     # reference and CMake does not add an install rpath to an executable
