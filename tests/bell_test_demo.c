@@ -47,7 +47,7 @@ int main(int argc, char *argv[]) {
     // Create secure entropy context for quantum operations
     quantum_entropy_ctx_t entropy;
     quantum_entropy_init(&entropy,
-        (quantum_entropy_fn)entropy_get_bytes,
+        quantum_entropy_hardware_callback,
         &entropy_hw_ctx);
     
     printf("Initialized cryptographically secure entropy source\n");

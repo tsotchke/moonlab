@@ -18,7 +18,7 @@
 
 /* Adapt the hardware-entropy context signature to the generic callback
  * without invoking a function through an incompatible pointer type. */
-static int quantum_entropy_hw_get_bytes(void *user_data, uint8_t *buffer, size_t size) {
+int quantum_entropy_hardware_callback(void *user_data, uint8_t *buffer, size_t size) {
     return entropy_get_bytes((entropy_ctx_t *)user_data, buffer, size);
 }
 
@@ -38,7 +38,7 @@ quantum_entropy_ctx_t *quantum_entropy_ctx_create_hw(void) {
         return NULL;
     }
 
-    quantum_entropy_init(ctx, quantum_entropy_hw_get_bytes, hw);
+    quantum_entropy_init(ctx, quantum_entropy_hardware_callback, hw);
     return ctx;
 }
 

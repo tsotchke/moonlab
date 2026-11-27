@@ -64,7 +64,7 @@ static void test_small_maxcut(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     qaoa_solver_t* solver = qaoa_solver_create(m, 3, &e);
     CHECK(solver != NULL, "create QAOA solver p=3");

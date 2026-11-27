@@ -40,7 +40,7 @@ static void test_mermin_ghz3(void) {
 
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     bell_test_result_t r = bell_test_mermin_ghz(&s, 0, 1, 2, 0, &e);
     fprintf(stdout, "    <XYY>=%.4f <YXY>=%.4f <YYX>=%.4f <XXX>=%.4f  |M|=%.4f\n",
@@ -64,7 +64,7 @@ static void test_mermin_product_state_zero(void) {
      * M = <XYY> + <YXY> + <YYX> - <XXX> = 0 + 0 + 0 - 1 = -1, |M| = 1. */
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
     bell_test_result_t r = bell_test_mermin_ghz(&s, 0, 1, 2, 0, &e);
     fprintf(stdout, "    |M| = %.4f\n", r.chsh_value);
     CHECK(r.chsh_value < 2.0 + 1e-9, "separable state obeys Mermin");
