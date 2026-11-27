@@ -36,6 +36,7 @@ typedef struct moonlab_qsp_phase_result {
  * @brief Find exact symmetric QSP phase angles Phi[0..degree] (phi_k = phi_{d-k}) such that
  *        Re(moonlab_qsp_eval_wx(x, Phi, degree)) == sum_{k=0}^degree cheb_coeffs[k] * T_k(x)
  *        for a real definite-parity polynomial with max_{|x|<=1} |P(x)| <= 1 - delta.
+ * @stability beta
  */
 MOONLAB_API int moonlab_qsp_find_symmetric_phases(size_t degree,
                                       const double* cheb_coeffs,
@@ -67,7 +68,9 @@ typedef struct moonlab_gst_mle_result {
     double neg_log_likelihood;
 } moonlab_gst_mle_result_t;
 
-/** @brief Black-box simulator generating finite-shot binomial GST counts (test harness only). */
+/** @brief Black-box simulator generating finite-shot binomial GST counts (test harness only).
+ * @stability beta
+ */
 MOONLAB_API int moonlab_gst_simulate_1q_counts(const double _Complex U_secret[4],
                                    double depol_noise,
                                    size_t shots_per_circuit,
@@ -75,7 +78,9 @@ MOONLAB_API int moonlab_gst_simulate_1q_counts(const double _Complex U_secret[4]
                                    uint64_t seed,
                                    moonlab_gst_counts_dataset_t* out_data);
 
-/** @brief Pure probability-only LGST solver (NEVER accesses U_actual!). */
+/** @brief Pure probability-only LGST solver (NEVER accesses U_actual!).
+ * @stability beta
+ */
 MOONLAB_API int moonlab_gst_lgst_from_probs(const double g_id[16], const double g_gate[16],
                                 double out_ptm[16]);
 
@@ -83,6 +88,7 @@ MOONLAB_API int moonlab_gst_lgst_from_probs(const double g_id[16], const double 
  * @brief Full Gate Set Tomography strictly from noisy measurement counts:
  *        LGST initialization -> Projected CPTP-Constrained MLE over fiducials + germs
  *        -> Choi PSD & TP certification + entanglement fidelity & diamond bounds.
+ * @stability beta
  */
 MOONLAB_API int moonlab_gst_reconstruct_from_counts(const moonlab_gst_counts_dataset_t* data,
                                         const double _Complex U_ideal[4],
@@ -92,18 +98,24 @@ MOONLAB_API int moonlab_gst_reconstruct_from_counts(const moonlab_gst_counts_dat
  * 3. Real Quantum PDE Solvers (Crank-Nicolson, Split-Step Schrodinger, Burgers)
  * ========================================================================= */
 
-/** @brief Periodic 1D Advection-Diffusion du/dt + c*du/dx = D*d^2u/dx^2 via Crank-Nicolson. */
+/** @brief Periodic 1D Advection-Diffusion du/dt + c*du/dx = D*d^2u/dx^2 via Crank-Nicolson.
+ * @stability beta
+ */
 MOONLAB_API int moonlab_pde_crank_nicolson_advdiff(size_t nx, double L, double vel_c, double diff_D,
                                        double t_end, size_t n_steps,
                                        const double* u_init, double* u_out);
 
-/** @brief Periodic 1D Schrodinger i*dpsi/dt = (-0.5*d^2/dx^2 + V(x))*psi via Strang split-step Fourier. */
+/** @brief Periodic 1D Schrodinger i*dpsi/dt = (-0.5*d^2/dx^2 + V(x))*psi via Strang split-step Fourier.
+ * @stability beta
+ */
 MOONLAB_API int moonlab_pde_splitstep_schrodinger(size_t nx, double L, const double* V_x,
                                       double t_end, size_t n_steps,
                                       const double _Complex* psi_init,
                                       double _Complex* psi_out);
 
-/** @brief Periodic 1D Viscous Burgers du/dt + u*du/dx = nu*d^2u/dx^2 via RK4 spectral/FD scheme. */
+/** @brief Periodic 1D Viscous Burgers du/dt + u*du/dx = nu*d^2u/dx^2 via RK4 spectral/FD scheme.
+ * @stability beta
+ */
 MOONLAB_API int moonlab_pde_viscous_burgers_1d(size_t nx, double L, double nu,
                                    double t_end, size_t n_steps,
                                    const double* u_init, double* u_out);

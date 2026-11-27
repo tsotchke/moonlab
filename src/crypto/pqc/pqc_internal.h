@@ -166,30 +166,41 @@ static inline void pqc_sha3_wipe(sha3_ctx_t *ctx) {
 #define PQC_MLDSA87_SK_BYTES  4896u
 #define PQC_MLDSA87_SIG_BYTES 4627u
 
+/** @stability beta */
 MOONLAB_API void pqc_mldsa_ntt(int32_t a[256]);
+/** @stability beta */
 MOONLAB_API void pqc_mldsa_invntt_tomont(int32_t a[256]);
+/** @stability beta */
 MOONLAB_API void pqc_mldsa_invntt_std(int32_t a[256]);
+/** @stability beta */
 MOONLAB_API void pqc_mldsa_poly_pointwise_mont(int32_t c[256],
                                                const int32_t a[256],
                                                const int32_t b[256]);
+/** @stability beta */
 MOONLAB_API void pqc_mldsa_poly_mul_ntt(int32_t c[256],
                                         const int32_t a[256],
                                         const int32_t b[256]);
 
+/** @stability beta */
 MOONLAB_API size_t pqc_mldsa_pk_bytes(moonlab_mldsa_level_t level);
+/** @stability beta */
 MOONLAB_API size_t pqc_mldsa_sk_bytes(moonlab_mldsa_level_t level);
+/** @stability beta */
 MOONLAB_API size_t pqc_mldsa_sig_bytes(moonlab_mldsa_level_t level);
 
+/** @stability beta */
 MOONLAB_API int pqc_mldsa_fips204_keygen(moonlab_mldsa_level_t level,
                                          const uint8_t xi[32],
                                          uint8_t *pk, size_t pk_len,
                                          uint8_t *sk, size_t sk_len);
+/** @stability beta */
 MOONLAB_API int pqc_mldsa_fips204_sign(moonlab_mldsa_level_t level,
                                        const uint8_t *sk, size_t sk_len,
                                        const uint8_t *msg, size_t msg_len,
                                        const uint8_t *ctx, size_t ctx_len,
                                        const uint8_t rnd[32],
                                        uint8_t *sig, size_t *sig_len);
+/** @stability beta */
 MOONLAB_API bool pqc_mldsa_fips204_verify(moonlab_mldsa_level_t level,
                                           const uint8_t *pk, size_t pk_len,
                                           const uint8_t *msg, size_t msg_len,
@@ -222,20 +233,26 @@ typedef enum pqc_slhdsa_variant {
 #define PQC_SLHDSA_MAX_SK_BYTES  128u
 #define PQC_SLHDSA_MAX_SIG_BYTES 49856u
 
+/** @stability beta */
 MOONLAB_API size_t pqc_slhdsa_pk_bytes(pqc_slhdsa_variant_t variant);
+/** @stability beta */
 MOONLAB_API size_t pqc_slhdsa_sk_bytes(pqc_slhdsa_variant_t variant);
+/** @stability beta */
 MOONLAB_API size_t pqc_slhdsa_sig_bytes(pqc_slhdsa_variant_t variant);
 
+/** @stability beta */
 MOONLAB_API int pqc_slhdsa_fips205_keygen(pqc_slhdsa_variant_t variant,
                                           const uint8_t *seed, size_t seed_len,
                                           uint8_t *pk, size_t pk_len,
                                           uint8_t *sk, size_t sk_len);
+/** @stability beta */
 MOONLAB_API int pqc_slhdsa_fips205_sign(pqc_slhdsa_variant_t variant,
                                         const uint8_t *sk, size_t sk_len,
                                         const uint8_t *msg, size_t msg_len,
                                         const uint8_t *ctx, size_t ctx_len,
                                         const uint8_t *addrnd,
                                         uint8_t *sig, size_t *sig_len);
+/** @stability beta */
 MOONLAB_API bool pqc_slhdsa_fips205_verify(pqc_slhdsa_variant_t variant,
                                            const uint8_t *pk, size_t pk_len,
                                            const uint8_t *msg, size_t msg_len,
@@ -260,15 +277,19 @@ bool pqc_slhdsa_struct_verify(const moonlab_slhdsa_pk_t *pk,
 #define PQC_FNDSA512_BETA2          34034726ULL
 #define PQC_FNDSA1024_BETA2         70265242ULL
 
+/** @stability beta */
 MOONLAB_API int pqc_fndsa_ntru_solve(size_t N, const int16_t *f, const int16_t *g,
                                      int16_t *F_out, int16_t *G_out);
+/** @stability beta */
 MOONLAB_API bool pqc_fndsa_verify_ntru_eq(size_t N,
                                           const int16_t *f, const int16_t *g,
                                           const int16_t *F, const int16_t *G);
 void pqc_fndsa_fft(double *f, unsigned logn);
 void pqc_fndsa_ifft(double *f, unsigned logn);
+/** @stability beta */
 MOONLAB_API size_t pqc_fndsa_comp_encode(uint8_t *out, size_t max_out_len,
                                          const int16_t *x, size_t N);
+/** @stability beta */
 MOONLAB_API bool pqc_fndsa_comp_decode(int16_t *x, size_t N,
                                        const uint8_t *in, size_t in_len);
 
@@ -308,21 +329,26 @@ typedef struct pqc_hqc_nist_ct {
     uint8_t salt[16];
 } pqc_hqc_nist_ct_t;
 
+/** @stability beta */
 MOONLAB_API int pqc_hqc_rmrs_encode(moonlab_hqc_level_t level,
                                     const uint8_t *msg,
                                     uint64_t *cw_words);
+/** @stability beta */
 MOONLAB_API int pqc_hqc_rmrs_decode(moonlab_hqc_level_t level,
                                     const uint64_t *cw_words,
                                     uint8_t *msg_out);
 
+/** @stability beta */
 MOONLAB_API int pqc_hqc_nist_keygen(moonlab_hqc_level_t level,
                                     const uint8_t seed[32],
                                     pqc_hqc_nist_pk_t *pk,
                                     pqc_hqc_nist_sk_t *sk);
+/** @stability beta */
 MOONLAB_API int pqc_hqc_nist_encaps(const pqc_hqc_nist_pk_t *pk,
                                     const uint8_t coins[32],
                                     pqc_hqc_nist_ct_t *ct,
                                     uint8_t shared_secret[32]);
+/** @stability beta */
 MOONLAB_API int pqc_hqc_nist_decaps(const pqc_hqc_nist_sk_t *sk,
                                     const pqc_hqc_nist_ct_t *ct,
                                     uint8_t shared_secret[32]);

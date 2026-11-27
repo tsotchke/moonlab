@@ -120,7 +120,7 @@ ABI 0.6.0 (this release):
 | `src/algorithms/chemistry/fermion_maps.h`    |      7  |
 | `src/mitigation/primitive_mitigation.h`      |      7  |
 | `src/algorithms/tensor_network/tn_frontier.h`|     12  |
-| `src/algorithms/dynamics/open_systems.h`     |     10  |
+| `src/algorithms/dynamics/open_systems.h`     |     14  |
 | `src/qec/qldpc_decoders.h`                   |      9  |
 | `src/qec/dem_graph.h`                        |     21  |
 | `src/qec/sparse_blossom.h`                   |     18  |

@@ -44,6 +44,7 @@ typedef enum ir_zx_miter_status {
     IR_ZX_MITER_INCONCLUSIVE = 0
 } ir_zx_miter_status_t;
 
+/** @stability beta */
 MOONLAB_API ir_zx_miter_status_t ir_zx_check_miter(const moonlab_ir_circuit_t* c1,
                                                    const moonlab_ir_circuit_t* c2,
                                                    const size_t* perm_c2_to_c1,

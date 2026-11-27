@@ -188,6 +188,7 @@ MOONLAB_API moonlab_mwpm_decoder_t* moonlab_mwpm_decoder_new_correlated(
  * matching.  The default ::MOONLAB_MWPM_MODE_DEGENERACY additionally needs
  * its full degeneracy terminal tables and likewise returns a negative error
  * if they cannot be prepared.
+ * @stability beta
  */
 MOONLAB_API moonlab_mwpm_decoder_t* moonlab_mwpm_decoder_new_sparse_correlated(
     size_t num_detectors, size_t num_observables,

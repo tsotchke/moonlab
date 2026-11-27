@@ -37,7 +37,9 @@ typedef struct moonlab_syk_analysis {
     double otoc_at_t;
 } moonlab_syk_analysis_t;
 
-/** @brief Build exact N-Majorana q=4 SYK Hamiltonian, verify Clifford & Hermiticity, compute <r>, SFF & OTOC. */
+/** @brief Build exact N-Majorana q=4 SYK Hamiltonian, verify Clifford & Hermiticity, compute <r>, SFF & OTOC.
+ * @stability beta
+ */
 MOONLAB_API int moonlab_hep_syk_majorana_analyze(size_t num_qubits, double coupling_j,
                                      double t_eval, uint64_t seed,
                                      moonlab_syk_analysis_t* out);
@@ -57,6 +59,7 @@ typedef struct moonlab_z2_lgt_string_result {
     double wilson_line_exp;        /* Expectation of gauge-invariant Wilson string */
 } moonlab_z2_lgt_string_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_lgt_z2_string_breaking(size_t num_matter_sites,
                                    double hopping_j, double mass_m, double electric_h,
                                    double t_end,
@@ -74,6 +77,7 @@ typedef struct moonlab_radical_pair_result {
     double compass_anisotropy;     /* |Phi_S(0) - Phi_S(pi/2)| > 0 for anisotropic hyperfine */
 } moonlab_radical_pair_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_bio_radical_pair_compass(double larmor_omega,
                                      double hyperfine_perp, double hyperfine_par,
                                      double k_singlet, double k_triplet,
@@ -95,6 +99,7 @@ typedef struct moonlab_repeater_dejmps_result {
     double six_state_skr_per_pair;
 } moonlab_repeater_dejmps_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_net_repeater_dejmps_t2(double total_distance_km, size_t num_segments,
                                    double init_fidelity, size_t distill_rounds,
                                    bool use_dejmps, double memory_t2_s,

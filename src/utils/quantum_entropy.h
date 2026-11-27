@@ -45,6 +45,7 @@ typedef struct {
 
 /* Type-safe adapter for callers that own an entropy_ctx_t from
  * applications/hardware_entropy.h. */
+/** @stability beta */
 MOONLAB_API int quantum_entropy_hardware_callback(void *user_data,
                                                   uint8_t *buffer,
                                                   size_t size);

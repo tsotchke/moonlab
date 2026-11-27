@@ -50,6 +50,7 @@ double fl_normal01(uint64_t* state);
  * @param evals  Output n eigenvalues sorted ascending.
  * @param evecs  Optional output n x n row-major eigenvectors (column k is V[row*n + k]).
  * @return 0 on success, -1 on failure.
+ * @stability beta
  */
 MOONLAB_API int fl_dsyev(size_t n, const double* A_in, double* evals, double* evecs);
 
@@ -60,6 +61,7 @@ MOONLAB_API int fl_dsyev(size_t n, const double* A_in, double* evals, double* ev
  * @param evals  Output n real eigenvalues sorted ascending.
  * @param evecs  Optional output n x n row-major complex eigenvectors (column k is V[row*n + k]).
  * @return 0 on success, -1 on failure.
+ * @stability beta
  */
 MOONLAB_API int fl_zheev(size_t n, const double _Complex* H_in, double* evals, double _Complex* evecs);
 

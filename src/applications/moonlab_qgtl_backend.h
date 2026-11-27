@@ -155,6 +155,7 @@ moonlab_qgtl_add_gate(moonlab_qgtl_circuit_t *c,
  * The portable text form is `CCX <target> <control1> <control2>`.
  * @return MOONLAB_QGTL_OK or a negative status code.
  * @since v1.3.0
+ * @stability evolving
  */
 MOONLAB_API int
 moonlab_qgtl_add_gate2(moonlab_qgtl_circuit_t *c,

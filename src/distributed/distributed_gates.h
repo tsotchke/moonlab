@@ -65,18 +65,30 @@ typedef struct {
 } gate_matrix_4x4_t;
 
 // Standard gate matrices
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_H;    // Hadamard
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_X;    // Pauli-X
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_Y;    // Pauli-Y
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_Z;    // Pauli-Z
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_S;    // Phase (S = sqrt(Z))
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_T;    // T gate (sqrt(S))
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_SDAG; // S-dagger
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_2x2_t GATE_TDAG; // T-dagger
 
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_4x4_t GATE_CNOT;    // Controlled-NOT
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_4x4_t GATE_CZ;      // Controlled-Z
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_4x4_t GATE_SWAP;    // SWAP
+/** @stability evolving */
 MOONLAB_API extern const gate_matrix_4x4_t GATE_ISWAP;   // iSWAP
 
 // ============================================================================

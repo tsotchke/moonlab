@@ -92,25 +92,37 @@ static inline void qldpc_gf2_row_swap(qldpc_gf2_mat_t* M, size_t r1, size_t r2) 
  * Bit-Packed GF(2) Linear Algebra & Algebraic Code Generators
  * ========================================================================= */
 
+/** @stability beta */
 MOONLAB_API qldpc_gf2_mat_t* qldpc_gf2_create(size_t rows, size_t cols);
+/** @stability beta */
 MOONLAB_API void qldpc_gf2_free(qldpc_gf2_mat_t* M);
+/** @stability beta */
 MOONLAB_API qldpc_gf2_mat_t* qldpc_gf2_from_parity(const moonlab_parity_matrix_t* H);
+/** @stability beta */
 MOONLAB_API moonlab_parity_matrix_t* qldpc_parity_from_gf2(const qldpc_gf2_mat_t* M);
 
-/** @brief Bit-packed syndrome s = H * e (mod 2) using word-level AND + popcount. */
+/** @brief Bit-packed syndrome s = H * e (mod 2) using word-level AND + popcount.
+ * @stability beta
+ */
 MOONLAB_API int qldpc_gf2_syndrome(const moonlab_parity_matrix_t* H,
                                    const uint8_t* error_vec,
                                    uint8_t* out_syndrome);
 
-/** @brief Compute GF(2) rank via bit-packed Gaussian elimination. */
+/** @brief Compute GF(2) rank via bit-packed Gaussian elimination.
+ * @stability beta
+ */
 MOONLAB_API size_t qldpc_gf2_rank(const moonlab_parity_matrix_t* H);
 
-/** @brief Verify CSS commutation condition H_X * H_Z^T == 0 (mod 2) via bit-packed rows. */
+/** @brief Verify CSS commutation condition H_X * H_Z^T == 0 (mod 2) via bit-packed rows.
+ * @stability beta
+ */
 MOONLAB_API bool qldpc_verify_css_commutation(const moonlab_parity_matrix_t* Hx,
                                               const moonlab_parity_matrix_t* Hz);
 
 /** @brief Bit-packed GF(2) Gauss-Jordan RREF on an augmented matrix [A | b] (rhs at col = cols - 1).
- *  Fills piv_col[0..rank-1] and returns rank. */
+ *  Fills piv_col[0..rank-1] and returns rank.
+ * @stability beta
+ */
 MOONLAB_API size_t qldpc_gf2_rref(qldpc_gf2_mat_t* aug,
                                   size_t num_var_cols,
                                   size_t* piv_col,
@@ -122,22 +134,30 @@ typedef struct qldpc_bb_term {
     size_t dy;
 } qldpc_bb_term_t;
 
-/** @brief Build general Bivariate Bicycle CSS code (H_X = [A | B], H_Z = [B^T | A^T]). */
+/** @brief Build general Bivariate Bicycle CSS code (H_X = [A | B], H_Z = [B^T | A^T]).
+ * @stability beta
+ */
 MOONLAB_API int qldpc_build_bivariate_bicycle(size_t l, size_t m,
                                               const qldpc_bb_term_t* a_terms, size_t n_a,
                                               const qldpc_bb_term_t* b_terms, size_t n_b,
                                               moonlab_parity_matrix_t** out_Hx,
                                               moonlab_parity_matrix_t** out_Hz);
 
-/** @brief Built-in [[72, 12, 6]] Bivariate Bicycle code (both H_X and H_Z). */
+/** @brief Built-in [[72, 12, 6]] Bivariate Bicycle code (both H_X and H_Z).
+ * @stability beta
+ */
 MOONLAB_API int qldpc_parity_bb_72_12_6_css(moonlab_parity_matrix_t** out_Hx,
                                             moonlab_parity_matrix_t** out_Hz);
 
-/** @brief Built-in [[144, 12, 12]] Gross Bivariate Bicycle code (l=12, m=6, A=x^3+y+y^2, B=y^3+x+x^2). */
+/** @brief Built-in [[144, 12, 12]] Gross Bivariate Bicycle code (l=12, m=6, A=x^3+y+y^2, B=y^3+x+x^2).
+ * @stability beta
+ */
 MOONLAB_API int qldpc_parity_bb_144_12_12_css(moonlab_parity_matrix_t** out_Hx,
                                               moonlab_parity_matrix_t** out_Hz);
 
-/** @brief Hypergraph Product (Tillich-Zemor) CSS code from classical H1, H2. */
+/** @brief Hypergraph Product (Tillich-Zemor) CSS code from classical H1, H2.
+ * @stability beta
+ */
 MOONLAB_API int qldpc_build_hypergraph_product(const moonlab_parity_matrix_t* H1,
                                                const moonlab_parity_matrix_t* H2,
                                                moonlab_parity_matrix_t** out_Hx,
@@ -145,7 +165,9 @@ MOONLAB_API int qldpc_build_hypergraph_product(const moonlab_parity_matrix_t* H1
 
 /** @brief Lifted Product (Panteleev-Kalachev) CSS code over F_2[C_L].
  *  shifts_A is (r_a x c_a) matrix of circulant shifts in [0, L) or -1 for zero block;
- *  shifts_B is (r_b x c_b) matrix of circulant shifts in [0, L) or -1 for zero block. */
+ *  shifts_B is (r_b x c_b) matrix of circulant shifts in [0, L) or -1 for zero block.
+ * @stability beta
+ */
 MOONLAB_API int qldpc_build_lifted_product(size_t lift_L,
                                            size_t r_a, size_t c_a, const int* shifts_A,
                                            size_t r_b, size_t c_b, const int* shifts_B,
@@ -194,6 +216,7 @@ bool qldpc_run_osd_bitpacked(const moonlab_parity_matrix_t* H,
                              size_t osd_order,
                              uint8_t* out_corr);
 
+/** @stability beta */
 MOONLAB_API bool qldpc_run_bp_lsd(const moonlab_parity_matrix_t* H,
                                   const uint8_t* syn,
                                   const double* prior_llr,
@@ -203,6 +226,7 @@ MOONLAB_API bool qldpc_run_bp_lsd(const moonlab_parity_matrix_t* H,
                                   size_t* out_bp_iters,
                                   qldpc_lsd_telemetry_t* out_tel);
 
+/** @stability beta */
 MOONLAB_API bool qldpc_run_relay_bp(const moonlab_parity_matrix_t* H,
                                     const uint8_t* syn,
                                     const double* prior_llr,
@@ -234,6 +258,7 @@ typedef struct qldpc_cultivation_telemetry {
     bool css_commutes;
 } qldpc_cultivation_telemetry_t;
 
+/** @stability beta */
 MOONLAB_API int qldpc_magic_state_cultivation_sim(size_t d_cultivate,
                                                   double physical_p,
                                                   size_t mc_trials,

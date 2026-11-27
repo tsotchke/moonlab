@@ -174,6 +174,7 @@ double entropy_util_double(entropy_util_ctx_t* ctx);
  * @brief Check if hardware RNG is available
  *
  * @return 1 if available, 0 otherwise
+ * @stability evolving
  */
 MOONLAB_API int entropy_util_hardware_available(void);
 
@@ -183,6 +184,7 @@ MOONLAB_API int entropy_util_hardware_available(void);
  * @param buffer Output buffer
  * @param size Number of bytes
  * @return Number of bytes obtained, -1 on error
+ * @stability evolving
  */
 MOONLAB_API int entropy_util_hardware_bytes(uint8_t* buffer, size_t size);
 
@@ -203,6 +205,7 @@ const char* entropy_util_hardware_name(void);
  * @param buffer Output buffer
  * @param size Number of bytes
  * @return Number of bytes obtained, -1 on error
+ * @stability evolving
  */
 MOONLAB_API int entropy_util_os_bytes(uint8_t* buffer, size_t size);
 
@@ -313,6 +316,7 @@ double entropy_util_estimate(const uint8_t* data, size_t size);
  * @param buffer Output buffer
  * @param size Number of bytes
  * @return Number of bytes generated
+ * @stability evolving
  */
 MOONLAB_API size_t entropy_util_generate(uint8_t* buffer, size_t size);
 

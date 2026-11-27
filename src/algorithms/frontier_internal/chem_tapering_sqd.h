@@ -43,6 +43,7 @@ typedef struct moonlab_z2_taper_info {
  *           mapping each tau_j -> single-qubit sigma_{q_j} in {X_{q_j}, Z_{q_j}}.
  *        4) Projects into the physical sector determined by `hf_bitstring` (or `explicit_eigs`)
  *           and compacts the remaining qubits!
+ * @stability beta
  */
 MOONLAB_API moonlab_pauli_sum_t* moonlab_chem_taper_z2_gf2_clifford(
     const moonlab_pauli_sum_t* H,
@@ -66,6 +67,7 @@ typedef struct moonlab_score_sqd_result {
 /**
  * @brief Exact Slater-Condon matrix element <D_I | H | D_J> for spin-blocked determinants
  *        (bits 0..norb-1 = alpha, norb..2*norb-1 = beta) from spatial integrals (h1, h2, e_core).
+ * @stability beta
  */
 MOONLAB_API double moonlab_chem_slater_condon_elem(const moonlab_fcidump_t* fci,
                                        uint64_t det_bra, uint64_t det_ket);
@@ -75,6 +77,7 @@ MOONLAB_API double moonlab_chem_slater_condon_elem(const moonlab_fcidump_t* fci,
  *        probabilistically recovers noisy samples onto exact (n_alpha, n_beta) sector weighted
  *        by |x_{p,sigma} - n_{p,sigma}|, builds exact CI matrix via Slater-Condon rules,
  *        diagonalizes, and updates orbital occupancies to self-consistency!
+ * @stability beta
  */
 MOONLAB_API int moonlab_chem_sqd_slater_condon(const moonlab_fcidump_t* fci,
                                    size_t n_alpha, size_t n_beta,
@@ -98,6 +101,7 @@ typedef struct moonlab_adapt_vqe_result {
     bool converged;
 } moonlab_adapt_vqe_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_chem_adapt_vqe_run(const moonlab_pauli_sum_t* H,
                                const moonlab_pauli_str_t* pool_ops,
                                size_t pool_size,

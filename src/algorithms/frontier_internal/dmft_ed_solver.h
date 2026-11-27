@@ -50,6 +50,7 @@ typedef struct moonlab_dmft_ed_result {
     double _Complex sigma_w0;   /* Self-energy at lowest Matsubara freq */
 } moonlab_dmft_ed_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_dmft_ed_solve(const moonlab_dmft_ed_config_t* cfg,
                                       moonlab_dmft_ed_result_t* out);
 
@@ -62,6 +63,7 @@ typedef struct moonlab_dmft_multiorb_result {
     size_t iters_used;
 } moonlab_dmft_multiorb_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_dmft_ed_two_orbital_kanamori(double hubbard_u, double hund_jh,
                                          double hopping_t, double beta,
                                          size_t n_matsubara, size_t max_iters,
@@ -82,6 +84,7 @@ typedef struct moonlab_fhs_topo_result {
     double direct_gap;            /* Minimum direct gap to next band */
 } moonlab_fhs_topo_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_materials_fhs_topology(moonlab_lattice_topo_model_t model,
                                    double param1, double param2,
                                    size_t nk_grid,

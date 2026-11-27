@@ -54,6 +54,7 @@ typedef struct moonlab_sp2d_result {
     bool converged;
 } moonlab_sp2d_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_tcad_sige_2d_schrodinger_poisson(const moonlab_sp2d_config_t* cfg,
                                                          moonlab_sp2d_result_t* out);
 
@@ -73,6 +74,7 @@ typedef struct moonlab_coupled_transmon_result {
     double t2_total_us;           /* Combined T1 + pure dephasing T2 */
 } moonlab_coupled_transmon_result_t;
 
+/** @stability beta */
 MOONLAB_API int moonlab_tcad_coupled_transmon_epr(
     double ej1_ghz, double ec1_ghz,
     double ej2_ghz, double ec2_ghz,
@@ -99,6 +101,7 @@ typedef struct moonlab_floquet_result {
  * @brief Solve time-periodic driven superconducting Hamiltonian
  *        H(t) = H_0 + omega_drive_amp * cos(omega_drive * t) * H_drive
  *        via both exact Sambe-space Floquet Hamiltonian and RK4/unitary one-period propagator U(T).
+ * @stability beta
  */
 MOONLAB_API int moonlab_tcad_floquet_spectrum(size_t dim,
                                   const double* H0_ghz,

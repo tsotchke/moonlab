@@ -32,10 +32,14 @@ typedef struct moonlab_ipeps_bipartite {
     double* T[4];       /* Each [chi * (D*D) * chi] */
 } moonlab_ipeps_bipartite_t;
 
+/** @stability beta */
 MOONLAB_API moonlab_ipeps_bipartite_t* moonlab_ipeps_bp_create(size_t D, size_t chi);
+/** @stability beta */
 MOONLAB_API void moonlab_ipeps_bp_free(moonlab_ipeps_bipartite_t* p);
 
-/** @brief Initialize bipartite iPEPS to product state (theta_a on A, theta_b on B). */
+/** @brief Initialize bipartite iPEPS to product state (theta_a on A, theta_b on B).
+ * @stability beta
+ */
 MOONLAB_API void moonlab_ipeps_bp_set_product(moonlab_ipeps_bipartite_t* p, double theta_a, double theta_b);
 
 /**
@@ -43,6 +47,7 @@ MOONLAB_API void moonlab_ipeps_bp_set_product(moonlab_ipeps_bipartite_t* p, doub
  *        For every bond direction e in {u, r, d, l}, absorbs environment weights lambda_{e'},
  *        contracts reduced 2-site tensor with exact 2-site Trotter gate exp(-tau * h_{ij}),
  *        runs thin SVD truncation to bond dimension D, updates lambda_e, and restores external weights!
+ * @stability beta
  */
 MOONLAB_API int moonlab_ipeps_bp_simple_update(moonlab_ipeps_bipartite_t* p,
                                    moonlab_ipeps_model_t model,
@@ -58,7 +63,9 @@ typedef struct moonlab_ipeps_ctmrg_obs {
     double ctmrg_corner_diff;
 } moonlab_ipeps_ctmrg_obs_t;
 
-/** @brief Converge 4-corner/4-edge directional CTMRG via SVD projectors and measure observables. */
+/** @brief Converge 4-corner/4-edge directional CTMRG via SVD projectors and measure observables.
+ * @stability beta
+ */
 MOONLAB_API int moonlab_ipeps_bp_ctmrg_measure(moonlab_ipeps_bipartite_t* p,
                                    moonlab_ipeps_model_t model,
                                    double J, double h,
