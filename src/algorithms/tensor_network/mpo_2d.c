@@ -827,7 +827,8 @@ tensor_t *mpo_to_matrix(const mpo_t *mpo) {
     size_t stride = 1;
     for (uint32_t i = 0; i < mpo->num_sites; ++i) {
         const mpo_tensor_t *tensor = &mpo->tensors[i];
-        if (!tensor->W || !tensor->W->data || tensor->phys_dim != 2 ||
+        /* Earlier qubit MPO constructors leave the redundant phys_dim unset. */
+        if (!tensor->W || !tensor->W->data || (tensor->phys_dim && tensor->phys_dim != 2) ||
             !tensor->bond_dim_left || !tensor->bond_dim_right ||
             tensor->W->total_size / 4 / tensor->bond_dim_right < tensor->bond_dim_left ||
             (i > 0 && mpo->tensors[i - 1].bond_dim_right != tensor->bond_dim_left)) {
