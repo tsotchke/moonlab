@@ -13,6 +13,8 @@
 #include <stdio.h>
 #include <stdint.h>
 #include "../../src/applications/moonlab_export.h"
+#include "../../src/algorithms/vqe.h"
+#include "../../src/utils/quantum_entropy.h"
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -890,14 +892,14 @@ int main(void) {
      * path under test is adjoint autograd / parameter-shift, never FD. */
     ABI_STEP("vqe gradient");
     {
-        typedef void*  (*vqe_h2_fn)(double);
-        typedef void*  (*vqe_hea_fn)(size_t, size_t);
-        typedef void*  (*vqe_opt_create_fn)(int);
-        typedef void*  (*entropy_hw_fn)(void);
-        typedef void   (*entropy_destroy_fn)(void*);
-        typedef void*  (*vqe_solver_create_fn)(void*, void*, void*, void*);
-        typedef void   (*vqe_free_fn)(void*);
-        typedef double (*vqe_energy_fn)(void*, const double*);
+        typedef pauli_hamiltonian_t *(*vqe_h2_fn)(double);
+        typedef vqe_ansatz_t *(*vqe_hea_fn)(size_t, size_t);
+        typedef vqe_optimizer_t *(*vqe_opt_create_fn)(vqe_optimizer_type_t);
+        typedef quantum_entropy_ctx_t *(*entropy_hw_fn)(void);
+        typedef void (*entropy_destroy_fn)(quantum_entropy_ctx_t *);
+        typedef vqe_solver_t *(*vqe_solver_create_fn)(pauli_hamiltonian_t *, vqe_ansatz_t *, vqe_optimizer_t *, quantum_entropy_ctx_t *);
+        typedef void (*vqe_free_fn)(void *);
+        typedef double (*vqe_energy_fn)(vqe_solver_t *, const double *);
         typedef int (*vqe_grad_fn)(moonlab_vqe_solver_t *, const double *, double *, size_t);
 
         dlerror();
