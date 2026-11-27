@@ -270,7 +270,7 @@
                   (lambda (ham-h)
                     (let* ((nq (vqe-hamiltonian-num-qubits ham-h))
                            (n-params (* 2 nq))
-                           (init-p (make-vector n-params 0.1))
+                           (init-p (make-f64-vector n-params 0.1))
                            (fci-e (vqe-exact-energy ham-h))
                            (qng (quantum-qng-optimize ham-h init-p 0.15 1e-3 max-qng-steps 1e-4)))
                       (list (cons 'num-qubits nq)

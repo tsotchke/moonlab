@@ -247,6 +247,33 @@ static inline dd_t dd_inv_sqrt2(void) {
 
 static inline double dd_to_d(dd_t a) { return a.hi + a.lo; }
 
+/* 106-bit double-double cos(x) and sin(x) for |x| <= pi/8 (~0.393):
+ * 10 Taylor terms give < 1e-31 error, preventing 53-bit cos^2+sin^2 drift
+ * from falsely rejecting candidates when eps^2/4 ~ 2.5e-21 (eps = 1e-10). */
+static void dd_sincos_small(double x_in, dd_t* out_c, dd_t* out_s) {
+    dd_t x = dd_from_d(x_in);
+    dd_t x2 = dd_mul(x, x);
+    dd_t neg_x2 = dd_make(-x2.hi, -x2.lo);
+
+    dd_t c_sum = dd_from_d(1.0);
+    dd_t c_term = dd_from_d(1.0);
+    for (int n = 1; n <= 12; ++n) {
+        double denom = (double)(2 * n - 1) * (double)(2 * n);
+        c_term = dd_div(dd_mul(c_term, neg_x2), dd_from_d(denom));
+        c_sum = dd_add(c_sum, c_term);
+    }
+
+    dd_t s_sum = x;
+    dd_t s_term = x;
+    for (int n = 1; n <= 12; ++n) {
+        double denom = (double)(2 * n) * (double)(2 * n + 1);
+        s_term = dd_div(dd_mul(s_term, neg_x2), dd_from_d(denom));
+        s_sum = dd_add(s_sum, s_term);
+    }
+    *out_c = c_sum;
+    *out_s = s_sum;
+}
+
 /* =========================================================================
  * Exact Ring Arithmetic in Z[omega] (omega = e^{i*pi/4}) and Z[sqrt(2)]
  * ========================================================================= */
@@ -1058,10 +1085,8 @@ int ir_gridsynth_rz_impl(double theta, double eps,
     int k_max = k_start + 22;
     if (k_max > 60) k_max = 60;
 
-    double cos_h = cos(0.5 * theta_red);
-    double sin_h = sin(0.5 * theta_red);
-    dd_t dc = dd_from_d(cos_h);
-    dd_t ds = dd_from_d(sin_h);
+    dd_t dc, ds;
+    dd_sincos_small(0.5 * theta_red, &dc, &ds);
     dd_t invs2 = dd_inv_sqrt2();
 
     const dd_t rx[4] = {dd_from_d(1.0), invs2, dd_from_d(0.0), dd_make(-invs2.hi, -invs2.lo)};
