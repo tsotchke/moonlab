@@ -432,6 +432,72 @@ static bool zw_adjust_unit_for_norm(zw_t* t_io, z2_t target_xi) {
     return false;
 }
 
+/* Integer floor(sqrt(n)) for 128-bit unsigned integers */
+static gs_u128_t u128_isqrt(gs_u128_t n) {
+    if (u128_is_zero(n)) return u128_from_u64(0ULL);
+    double approx = sqrt((double)u128_hi(n) * 18446744073709551616.0 + (double)u128_lo(n));
+    uint64_t x0 = (approx >= 18446744073709551615.0) ? 0xFFFFFFFFFFFFFFFFULL : (uint64_t)approx;
+    if (x0 == 0ULL) x0 = 1ULL;
+    gs_u128_t x = u128_from_u64(x0);
+    for (int i = 0; i < 8; ++i) {
+        gs_u128_t q = u128_div(n, x);
+        gs_u128_t next = u128_shr1(u128_add(x, q));
+        if (u128_cmp(next, x) == 0) break;
+        x = next;
+    }
+    while (u128_cmp(u128_mul(x, x), n) > 0) x = u128_sub(x, u128_from_u64(1ULL));
+    while (u128_cmp(u128_mul(u128_add(x, u128_from_u64(1ULL)), u128_add(x, u128_from_u64(1ULL))), n) <= 0) {
+        x = u128_add(x, u128_from_u64(1ULL));
+    }
+    return x;
+}
+
+/* Cornacchia's algorithm: given prime p == 1 (mod 4) and r with r^2 == -1 (mod p),
+ * returns Gaussian integer gamma = x + i*y with x^2 + y^2 = p and 0 < x, y < sqrt(p).
+ * Avoids p^4 overflow in zw_gcd when p ~ 2^50..2^60 (eps = 1e-10). */
+static bool cornacchia_gaussian_factor(gs_u128_t p, gs_u128_t r, zw_t* out_gamma) {
+    gs_u128_t half_p = u128_shr1(p);
+    if (u128_cmp(r, half_p) > 0) r = u128_sub(p, r);
+    gs_u128_t lim = u128_isqrt(p);
+    gs_u128_t a = p, b = r;
+    while (u128_cmp(b, lim) > 0) {
+        gs_u128_t t = u128_mod(a, b);
+        a = b;
+        b = t;
+    }
+    gs_u128_t x = b;
+    gs_u128_t x2 = u128_mul(x, x);
+    if (u128_cmp(x2, p) > 0) return false;
+    gs_u128_t rem = u128_sub(p, x2);
+    gs_u128_t y = u128_isqrt(rem);
+    if (u128_cmp(u128_mul(y, y), rem) != 0) return false;
+    *out_gamma = (zw_t){i128_from_u128(x), i128_from_i64(0), i128_from_u128(y), i128_from_i64(0)};
+    return true;
+}
+
+/* Balance a Z[sqrt(2)] element by unit powers of lambda^2 = 3 + 2*sqrt(2) so |a| ~ sqrt(2)*|b| */
+static z2_t z2_unit_balance(z2_t x) {
+    for (int step = 0; step < 64; ++step) {
+        double a = i128_to_double(x.a), b = i128_to_double(x.b);
+        double real_v = fabs(a + b * 1.4142135623730951);
+        double gal_v  = fabs(a - b * 1.4142135623730951);
+        if (real_v > gal_v * 5.82842712474619) {
+            /* Multiply by 3 - 2*sqrt(2) */
+            gs_i128_t na = i128_sub(i128_mul(x.a, i128_from_i64(3)), i128_mul(x.b, i128_from_i64(4)));
+            gs_i128_t nb = i128_sub(i128_mul(x.b, i128_from_i64(3)), i128_mul(x.a, i128_from_i64(2)));
+            x.a = na; x.b = nb;
+        } else if (gal_v > real_v * 5.82842712474619) {
+            /* Multiply by 3 + 2*sqrt(2) */
+            gs_i128_t na = i128_add(i128_mul(x.a, i128_from_i64(3)), i128_mul(x.b, i128_from_i64(4)));
+            gs_i128_t nb = i128_add(i128_mul(x.b, i128_from_i64(3)), i128_mul(x.a, i128_from_i64(2)));
+            x.a = na; x.b = nb;
+        } else {
+            break;
+        }
+    }
+    return x;
+}
+
 static bool find_sqrt_minus1_mod_p(gs_u128_t p, gs_u128_t* out_r) {
     gs_u128_t p1 = u128_sub(p, u128_from_u64(1ULL));
     gs_u128_t exp = u128_shr1(u128_shr1(p1)); /* (p - 1) / 4 */
@@ -513,10 +579,11 @@ static bool solve_norm_equation(z2_t xi, zw_t* out_t) {
         } else {
             /* q == 1 (mod 8): splits completely in Z[omega] */
             gs_u128_t r;
-            if (!find_sqrt_minus1_mod_p(uq, &r)) return false;
-            zw_t ri = {i128_from_u128(r), i128_from_i64(0), i128_from_i64(1), i128_from_i64(0)};
+            zw_t gamma;
+            if (!find_sqrt_minus1_mod_p(uq, &r) || !cornacchia_gaussian_factor(uq, r, &gamma)) return false;
             while (u128_is_zero(u128_mod(N, uq))) {
-                zw_t tau = zw_unit_balance(zw_gcd(z2_to_zw(rem), ri));
+                z2_t rem_bal = z2_unit_balance(rem);
+                zw_t tau = zw_unit_balance(zw_gcd(z2_to_zw(rem_bal), gamma));
                 z2_t nt = zw_norm_z2(tau);
                 gs_u128_t nnt = i128_abs(z2_norm_int(nt));
                 if (u128_cmp(nnt, uq) != 0) return false;
@@ -538,9 +605,10 @@ static bool solve_norm_equation(z2_t xi, zw_t* out_t) {
         if ((u128_lo(N) & 7ULL) != 1ULL) return false;
         if (!u128_is_probable_prime(N)) return false;
         gs_u128_t r;
-        if (!find_sqrt_minus1_mod_p(N, &r)) return false;
-        zw_t ri = {i128_from_u128(r), i128_from_i64(0), i128_from_i64(1), i128_from_i64(0)};
-        zw_t tau = zw_unit_balance(zw_gcd(z2_to_zw(rem), ri));
+        zw_t gamma;
+        if (!find_sqrt_minus1_mod_p(N, &r) || !cornacchia_gaussian_factor(N, r, &gamma)) return false;
+        z2_t rem_bal = z2_unit_balance(rem);
+        zw_t tau = zw_unit_balance(zw_gcd(z2_to_zw(rem_bal), gamma));
         z2_t nt = zw_norm_z2(tau);
         if (u128_cmp(i128_abs(z2_norm_int(nt)), N) != 0) return false;
         acc = zw_unit_balance(zw_mul(acc, tau));
@@ -631,26 +699,52 @@ static bool exact_decompose_zw(zw_t u, zw_t t, int k, gs_gate_list_t* out_fwd) {
             continue;
         }
 
-        /* Try left-multiplying by H * T^{-m} to divide by 2 (reduces k by 1!) */
+        /* Exact KMM / Giles-Selinger step selection (arXiv:1206.5236 Theorem 1):
+         * 1. Depth-1: find m in 0..3 where H * T^{-m} divides by 2 (reduces k by 1 immediately)
+         * 2. Depth-2: find m1 where H * T^{-m1} divides by sqrt(2) AND admits a depth-1 div2 m2
+         * 3. Depth-3: find m1 -> m2 (div sqrt2) -> m3 (div 2) so k strictly decreases without cycling */
         int chosen_m = -1;
         bool full_div2 = false;
         for (int m = 0; m < 4; ++m) {
             zw_t tm = zw_mul_wpow(t, -m);
             zw_t sum_u = zw_add(u, tm);
-            if (zw_div_2(sum_u, NULL)) {
+            zw_t diff_u = zw_sub(u, tm);
+            if (zw_div_2(sum_u, NULL) && zw_div_2(diff_u, NULL)) {
                 chosen_m = m;
                 full_div2 = true;
                 break;
             }
         }
         if (chosen_m < 0) {
-            /* Subcase B2: find unique m where sqrt(2) divides (u + w^{-m} t), reducing sde by 1 */
-            for (int m = 0; m < 4; ++m) {
-                zw_t tm = zw_mul_wpow(t, -m);
-                zw_t sum_u = zw_add(u, tm);
-                if (zw_div_sqrt2(sum_u, NULL)) {
-                    chosen_m = m;
-                    break;
+            for (int m1 = 0; m1 < 4 && chosen_m < 0; ++m1) {
+                zw_t tm1 = zw_mul_wpow(t, -m1);
+                zw_t u1, t1;
+                if (!zw_div_sqrt2(zw_add(u, tm1), &u1) || !zw_div_sqrt2(zw_sub(u, tm1), &t1)) continue;
+                for (int m2 = 0; m2 < 4; ++m2) {
+                    zw_t tm2 = zw_mul_wpow(t1, -m2);
+                    if (zw_div_2(zw_add(u1, tm2), NULL) && zw_div_2(zw_sub(u1, tm2), NULL)) {
+                        chosen_m = m1;
+                        break;
+                    }
+                }
+            }
+        }
+        if (chosen_m < 0) {
+            for (int m1 = 0; m1 < 4 && chosen_m < 0; ++m1) {
+                zw_t tm1 = zw_mul_wpow(t, -m1);
+                zw_t u1, t1;
+                if (!zw_div_sqrt2(zw_add(u, tm1), &u1) || !zw_div_sqrt2(zw_sub(u, tm1), &t1)) continue;
+                for (int m2 = 0; m2 < 4 && chosen_m < 0; ++m2) {
+                    zw_t tm2 = zw_mul_wpow(t1, -m2);
+                    zw_t u2, t2;
+                    if (!zw_div_sqrt2(zw_add(u1, tm2), &u2) || !zw_div_sqrt2(zw_sub(u1, tm2), &t2)) continue;
+                    for (int m3 = 0; m3 < 4; ++m3) {
+                        zw_t tm3 = zw_mul_wpow(t2, -m3);
+                        if (zw_div_2(zw_add(u2, tm3), NULL) && zw_div_2(zw_sub(u2, tm3), NULL)) {
+                            chosen_m = m1;
+                            break;
+                        }
+                    }
                 }
             }
         }

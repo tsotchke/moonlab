@@ -12,7 +12,6 @@
 ;;     and `core.json` for interoperable agent tool receipts.
 ;;
 
-(require core.json)
 (require moonlab.ffi)
 (require moonlab.linear_quantum)
 (require moonlab.kernels)
@@ -54,31 +53,60 @@
            ((and (pair? rest) (alist-entry? (car rest))) (loop (cdr rest)))
            (else #f)))))
 
-(define (value->json-ready v)
+(define (json-escape-string s)
+  (let ((n (string-length s)))
+    (let loop ((i 0) (acc "\""))
+      (if (= i n)
+          (string-append acc "\"")
+          (let ((ch (substring s i (+ i 1))))
+            (cond
+              ((string=? ch "\"") (loop (+ i 1) (string-append acc "\\\"")))
+              ((string=? ch "\\") (loop (+ i 1) (string-append acc "\\\\")))
+              ((string=? ch "\n") (loop (+ i 1) (string-append acc "\\n")))
+              ((string=? ch "\r") (loop (+ i 1) (string-append acc "\\r")))
+              ((string=? ch "\t") (loop (+ i 1) (string-append acc "\\t")))
+              (else (loop (+ i 1) (string-append acc ch)))))))))
+
+(define (json-join sep items)
+  (if (null? items)
+      ""
+      (let loop ((rest (cdr items)) (acc (car items)))
+        (if (null? rest)
+            acc
+            (loop (cdr rest) (string-append acc sep (car rest)))))))
+
+(define (json-stringify v)
+  "Self-contained pure-Eshkol JSON serializer for alists, lists, vectors, numbers, strings, booleans, symbols."
   (cond
+    ((boolean? v) (if v "true" "false"))
+    ((number? v) (number->string v))
+    ((string? v) (json-escape-string v))
+    ((symbol? v) (json-escape-string (symbol->string v)))
+    ((null? v) "[]")
     ((alist-like? v)
-     (let ((ht (make-hash-table)))
-       (let loop ((rest v))
-         (if (null? rest)
-             ht
-             (let* ((item (car rest))
-                    (k (if (symbol? (car item)) (symbol->string (car item)) (car item))))
-               (hash-table-set! ht k (value->json-ready (cdr item)))
-               (loop (cdr rest)))))))
+     (let loop ((rest v) (parts '()))
+       (if (null? rest)
+           (string-append "{" (json-join "," (reverse parts)) "}")
+           (let* ((item (car rest))
+                  (k (if (symbol? (car item)) (symbol->string (car item)) (car item)))
+                  (entry (string-append (json-escape-string k) ":" (json-stringify (cdr item)))))
+             (loop (cdr rest) (cons entry parts))))))
     ((vector? v)
      (let ((n (vector-length v)))
-       (let loop ((i 0) (acc '()))
+       (let loop ((i 0) (parts '()))
          (if (= i n)
-             (reverse acc)
-             (loop (+ i 1) (cons (value->json-ready (vector-ref v i)) acc))))))
+             (string-append "[" (json-join "," (reverse parts)) "]")
+             (loop (+ i 1) (cons (json-stringify (vector-ref v i)) parts))))))
     ((pair? v)
-     (map value->json-ready v))
-    ((symbol? v) (symbol->string v))
-    (else v)))
+     (let loop ((rest v) (parts '()))
+       (if (null? rest)
+           (string-append "[" (json-join "," (reverse parts)) "]")
+           (loop (cdr rest) (cons (json-stringify (car rest)) parts)))))
+    (else "null")))
 
 (define (receipt->json receipt)
   "Serialize any structured Moonlab agent receipt alist to a JSON string."
-  (json-stringify (value->json-ready receipt)))
+  (json-stringify receipt))
 
 ;; ===========================================================================
 ;; 1. Adaptive Simulation Strategist Agent

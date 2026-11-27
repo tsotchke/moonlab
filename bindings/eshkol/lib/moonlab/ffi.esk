@@ -7,8 +7,13 @@
 ;;
 
 (provide
- ;; Capability gate helper (portable across Eshkol builds)
+ ;; Portable list/bitwise/capability helpers (zero external stdlib .esk deps)
  capability-require!
+ length
+ reverse
+ list-ref
+ assoc
+ bitwise-ior
 
  ;; Error & ABI helpers
  moonlab-last-error
@@ -674,6 +679,28 @@
 (define (capability-require! cap op)
   "Portable capability gate hook for Eshkol runtimes without core.capabilities."
   #t)
+
+(define (length lst)
+  (let loop ((xs lst) (n 0))
+    (if (null? xs) n (loop (cdr xs) (+ n 1)))))
+
+(define (reverse lst)
+  (let loop ((xs lst) (acc '()))
+    (if (null? xs) acc (loop (cdr xs) (cons (car xs) acc)))))
+
+(define (list-ref lst idx)
+  (let loop ((xs lst) (i idx))
+    (if (= i 0) (car xs) (loop (cdr xs) (- i 1)))))
+
+(define (assoc key alist)
+  (let loop ((xs alist))
+    (cond
+      ((null? xs) #f)
+      ((equal? (caar xs) key) (car xs))
+      (else (loop (cdr xs))))))
+
+(define (bitwise-ior a b)
+  (bitwise-or a b))
 
 (define (moonlab-read-grads n)
   "Read n gradient elements from the shim's thread-local VJP buffer into a Scheme vector."

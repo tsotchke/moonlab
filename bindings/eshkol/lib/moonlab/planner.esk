@@ -106,13 +106,13 @@
 ;; ===========================================================================
 
 (define BACKEND-NAMES
-  '#("statevector"
-     "gpu-statevector"
-     "clifford-stabilizer"
-     "ca-mps"
-     "limdd"
-     "pauli-sparse"
-     "compressed-ooc"))
+  #("statevector"
+    "gpu-statevector"
+    "clifford-stabilizer"
+    "ca-mps"
+    "limdd"
+    "pauli-sparse"
+    "compressed-ooc"))
 
 (define (backend-regime-index profile caps)
   "Classify circuit into discrete hidden physical regime state (0..3):

@@ -184,6 +184,11 @@ if(MOONLAB_ESHKOL_BUILD_TESTS)
     if(ESHKOL_RUN_EXECUTABLE)
         message(STATUS "moonlab_eshkol: found eshkol-run at ${ESHKOL_RUN_EXECUTABLE}")
         set(_ml_esk_path "${CMAKE_CURRENT_SOURCE_DIR}/lib:${ESHKOL_ROOT}/lib")
+        if(TARGET quantumsim)
+            set(_ml_qsim_dir "$<TARGET_FILE_DIR:quantumsim>")
+        else()
+            set(_ml_qsim_dir "${MOONLAB_BUILD_DIR}")
+        endif()
         foreach(_esk_test
             test_linear_quantum
             test_kernels_domains
@@ -191,16 +196,19 @@ if(MOONLAB_ESHKOL_BUILD_TESTS)
             test_agentic_intelligence
         )
             add_test(NAME moonlab_eshkol_${_esk_test}
-                COMMAND "${ESHKOL_RUN_EXECUTABLE}" -r
-                        "${CMAKE_CURRENT_SOURCE_DIR}/tests/${_esk_test}.esk"
-                        "-L$<TARGET_FILE_DIR:moonlab_eshkol>"
-                        -lmoonlab_eshkol
-                        -lquantumsim
+                COMMAND "${CMAKE_COMMAND}"
+                        "-DESHKOL_RUN=${ESHKOL_RUN_EXECUTABLE}"
+                        "-DLIB_DIR=${CMAKE_CURRENT_SOURCE_DIR}/lib"
+                        "-DTEST_SRC=${CMAKE_CURRENT_SOURCE_DIR}/tests/${_esk_test}.esk"
+                        "-DSHIM_DIR=$<TARGET_FILE_DIR:moonlab_eshkol>"
+                        "-DQSIM_DIR=${_ml_qsim_dir}"
+                        "-DOUT_BIN=${CMAKE_CURRENT_BINARY_DIR}/esk_${_esk_test}"
+                        -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/run_esk_test.cmake"
             )
             set_tests_properties(moonlab_eshkol_${_esk_test} PROPERTIES
                 LABELS "eshkol;bindings;agentic"
                 ENVIRONMENT
-                    "ESHKOL_PATH=${_ml_esk_path};DYLD_LIBRARY_PATH=$<TARGET_FILE_DIR:moonlab_eshkol>:${MOONLAB_BUILD_DIR};LD_LIBRARY_PATH=$<TARGET_FILE_DIR:moonlab_eshkol>:${MOONLAB_BUILD_DIR}"
+                    "ESHKOL_PATH=${_ml_esk_path}"
                 PASS_REGULAR_EXPRESSION "PASS: ${_esk_test}"
                 FAIL_REGULAR_EXPRESSION "FAIL:|ERROR:|LLVM module verification failed"
             )
