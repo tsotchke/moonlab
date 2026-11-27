@@ -25,7 +25,7 @@
 // AVX-512 INTRINSICS (Conditional Compilation)
 // ============================================================================
 
-#if AVX512_AVAILABLE
+#if AVX512_AVAILABLE && defined(__AVX512F__)
 
 #include <immintrin.h>
 
@@ -292,8 +292,32 @@ uint64_t avx512_cumulative_probability_search(const complex_t* amplitudes,
 }
 
 // ============================================================================
-// APPLY 2x2 GATE MATRIX
+// APPLY 2x2 GATE MATRIX (AVX-512F FMA COMPLEX KERNEL)
 // ============================================================================
+
+/* Apply 2x2 unitary to 4 interleaved complex pairs (va, vb) in __m512d.
+ * Uses _mm512_fmaddsub_pd:
+ *   even lanes (real): m_re * z_re - m_im * z_im
+ *   odd  lanes (imag): m_re * z_im + m_im * z_re
+ */
+static inline void avx512_gate_2x2_4wide(
+    __m512d m00_re, __m512d m00_im,
+    __m512d m01_re, __m512d m01_im,
+    __m512d m10_re, __m512d m10_im,
+    __m512d m11_re, __m512d m11_im,
+    __m512d va, __m512d vb,
+    __m512d* out_a, __m512d* out_b) {
+    __m512d va_swap = _mm512_permute_pd(va, 0x55);
+    __m512d vb_swap = _mm512_permute_pd(vb, 0x55);
+
+    __m512d t0 = _mm512_fmaddsub_pd(m00_re, va, _mm512_mul_pd(m00_im, va_swap));
+    __m512d t1 = _mm512_fmaddsub_pd(m01_re, vb, _mm512_mul_pd(m01_im, vb_swap));
+    *out_a = _mm512_add_pd(t0, t1);
+
+    __m512d t2 = _mm512_fmaddsub_pd(m10_re, va, _mm512_mul_pd(m10_im, va_swap));
+    __m512d t3 = _mm512_fmaddsub_pd(m11_re, vb, _mm512_mul_pd(m11_im, vb_swap));
+    *out_b = _mm512_add_pd(t2, t3);
+}
 
 void avx512_apply_gate_2x2(const complex_t matrix[4],
                            complex_t* amp0, complex_t* amp1) {
@@ -310,29 +334,138 @@ void avx512_apply_gate_2x2(const complex_t matrix[4],
 
 void avx512_batch_apply_gate_2x2(const complex_t matrix[4],
                                  complex_t* amp0, complex_t* amp1, size_t n) {
-    if (!amp0 || !amp1 || n == 0) return;
+    if (!matrix || !amp0 || !amp1 || n == 0) return;
 
-    // Broadcast matrix elements
-    double m00_re = creal(matrix[0]), m00_im = cimag(matrix[0]);
-    double m01_re = creal(matrix[1]), m01_im = cimag(matrix[1]);
-    double m10_re = creal(matrix[2]), m10_im = cimag(matrix[2]);
-    double m11_re = creal(matrix[3]), m11_im = cimag(matrix[3]);
+    __m512d m00_re = _mm512_set1_pd(creal(matrix[0]));
+    __m512d m00_im = _mm512_set1_pd(cimag(matrix[0]));
+    __m512d m01_re = _mm512_set1_pd(creal(matrix[1]));
+    __m512d m01_im = _mm512_set1_pd(cimag(matrix[1]));
+    __m512d m10_re = _mm512_set1_pd(creal(matrix[2]));
+    __m512d m10_im = _mm512_set1_pd(cimag(matrix[2]));
+    __m512d m11_re = _mm512_set1_pd(creal(matrix[3]));
+    __m512d m11_im = _mm512_set1_pd(cimag(matrix[3]));
 
-    // For complex multiplication: (a+bi)(c+di) = (ac-bd) + (ad+bc)i
-    for (size_t i = 0; i < n; i++) {
-        double a_re = creal(amp0[i]), a_im = cimag(amp0[i]);
-        double b_re = creal(amp1[i]), b_im = cimag(amp1[i]);
+    size_t i = 0;
+    for (; i + 3 < n; i += 4) {
+        __m512d va = _mm512_loadu_pd((const double*)&amp0[i]);
+        __m512d vb = _mm512_loadu_pd((const double*)&amp1[i]);
+        __m512d new_a, new_b;
+        avx512_gate_2x2_4wide(m00_re, m00_im, m01_re, m01_im,
+                              m10_re, m10_im, m11_re, m11_im,
+                              va, vb, &new_a, &new_b);
+        _mm512_storeu_pd((double*)&amp0[i], new_a);
+        _mm512_storeu_pd((double*)&amp1[i], new_b);
+    }
 
-        // new_a = m00*a + m01*b
-        double new_a_re = (m00_re * a_re - m00_im * a_im) + (m01_re * b_re - m01_im * b_im);
-        double new_a_im = (m00_re * a_im + m00_im * a_re) + (m01_re * b_im + m01_im * b_re);
+    // Scalar tail for remaining 0..3 amplitude pairs
+    for (; i < n; i++) {
+        complex_t a = amp0[i];
+        complex_t b = amp1[i];
+        amp0[i] = matrix[0] * a + matrix[1] * b;
+        amp1[i] = matrix[2] * a + matrix[3] * b;
+    }
+}
 
-        // new_b = m10*a + m11*b
-        double new_b_re = (m10_re * a_re - m10_im * a_im) + (m11_re * b_re - m11_im * b_im);
-        double new_b_im = (m10_re * a_im + m10_im * a_re) + (m11_re * b_im + m11_im * b_re);
+void avx512_apply_gate_1q_strided(const complex_t matrix[4],
+                                  complex_t* state, size_t state_dim,
+                                  size_t stride) {
+    if (!matrix || !state || stride == 0 || state_dim < 2 * stride) return;
 
-        amp0[i] = new_a_re + new_a_im * I;
-        amp1[i] = new_b_re + new_b_im * I;
+    __m512d m00_re = _mm512_set1_pd(creal(matrix[0]));
+    __m512d m00_im = _mm512_set1_pd(cimag(matrix[0]));
+    __m512d m01_re = _mm512_set1_pd(creal(matrix[1]));
+    __m512d m01_im = _mm512_set1_pd(cimag(matrix[1]));
+    __m512d m10_re = _mm512_set1_pd(creal(matrix[2]));
+    __m512d m10_im = _mm512_set1_pd(cimag(matrix[2]));
+    __m512d m11_re = _mm512_set1_pd(creal(matrix[3]));
+    __m512d m11_im = _mm512_set1_pd(cimag(matrix[3]));
+
+    if (stride == 1) {
+        // Adjacent pairs: [a0, b0, a1, b1 | a2, b2, a3, b3] -> 4 pairs per iteration
+        const __m512i idx_a  = _mm512_set_epi64(13, 12,  9,  8,  5,  4,  1,  0);
+        const __m512i idx_b  = _mm512_set_epi64(15, 14, 11, 10,  7,  6,  3,  2);
+        const __m512i idx_lo = _mm512_set_epi64(11, 10,  3,  2,  9,  8,  1,  0);
+        const __m512i idx_hi = _mm512_set_epi64(15, 14,  7,  6, 13, 12,  5,  4);
+
+        size_t i = 0;
+        for (; i + 7 < state_dim; i += 8) {
+            __m512d v0 = _mm512_loadu_pd((const double*)&state[i]);
+            __m512d v1 = _mm512_loadu_pd((const double*)&state[i + 4]);
+            __m512d va = _mm512_permutex2var_pd(v0, idx_a, v1);
+            __m512d vb = _mm512_permutex2var_pd(v0, idx_b, v1);
+            __m512d new_a, new_b;
+            avx512_gate_2x2_4wide(m00_re, m00_im, m01_re, m01_im,
+                                  m10_re, m10_im, m11_re, m11_im,
+                                  va, vb, &new_a, &new_b);
+            __m512d out0 = _mm512_permutex2var_pd(new_a, idx_lo, new_b);
+            __m512d out1 = _mm512_permutex2var_pd(new_a, idx_hi, new_b);
+            _mm512_storeu_pd((double*)&state[i], out0);
+            _mm512_storeu_pd((double*)&state[i + 4], out1);
+        }
+        for (; i + 1 < state_dim; i += 2) {
+            complex_t a = state[i];
+            complex_t b = state[i + 1];
+            state[i]     = matrix[0] * a + matrix[1] * b;
+            state[i + 1] = matrix[2] * a + matrix[3] * b;
+        }
+        return;
+    }
+
+    if (stride == 2) {
+        // Blocks of 4: [a0, a1, b0, b1 | a2, a3, b2, b3] -> 4 pairs per iteration
+        const __m512i idx_a  = _mm512_set_epi64(11, 10,  9,  8,  3,  2,  1,  0);
+        const __m512i idx_b  = _mm512_set_epi64(15, 14, 13, 12,  7,  6,  5,  4);
+        const __m512i idx_lo = _mm512_set_epi64(11, 10,  9,  8,  3,  2,  1,  0);
+        const __m512i idx_hi = _mm512_set_epi64(15, 14, 13, 12,  7,  6,  5,  4);
+
+        size_t i = 0;
+        for (; i + 7 < state_dim; i += 8) {
+            __m512d v0 = _mm512_loadu_pd((const double*)&state[i]);
+            __m512d v1 = _mm512_loadu_pd((const double*)&state[i + 4]);
+            __m512d va = _mm512_permutex2var_pd(v0, idx_a, v1);
+            __m512d vb = _mm512_permutex2var_pd(v0, idx_b, v1);
+            __m512d new_a, new_b;
+            avx512_gate_2x2_4wide(m00_re, m00_im, m01_re, m01_im,
+                                  m10_re, m10_im, m11_re, m11_im,
+                                  va, vb, &new_a, &new_b);
+            __m512d out0 = _mm512_permutex2var_pd(new_a, idx_lo, new_b);
+            __m512d out1 = _mm512_permutex2var_pd(new_a, idx_hi, new_b);
+            _mm512_storeu_pd((double*)&state[i], out0);
+            _mm512_storeu_pd((double*)&state[i + 4], out1);
+        }
+        for (; i + 3 < state_dim; i += 4) {
+            for (size_t k = 0; k < 2; k++) {
+                complex_t a = state[i + k];
+                complex_t b = state[i + k + 2];
+                state[i + k]     = matrix[0] * a + matrix[1] * b;
+                state[i + k + 2] = matrix[2] * a + matrix[3] * b;
+            }
+        }
+        return;
+    }
+
+    // General stride >= 3 (including stride >= 4): vectorized 4-wide per block with scalar tail
+    const size_t step = 2 * stride;
+    for (size_t base = 0; base + step <= state_dim; base += step) {
+        complex_t* amp0 = &state[base];
+        complex_t* amp1 = &state[base + stride];
+        size_t j = 0;
+        for (; j + 3 < stride; j += 4) {
+            __m512d va = _mm512_loadu_pd((const double*)&amp0[j]);
+            __m512d vb = _mm512_loadu_pd((const double*)&amp1[j]);
+            __m512d new_a, new_b;
+            avx512_gate_2x2_4wide(m00_re, m00_im, m01_re, m01_im,
+                                  m10_re, m10_im, m11_re, m11_im,
+                                  va, vb, &new_a, &new_b);
+            _mm512_storeu_pd((double*)&amp0[j], new_a);
+            _mm512_storeu_pd((double*)&amp1[j], new_b);
+        }
+        for (; j < stride; j++) {
+            complex_t a = amp0[j];
+            complex_t b = amp1[j];
+            amp0[j] = matrix[0] * a + matrix[1] * b;
+            amp1[j] = matrix[2] * a + matrix[3] * b;
+        }
     }
 }
 
@@ -502,8 +635,21 @@ void avx512_apply_gate_2x2(const complex_t matrix[4],
 
 void avx512_batch_apply_gate_2x2(const complex_t matrix[4],
                                  complex_t* amp0, complex_t* amp1, size_t n) {
+    if (!matrix || !amp0 || !amp1 || n == 0) return;
     for (size_t i = 0; i < n; i++) {
         avx512_apply_gate_2x2(matrix, &amp0[i], &amp1[i]);
+    }
+}
+
+void avx512_apply_gate_1q_strided(const complex_t matrix[4],
+                                  complex_t* state, size_t state_dim,
+                                  size_t stride) {
+    if (!matrix || !state || stride == 0 || state_dim < 2 * stride) return;
+    const size_t step = 2 * stride;
+    for (size_t base = 0; base + step <= state_dim; base += step) {
+        for (size_t j = 0; j < stride; j++) {
+            avx512_apply_gate_2x2(matrix, &state[base + j], &state[base + stride + j]);
+        }
     }
 }
 

@@ -22,7 +22,7 @@
 #if defined(__APPLE__)
 #  include <Accelerate/Accelerate.h>
 #  define MOONLAB_DMRG_HAVE_BLAS 1
-#elif defined(MOONLAB_HAVE_CBLAS)
+#elif defined(MOONLAB_HAVE_CBLAS) || defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || (defined(__linux__) && !defined(QSIM_HAS_CLAPACK))
 #  include <cblas.h>
 #  define MOONLAB_DMRG_HAVE_BLAS 1
 #endif
@@ -501,187 +501,40 @@ error:
 // 2D SKYRMION MPO
 // ============================================================================
 
-/**
- * @brief Helper: Convert 2D grid coordinates to snake (MPS) index
- */
-__attribute__((unused))
-static inline uint32_t grid_to_snake_idx(uint32_t x, uint32_t y, uint32_t Lx) {
-    if (y % 2 == 0) {
-        return y * Lx + x;
-    } else {
-        return y * Lx + (Lx - 1 - x);
-    }
-}
-
-/**
- * @brief Helper: Get 2D coordinates from snake index
- */
-static inline void snake_to_grid_coords(uint32_t s, uint32_t Lx,
-                                        uint32_t *x, uint32_t *y) {
-    *y = s / Lx;
-    uint32_t col = s % Lx;
-    if (*y % 2 == 0) {
-        *x = col;
-    } else {
-        *x = Lx - 1 - col;
-    }
-}
-
 mpo_t *mpo_skyrmion_create(uint32_t num_sites, uint32_t Lx, uint32_t Ly,
                            double J, double D, double B, double K) {
     if (num_sites < 4 || Lx < 2 || Ly < 2 || Lx * Ly != num_sites) {
         return NULL;
     }
 
-    // For 2D systems with snake ordering, we need a larger MPO bond dimension
-    // to capture long-range interactions that arise from mapping 2D → 1D
-    //
-    // The Hamiltonian is:
-    // H = -J Σ (X_i X_j + Y_i Y_j + Z_i Z_j)  [Heisenberg exchange]
-    //     + D Σ d_ij · (S_i × S_j)            [DMI]
-    //     - B Σ Z_i                           [Zeeman field]
-    //     - K Σ Z_i²                          [Anisotropy]
-    //
-    // DMI term: d_ij · (S_i × S_j) for interfacial DMI, d_ij ⊥ bond
-    // For bond along x: d = (0, 0, 1), giving D * (X_i Y_j - Y_i X_j)
-    // For bond along y: d = (0, 0, 1), giving D * (Y_i X_j - X_i Y_j)
+    // Build exact 2D square-lattice MPO in snake ordering with both horizontal
+    // and vertical nearest-neighbor bonds (including long-range vertical bonds
+    // across snake rows), Heisenberg exchange -J * sum_{<i,j>} (XX + YY + ZZ),
+    // Hermitian interfacial DMI D * sum_{<i,j>} d_ij . (S_i x S_j), Zeeman
+    // field -B * sum_i Z_i, and easy-axis anisotropy -K * sum_i Z_i^2.
+    lattice_2d_t *lat = lattice_2d_create(Lx, Ly, LATTICE_SQUARE, BC_OPEN);
+    if (!lat) return NULL;
 
-    mpo_t *mpo = (mpo_t *)calloc(1, sizeof(mpo_t));
-    if (!mpo) return NULL;
+    hamiltonian_params_t params = hamiltonian_params_skyrmion_default();
+    params.J = J;
+    params.anisotropic = false;
+    params.Jx = J;
+    params.Jy = J;
+    params.Jz = J;
+    params.D = D;
+    params.dmi_type = DMI_INTERFACIAL;
+    params.Bx = 0.0;
+    params.By = 0.0;
+    params.Bz = B;
+    params.K = K;
+    params.J2 = 0.0;
+    params.D2 = 0.0;
+    params.include_dipolar = false;
+    params.coupling_cutoff = 1e-15;
 
-    mpo->num_sites = num_sites;
-    // Bond dimension: need to track X, Y, Z for each "open" interaction
-    // For simplicity, use a larger fixed bond dimension
-    mpo->max_mpo_bond = 6;  // I, X, Y, Z, ZZ_aniso, final
-    mpo->tensors = (mpo_tensor_t *)calloc(num_sites, sizeof(mpo_tensor_t));
-
-    if (!mpo->tensors) {
-        free(mpo);
-        return NULL;
-    }
-
-    // Pauli matrices
-    double complex I_mat[4] = {1, 0, 0, 1};
-    double complex X_mat[4] = {0, 1, 1, 0};
-    double complex Y_mat[4] = {0, -I, I, 0};
-    double complex Z_mat[4] = {1, 0, 0, -1};
-    double complex Z2_mat[4] = {1, 0, 0, 1};  // Z² = I
-
-    // For each site, build MPO tensor
-    // This is a simplified version that handles nearest-neighbor interactions
-    // in the snake-ordered chain
-
-    for (uint32_t site = 0; site < num_sites; site++) {
-        mpo_tensor_t *W = &mpo->tensors[site];
-        W->phys_dim = 2;
-
-        // Get 2D coordinates
-        uint32_t x, y;
-        snake_to_grid_coords(site, Lx, &x, &y);
-
-        if (site == 0) {
-            // Left boundary: [1 x 6]
-            W->bond_dim_left = 1;
-            W->bond_dim_right = 6;
-
-            uint32_t dims[4] = {1, 2, 2, 6};
-            W->W = tensor_create(4, dims);
-            if (!W->W) goto error;
-
-            // On-site terms: -B*Z - K*Z² (but Z²=I, so just shift)
-            // MPO: [on-site, -J*X, -J*Y, -J*Z, 0, I]
-            for (int s = 0; s < 2; s++) {
-                for (int sp = 0; sp < 2; sp++) {
-                    int idx = s * 2 + sp;
-                    // b=0: -B*Z - K (on-site)
-                    W->W->data[idx * 6 + 0] = -B * Z_mat[idx] - K * Z2_mat[idx];
-                    // b=1: -J*X (starts XX)
-                    W->W->data[idx * 6 + 1] = -J * X_mat[idx];
-                    // b=2: -J*Y (starts YY)
-                    W->W->data[idx * 6 + 2] = -J * Y_mat[idx];
-                    // b=3: -J*Z (starts ZZ)
-                    W->W->data[idx * 6 + 3] = -J * Z_mat[idx];
-                    // b=4: D*X for DMI (XY - YX term)
-                    W->W->data[idx * 6 + 4] = D * X_mat[idx];
-                    // b=5: I
-                    W->W->data[idx * 6 + 5] = I_mat[idx];
-                }
-            }
-        }
-        else if (site == num_sites - 1) {
-            // Right boundary: [6 x 1]
-            W->bond_dim_left = 6;
-            W->bond_dim_right = 1;
-
-            uint32_t dims[4] = {6, 2, 2, 1};
-            W->W = tensor_create(4, dims);
-            if (!W->W) goto error;
-
-            for (int s = 0; s < 2; s++) {
-                for (int sp = 0; sp < 2; sp++) {
-                    int idx = s * 2 + sp;
-                    // b=0: I (completes on-site from previous)
-                    W->W->data[0 * 4 + idx] = I_mat[idx];
-                    // b=1: X (completes XX)
-                    W->W->data[1 * 4 + idx] = X_mat[idx];
-                    // b=2: Y (completes YY)
-                    W->W->data[2 * 4 + idx] = Y_mat[idx];
-                    // b=3: Z (completes ZZ)
-                    W->W->data[3 * 4 + idx] = Z_mat[idx];
-                    // b=4: Y for DMI
-                    W->W->data[4 * 4 + idx] = Y_mat[idx];
-                    // b=5: -B*Z - K (on-site)
-                    W->W->data[5 * 4 + idx] = -B * Z_mat[idx] - K * Z2_mat[idx];
-                }
-            }
-        }
-        else {
-            // Bulk: [6 x 6]
-            W->bond_dim_left = 6;
-            W->bond_dim_right = 6;
-
-            uint32_t dims[4] = {6, 2, 2, 6};
-            W->W = tensor_create(4, dims);
-            if (!W->W) goto error;
-
-            memset(W->W->data, 0, W->W->total_size * sizeof(double complex));
-
-            for (int s = 0; s < 2; s++) {
-                for (int sp = 0; sp < 2; sp++) {
-                    int idx = s * 2 + sp;
-
-                    // Row 0: [I, 0, 0, 0, 0, 0] - identity pass-through
-                    W->W->data[0 * 4 * 6 + idx * 6 + 0] = I_mat[idx];
-
-                    // Row 1: [X, 0, 0, 0, 0, 0] - complete XX
-                    W->W->data[1 * 4 * 6 + idx * 6 + 0] = X_mat[idx];
-
-                    // Row 2: [Y, 0, 0, 0, 0, 0] - complete YY
-                    W->W->data[2 * 4 * 6 + idx * 6 + 0] = Y_mat[idx];
-
-                    // Row 3: [Z, 0, 0, 0, 0, 0] - complete ZZ
-                    W->W->data[3 * 4 * 6 + idx * 6 + 0] = Z_mat[idx];
-
-                    // Row 4: [Y, 0, 0, 0, 0, 0] - complete DMI (X*Y)
-                    W->W->data[4 * 4 * 6 + idx * 6 + 0] = Y_mat[idx];
-
-                    // Row 5: [on-site, -J*X, -J*Y, -J*Z, D*X, I]
-                    W->W->data[5 * 4 * 6 + idx * 6 + 0] = -B * Z_mat[idx] - K * Z2_mat[idx];
-                    W->W->data[5 * 4 * 6 + idx * 6 + 1] = -J * X_mat[idx];
-                    W->W->data[5 * 4 * 6 + idx * 6 + 2] = -J * Y_mat[idx];
-                    W->W->data[5 * 4 * 6 + idx * 6 + 3] = -J * Z_mat[idx];
-                    W->W->data[5 * 4 * 6 + idx * 6 + 4] = D * X_mat[idx];
-                    W->W->data[5 * 4 * 6 + idx * 6 + 5] = I_mat[idx];
-                }
-            }
-        }
-    }
-
+    mpo_t *mpo = mpo_2d_create(lat, &params);
+    lattice_2d_free(lat);
     return mpo;
-
-error:
-    mpo_free(mpo);
-    return NULL;
 }
 
 mpo_t *mpo_2d_heisenberg_dmi_create(uint32_t num_sites,
@@ -905,32 +758,136 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
 
         // Allocate intermediate tensors.
         //
-        // When a workspace is supplied, reuse its scratch buffers
-        // across every Lanczos application.  Each dispatch zero-fills
-        // the working region (not the whole buffer) since the
-        // nested-loop writes below only touch indices < temp{1,2,3}_size.
-        size_t temp1_size = chi_l * d * d * b_r * chi_r;
-        size_t temp2_size = chi_l * d * b_m * d * chi_r;
-        size_t temp3_size = chi_l * b_l * d * d * chi_r;
+        // When a workspace is supplied, reuse its scratch buffers across
+        // every Lanczos application (zero per-call heap churn).
+        size_t sz1 = (size_t)chi_l * d * d * b_r * chi_r;
+        size_t sz2 = (size_t)chi_l * d * b_m * d * chi_r;
+        size_t sz3 = (size_t)chi_l * b_l * d * d * chi_r;
+
+        size_t need1 = sz1;
+        if (sz2 > need1) need1 = sz2;
+        if (sz3 > need1) need1 = sz3;
+        size_t need2 = (sz1 > sz2) ? sz1 : sz2;
+        size_t need3 = sz3;
+        if (need1 == 0) need1 = 1;
+        if (need2 == 0) need2 = 1;
+        if (need3 == 0) need3 = 1;
 
         double complex *temp1 = NULL, *temp2 = NULL, *temp3 = NULL;
         bool owns_temps = (ws == NULL);
 
         if (ws) {
-            temp1 = ws_grow(&ws->temp1, &ws->temp1_cap, temp1_size);
-            temp2 = ws_grow(&ws->temp2, &ws->temp2_cap, temp2_size);
-            temp3 = ws_grow(&ws->temp3, &ws->temp3_cap, temp3_size);
+            temp1 = ws_grow(&ws->temp1, &ws->temp1_cap, need1);
+            temp2 = ws_grow(&ws->temp2, &ws->temp2_cap, need2);
+            temp3 = ws_grow(&ws->temp3, &ws->temp3_cap, need3);
             if (!temp1 || !temp2 || !temp3) return -1;
         } else {
-            temp1 = (double complex *)calloc(temp1_size, sizeof(double complex));
-            temp2 = (double complex *)calloc(temp2_size, sizeof(double complex));
-            temp3 = (double complex *)calloc(temp3_size, sizeof(double complex));
+            temp1 = (double complex *)malloc(need1 * sizeof(double complex));
+            temp2 = (double complex *)malloc(need2 * sizeof(double complex));
+            temp3 = (double complex *)malloc(need3 * sizeof(double complex));
             if (!temp1 || !temp2 || !temp3) {
                 free(temp1); free(temp2); free(temp3);
                 return -1;
             }
         }
 
+#if defined(MOONLAB_DMRG_HAVE_BLAS)
+        {
+            const double complex one = 1.0, zero = 0.0;
+
+            // Step 1: temp1[lp, s1p, s2p, r, br] = sum_rp x[lp, s1p, s2p, rp] * R[r, br, rp]
+            // x: (chi_l*d*d, chi_r), R^T: (chi_r, chi_r*b_r) -> temp1: (chi_l*d*d, chi_r*b_r)
+            cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                        (int)(chi_l * d * d), (int)(chi_r * b_r), (int)chi_r,
+                        &one,
+                        x->data, (int)chi_r,
+                        R->data, (int)chi_r,
+                        &zero,
+                        temp1, (int)(chi_r * b_r));
+
+            // Permute 1: temp1[lp, s1p, s2p, r, br] -> temp2[lp, s1p, r, s2p, br]
+            for (uint32_t lp = 0; lp < chi_l; lp++) {
+                for (uint32_t s1p = 0; s1p < d; s1p++) {
+                    const size_t base_in = ((size_t)lp * d + s1p) * d * chi_r * b_r;
+                    const size_t base_out = ((size_t)lp * d + s1p) * chi_r * d * b_r;
+                    for (uint32_t r = 0; r < chi_r; r++) {
+                        for (uint32_t s2p = 0; s2p < d; s2p++) {
+                            const size_t src = base_in + ((size_t)s2p * chi_r + r) * b_r;
+                            const size_t dst = base_out + ((size_t)r * d + s2p) * b_r;
+                            memcpy(&temp2[dst], &temp1[src], (size_t)b_r * sizeof(double complex));
+                        }
+                    }
+                }
+            }
+
+            // Step 2: temp1[lp, s1p, r, bm, s2] = sum_{s2p, br} temp2[lp, s1p, r, s2p, br] * W2[bm, s2, s2p, br]
+            // temp2: (chi_l*d*chi_r, d*b_r), W2^T: (d*b_r, b_m*d) -> temp1: (chi_l*d*chi_r, b_m*d)
+            cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                        (int)(chi_l * d * chi_r), (int)(b_m * d), (int)(d * b_r),
+                        &one,
+                        temp2, (int)(d * b_r),
+                        W2->data, (int)(d * b_r),
+                        &zero,
+                        temp1, (int)(b_m * d));
+
+            // Permute 2: temp1[lp, s1p, r, bm, s2] -> temp2[lp, s2, r, s1p, bm]
+            for (uint32_t lp = 0; lp < chi_l; lp++) {
+                for (uint32_t s1p = 0; s1p < d; s1p++) {
+                    for (uint32_t r = 0; r < chi_r; r++) {
+                        const size_t in_row = ((size_t)lp * d + s1p) * chi_r + r;
+                        for (uint32_t bm = 0; bm < b_m; bm++) {
+                            for (uint32_t s2 = 0; s2 < d; s2++) {
+                                const size_t src = (in_row * b_m + bm) * d + s2;
+                                const size_t dst = ((((size_t)lp * d + s2) * chi_r + r) * d + s1p) * b_m + bm;
+                                temp2[dst] = temp1[src];
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Step 3: temp3[lp, s2, r, bl, s1] = sum_{s1p, bm} temp2[lp, s2, r, s1p, bm] * W1[bl, s1, s1p, bm]
+            // temp2: (chi_l*d*chi_r, d*b_m), W1^T: (d*b_m, b_l*d) -> temp3: (chi_l*d*chi_r, b_l*d)
+            cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                        (int)(chi_l * d * chi_r), (int)(b_l * d), (int)(d * b_m),
+                        &one,
+                        temp2, (int)(d * b_m),
+                        W1->data, (int)(d * b_m),
+                        &zero,
+                        temp3, (int)(b_l * d));
+
+            // Permute 3: temp3[lp, s2, r, bl, s1] -> temp1[bl, lp, s1, s2, r]
+            for (uint32_t lp = 0; lp < chi_l; lp++) {
+                for (uint32_t s2 = 0; s2 < d; s2++) {
+                    for (uint32_t r = 0; r < chi_r; r++) {
+                        const size_t in_row = ((size_t)lp * d + s2) * chi_r + r;
+                        for (uint32_t bl = 0; bl < b_l; bl++) {
+                            for (uint32_t s1 = 0; s1 < d; s1++) {
+                                const size_t src = (in_row * b_l + bl) * d + s1;
+                                const size_t dst = ((((size_t)bl * chi_l + lp) * d + s1) * d + s2) * chi_r + r;
+                                temp1[dst] = temp3[src];
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Step 4: y[l, s1, s2, r] = sum_{bl, lp} L[l, bl, lp] * temp1[bl, lp, s1, s2, r]
+            // L: (chi_l, b_l*chi_l), temp1: (b_l*chi_l, d*d*chi_r) -> y: (chi_l, d*d*chi_r)
+            cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                        (int)chi_l, (int)(d * d * chi_r), (int)(b_l * chi_l),
+                        &one,
+                        L->data, (int)(b_l * chi_l),
+                        temp1, (int)(d * d * chi_r),
+                        &zero,
+                        y->data, (int)(d * d * chi_r));
+        }
+        if (owns_temps) {
+            free(temp1);
+            free(temp2);
+            free(temp3);
+        }
+#else
         // Step 1: temp1[lp,s1p,s2p,br,r] = sum_rp x[lp,s1p,s2p,rp] * R[r,br,rp]
         for (uint32_t lp = 0; lp < chi_l; lp++) {
             for (uint32_t s1p = 0; s1p < d; s1p++) {
@@ -939,11 +896,11 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
                         for (uint32_t r = 0; r < chi_r; r++) {
                             double complex sum = 0.0;
                             for (uint32_t rp = 0; rp < chi_r; rp++) {
-                                uint64_t x_idx = lp * d * d * chi_r + s1p * d * chi_r + s2p * chi_r + rp;
-                                uint64_t R_idx = r * b_r * chi_r + br * chi_r + rp;
+                                uint64_t x_idx = (uint64_t)lp * d * d * chi_r + s1p * d * chi_r + s2p * chi_r + rp;
+                                uint64_t R_idx = (uint64_t)r * b_r * chi_r + br * chi_r + rp;
                                 sum += x->data[x_idx] * R->data[R_idx];
                             }
-                            uint64_t t1_idx = lp * d * d * b_r * chi_r + s1p * d * b_r * chi_r + s2p * b_r * chi_r + br * chi_r + r;
+                            uint64_t t1_idx = (uint64_t)lp * d * d * b_r * chi_r + s1p * d * b_r * chi_r + s2p * b_r * chi_r + br * chi_r + r;
                             temp1[t1_idx] = sum;
                         }
                     }
@@ -960,12 +917,12 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
                             double complex sum = 0.0;
                             for (uint32_t s2p = 0; s2p < d; s2p++) {
                                 for (uint32_t br = 0; br < b_r; br++) {
-                                    uint64_t t1_idx = lp * d * d * b_r * chi_r + s1p * d * b_r * chi_r + s2p * b_r * chi_r + br * chi_r + r;
-                                    uint64_t W2_idx = bm * d * d * b_r + s2 * d * b_r + s2p * b_r + br;
+                                    uint64_t t1_idx = (uint64_t)lp * d * d * b_r * chi_r + s1p * d * b_r * chi_r + s2p * b_r * chi_r + br * chi_r + r;
+                                    uint64_t W2_idx = (uint64_t)bm * d * d * b_r + s2 * d * b_r + s2p * b_r + br;
                                     sum += temp1[t1_idx] * W2->data[W2_idx];
                                 }
                             }
-                            uint64_t t2_idx = lp * d * b_m * d * chi_r + s1p * b_m * d * chi_r + bm * d * chi_r + s2 * chi_r + r;
+                            uint64_t t2_idx = (uint64_t)lp * d * b_m * d * chi_r + s1p * b_m * d * chi_r + bm * d * chi_r + s2 * chi_r + r;
                             temp2[t2_idx] = sum;
                         }
                     }
@@ -984,12 +941,12 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
                             double complex sum = 0.0;
                             for (uint32_t s1p = 0; s1p < d; s1p++) {
                                 for (uint32_t bm = 0; bm < b_m; bm++) {
-                                    uint64_t t2_idx = lp * d * b_m * d * chi_r + s1p * b_m * d * chi_r + bm * d * chi_r + s2 * chi_r + r;
-                                    uint64_t W1_idx = bl * d * d * b_m + s1 * d * b_m + s1p * b_m + bm;
+                                    uint64_t t2_idx = (uint64_t)lp * d * b_m * d * chi_r + s1p * b_m * d * chi_r + bm * d * chi_r + s2 * chi_r + r;
+                                    uint64_t W1_idx = (uint64_t)bl * d * d * b_m + s1 * d * b_m + s1p * b_m + bm;
                                     sum += temp2[t2_idx] * W1->data[W1_idx];
                                 }
                             }
-                            uint64_t t3_idx = lp * b_l * d * d * chi_r + bl * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
+                            uint64_t t3_idx = (uint64_t)lp * b_l * d * d * chi_r + bl * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
                             temp3[t3_idx] = sum;
                         }
                     }
@@ -1007,12 +964,12 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
                         double complex sum = 0.0;
                         for (uint32_t lp = 0; lp < chi_l; lp++) {
                             for (uint32_t bl = 0; bl < b_l; bl++) {
-                                uint64_t t3_idx = lp * b_l * d * d * chi_r + bl * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
-                                uint64_t L_idx = l * b_l * chi_l + bl * chi_l + lp;
+                                uint64_t t3_idx = (uint64_t)lp * b_l * d * d * chi_r + bl * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
+                                uint64_t L_idx = (uint64_t)l * b_l * chi_l + bl * chi_l + lp;
                                 sum += temp3[t3_idx] * L->data[L_idx];
                             }
                         }
-                        uint64_t y_idx = l * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
+                        uint64_t y_idx = (uint64_t)l * d * d * chi_r + s1 * d * chi_r + s2 * chi_r + r;
                         y->data[y_idx] = sum;
                     }
                 }
@@ -1020,6 +977,7 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
         }
 
         if (owns_temps) free(temp3);
+#endif
     }
 
     return 0;
@@ -2785,6 +2743,13 @@ double dmrg_compute_energy(const tn_mps_state_t *mps, const mpo_t *mpo) {
         tensor_t *A = mps->tensors[site];
         mpo_tensor_t *W = &mpo->tensors[site];
 
+#if defined(MOONLAB_DMRG_HAVE_BLAS)
+        tensor_t *T_new = dmrg_contract_left_env_blas(A, W, T);
+        if (!T_new) {
+            tensor_free(T);
+            return DMRG_ENERGY_ERROR;
+        }
+#else
         uint32_t chi_l = A->dims[0];
         uint32_t d = A->dims[1];
         uint32_t chi_r = A->dims[2];
@@ -2828,6 +2793,7 @@ double dmrg_compute_energy(const tn_mps_state_t *mps, const mpo_t *mpo) {
                 }
             }
         }
+#endif
 
         tensor_free(T);
         T = T_new;

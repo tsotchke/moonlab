@@ -17,7 +17,7 @@
 #if defined(__APPLE__)
 #  include <Accelerate/Accelerate.h>
 #  define MOONLAB_TDVP_HAVE_BLAS 1
-#elif defined(MOONLAB_HAVE_CBLAS)
+#elif defined(MOONLAB_HAVE_CBLAS) || defined(QSIM_HAS_OPENBLAS) || defined(MOONLAB_HAVE_LAPACKE) || (defined(__linux__) && !defined(QSIM_HAS_CLAPACK))
 #  include <cblas.h>
 #  define MOONLAB_TDVP_HAVE_BLAS 1
 #endif
@@ -438,18 +438,19 @@ static int krylov_expm(krylov_apply_fn apply, void *ctx,
     return 0;
 }
 
-/* Two-site apply: wraps effective_hamiltonian_apply, reusing scratch tensors. */
+/* Two-site apply: wraps effective_hamiltonian_apply_ws, reusing scratch buffers. */
 struct krylov_h2_ctx {
     const effective_hamiltonian_t *H;
     tensor_t *xt;
     tensor_t *yt;
+    effective_hamiltonian_workspace_t ws;
 };
 
 static int krylov_h2_apply(void *vctx, const double complex *in,
                            double complex *out) {
     struct krylov_h2_ctx *c = (struct krylov_h2_ctx *)vctx;
     memcpy(c->xt->data, in, (size_t)c->xt->total_size * sizeof(double complex));
-    if (effective_hamiltonian_apply(c->H, c->xt, c->yt) != 0) return -1;
+    if (effective_hamiltonian_apply_ws(c->H, c->xt, c->yt, &c->ws) != 0) return -1;
     memcpy(out, c->yt->data, (size_t)c->yt->total_size * sizeof(double complex));
     return 0;
 }
@@ -476,9 +477,15 @@ int lanczos_expm(const effective_hamiltonian_t *H_eff,
         return -1;
     }
 
-    struct krylov_h2_ctx ctx = { H_eff, xt, yt };
+    struct krylov_h2_ctx ctx;
+    ctx.H = H_eff;
+    ctx.xt = xt;
+    ctx.yt = yt;
+    effective_hamiltonian_workspace_init(&ctx.ws);
+
     int rc = krylov_expm(krylov_h2_apply, &ctx, x->data, vec_size,
                          alpha, max_iter, tol, y->data);
+    effective_hamiltonian_workspace_free(&ctx.ws);
     tensor_free(xt);
     tensor_free(yt);
     return rc;
@@ -497,6 +504,8 @@ struct krylov_h1_ctx {
     const tensor_t *R;
     const mpo_tensor_t *W;
     uint32_t chi_l, chi_r, d;
+    double complex *buf1;
+    double complex *buf2;
 };
 
 static int krylov_h1_apply(void *vctx, const double complex *in,
@@ -508,12 +517,70 @@ static int krylov_h1_apply(void *vctx, const double complex *in,
     const double complex *L = c->L->data;
     const double complex *R = c->R->data;
     const double complex *W = c->W->W->data;
+    double complex *buf1 = c->buf1;
+    double complex *buf2 = c->buf2;
 
-    size_t t1_size = (size_t)chi_l * d * b_r * chi_r;   // t1[lp,sp,br,r]
-    size_t t2_size = (size_t)chi_l * b_l * d * chi_r;   // t2[lp,bl,s,r]
-    double complex *t1 = (double complex *)calloc(t1_size, sizeof(double complex));
-    double complex *t2 = (double complex *)calloc(t2_size, sizeof(double complex));
-    if (!t1 || !t2) { free(t1); free(t2); return -1; }
+    if (!buf1 || !buf2) return -1;
+
+#if defined(MOONLAB_TDVP_HAVE_BLAS)
+    const double complex one = 1.0, zero = 0.0;
+
+    // Step 1: buf1[lp, sp, r, br] = sum_rp in[lp, sp, rp] * R[r, br, rp]
+    // in: (chi_l*d, chi_r), R^T: (chi_r, chi_r*b_r) -> buf1: (chi_l*d, chi_r*b_r)
+    cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                (int)(chi_l * d), (int)(chi_r * b_r), (int)chi_r,
+                &one,
+                in, (int)chi_r,
+                R, (int)chi_r,
+                &zero,
+                buf1, (int)(chi_r * b_r));
+
+    // Permute 1: buf1[lp, sp, r, br] -> buf2[lp, r, sp, br]
+    for (uint32_t lp = 0; lp < chi_l; lp++) {
+        for (uint32_t r = 0; r < chi_r; r++) {
+            for (uint32_t sp = 0; sp < d; sp++) {
+                const size_t src = (((size_t)lp * d + sp) * chi_r + r) * b_r;
+                const size_t dst = (((size_t)lp * chi_r + r) * d + sp) * b_r;
+                memcpy(&buf2[dst], &buf1[src], (size_t)b_r * sizeof(double complex));
+            }
+        }
+    }
+
+    // Step 2: buf1[lp, r, bl, s] = sum_{sp, br} buf2[lp, r, sp, br] * W[bl, s, sp, br]
+    // buf2: (chi_l*chi_r, d*b_r), W^T: (d*b_r, b_l*d) -> buf1: (chi_l*chi_r, b_l*d)
+    cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+                (int)(chi_l * chi_r), (int)(b_l * d), (int)(d * b_r),
+                &one,
+                buf2, (int)(d * b_r),
+                W, (int)(d * b_r),
+                &zero,
+                buf1, (int)(b_l * d));
+
+    // Permute 2: buf1[lp, r, bl, s] -> buf2[bl, lp, s, r]
+    for (uint32_t lp = 0; lp < chi_l; lp++) {
+        for (uint32_t r = 0; r < chi_r; r++) {
+            for (uint32_t bl = 0; bl < b_l; bl++) {
+                for (uint32_t s = 0; s < d; s++) {
+                    const size_t src = (((size_t)lp * chi_r + r) * b_l + bl) * d + s;
+                    const size_t dst = (((size_t)bl * chi_l + lp) * d + s) * chi_r + r;
+                    buf2[dst] = buf1[src];
+                }
+            }
+        }
+    }
+
+    // Step 3: out[l, s, r] = sum_{bl, lp} L[l, bl, lp] * buf2[bl, lp, s, r]
+    // L: (chi_l, b_l*chi_l), buf2: (b_l*chi_l, d*chi_r) -> out: (chi_l, d*chi_r)
+    cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+                (int)chi_l, (int)(d * chi_r), (int)(b_l * chi_l),
+                &one,
+                L, (int)(b_l * chi_l),
+                buf2, (int)(d * chi_r),
+                &zero,
+                out, (int)(d * chi_r));
+#else
+    double complex *t1 = buf1;
+    double complex *t2 = buf2;
 
     // Step 1: t1[lp,sp,br,r] = sum_rp in[lp,sp,rp] * R[r,br,rp]
     for (uint32_t lp = 0; lp < chi_l; lp++) {
@@ -570,9 +637,8 @@ static int krylov_h1_apply(void *vctx, const double complex *in,
             }
         }
     }
+#endif
 
-    free(t1);
-    free(t2);
     return 0;
 }
 
@@ -584,13 +650,26 @@ static int lanczos_expm_single_site(const tensor_t *L, const tensor_t *R,
                                     double complex alpha,
                                     uint32_t max_iter, double tol) {
     if (!L || !R || !W || !inout) return -1;
-    struct krylov_h1_ctx ctx = { L, R, W, chi_l, chi_r, d };
+    size_t sz1 = (size_t)chi_l * d * W->bond_dim_right * chi_r;
+    size_t sz2 = (size_t)chi_l * W->bond_dim_left * d * chi_r;
+    size_t buf_sz = (sz1 > sz2) ? sz1 : sz2;
+    if (buf_sz == 0) buf_sz = 1;
+
+    double complex *buf1 = (double complex *)malloc(buf_sz * sizeof(double complex));
+    double complex *buf2 = (double complex *)malloc(buf_sz * sizeof(double complex));
     uint64_t vec_size = (uint64_t)chi_l * d * chi_r;
     double complex *y = (double complex *)calloc(vec_size, sizeof(double complex));
-    if (!y) return -1;
+    if (!buf1 || !buf2 || !y) {
+        free(buf1); free(buf2); free(y);
+        return -1;
+    }
+
+    struct krylov_h1_ctx ctx = { L, R, W, chi_l, chi_r, d, buf1, buf2 };
     int rc = krylov_expm(krylov_h1_apply, &ctx, inout, vec_size,
                          alpha, max_iter, tol, y);
     if (rc == 0) memcpy(inout, y, vec_size * sizeof(double complex));
+    free(buf1);
+    free(buf2);
     free(y);
     return rc;
 }
@@ -809,10 +888,51 @@ static svd_compress_result_t *tdvp_truncate_bond(
         return first;
     }
 
-    /* Otherwise, redo the SVD at the controller-selected chi. */
-    svd_compress_result_free(first);
-    svd_cfg.max_bond_dim = target_chi;
-    return svd_compress(mat, &svd_cfg);
+    /* Truncate the existing single-SVD result directly to target_chi
+     * without running a redundant second SVD. */
+    uint32_t k = (target_chi > 0) ? target_chi : 1;
+    uint32_t k_old = first->bond_dim;
+    uint32_t m = first->left->dims[0];
+    uint32_t n = first->right->dims[1];
+
+    double err_sq = first->truncation_error * first->truncation_error;
+    for (uint32_t i = k; i < k_old; i++) {
+        err_sq += first->singular_values[i] * first->singular_values[i];
+    }
+
+    tensor_t *left_k = tensor_create_matrix(m, k);
+    tensor_t *right_k = tensor_create_matrix(k, n);
+    double *sv_k = (double *)malloc((size_t)k * sizeof(double));
+    if (!left_k || !right_k || !sv_k) {
+        tensor_free(left_k);
+        tensor_free(right_k);
+        free(sv_k);
+        svd_compress_result_free(first);
+        return NULL;
+    }
+
+    for (uint32_t i = 0; i < m; i++) {
+        memcpy(&left_k->data[(size_t)i * k],
+               &first->left->data[(size_t)i * k_old],
+               (size_t)k * sizeof(double complex));
+    }
+    memcpy(right_k->data, first->right->data,
+           (size_t)k * n * sizeof(double complex));
+    memcpy(sv_k, first->singular_values, (size_t)k * sizeof(double));
+
+    tensor_free(first->left);
+    tensor_free(first->right);
+    free(first->singular_values);
+
+    first->left = left_k;
+    first->right = right_k;
+    first->singular_values = sv_k;
+    first->bond_dim = k;
+    first->truncation_error = sqrt(err_sq);
+    first->num_discarded = (first->original_bond_dim >= k)
+                             ? (first->original_bond_dim - k)
+                             : 0;
+    return first;
 }
 
 // ============================================================================
@@ -1276,12 +1396,18 @@ int tdvp_evolve_with_observables(tdvp_engine_t *engine,
     tdvp_result_t result = {0};
     int rc = 0;
 
-    while (engine->current_time < target_time) {
-        double remaining = target_time - engine->current_time;
-        if (remaining < engine->config.dt) {
-            engine->config.dt = remaining;
-        }
+    // Preserve the configured step size: shrink dt only for a final partial
+    // step and always restore engine->config.dt before returning.
+    const double dt_full = engine->config.dt;
+    if (!(dt_full > 0.0)) return -1;
+    const double eps = 1e-12 * (fabs(target_time) + 1.0);
 
+    while (engine->current_time < target_time - eps) {
+        double remaining = target_time - engine->current_time;
+        engine->config.dt = (remaining < dt_full) ? remaining : dt_full;
+        if (engine->config.dt <= 0.0) break;
+
+        double t_before = engine->current_time;
         if (tdvp_step(engine, &result) != 0) {
             rc = -1;
             break;
@@ -1293,7 +1419,14 @@ int tdvp_evolve_with_observables(tdvp_engine_t *engine,
             && (step_count % measure_interval == 0)) {
             callback(engine->mps, engine->current_time, user_data);
         }
+
+        if (engine->current_time <= t_before) {
+            rc = -1;
+            break;
+        }
     }
+
+    engine->config.dt = dt_full;
 
     // Final measurement
     if (rc == 0 && callback) {
