@@ -1240,7 +1240,8 @@ target_compile_options(quantumsim PRIVATE
 # bindings still consume internal-only entry points.
 if(QSIM_HIDDEN_VISIBILITY AND (QSIM_COMPILER_CLANG OR QSIM_COMPILER_GCC))
     target_compile_options(quantumsim PRIVATE
-        -fvisibility=hidden -fvisibility-inlines-hidden)
+        "$<$<NOT:$<COMPILE_LANGUAGE:CUDA>>:-fvisibility=hidden>"
+        "$<$<COMPILE_LANGUAGE:CXX>:-fvisibility-inlines-hidden>")
 endif()
 
 # Sanitizer runtime needs to be linked into the shared library too.
