@@ -156,28 +156,29 @@ MOONLAB_API void moonlab_abi_version(int* major, int* minor, int* patch);
 /** Complex128 IEEE-754 fp64 state-vector amplitude storage (2 x double). */
 #define MOONLAB_DTYPE_COMPLEX128    1u
 
-#define MOONLAB_CAP_FP64_COMPLEX128 (UINT64_C(1) << 0)
-#define MOONLAB_CAP_OPENMP          (UINT64_C(1) << 1)
-#define MOONLAB_CAP_ACCELERATE      (UINT64_C(1) << 2)
-#define MOONLAB_CAP_METAL           (UINT64_C(1) << 3)
-#define MOONLAB_CAP_CUDA            (UINT64_C(1) << 4)
-#define MOONLAB_CAP_MPI             (UINT64_C(1) << 5)
-#define MOONLAB_CAP_SIMD_NEON       (UINT64_C(1) << 6)
-#define MOONLAB_CAP_SIMD_AVX2       (UINT64_C(1) << 7)
-#define MOONLAB_CAP_SIMD_AVX512     (UINT64_C(1) << 8)
-#define MOONLAB_CAP_ANNEAL_V2       (UINT64_C(1) << 9)
-#define MOONLAB_CAP_VQE_QGT         (UINT64_C(1) << 10)
-#define MOONLAB_CAP_TDVP_ADAPTIVE   (UINT64_C(1) << 11)
-#define MOONLAB_CAP_QRNG_STATUS     (UINT64_C(1) << 12)
-#define MOONLAB_CAP_QGTL_CCX        (UINT64_C(1) << 13)
-#define MOONLAB_CAP_NONDENSE_K0     (UINT64_C(1) << 14)
-#define MOONLAB_CAP_SPARSE_PAULI    (UINT64_C(1) << 15)
-#define MOONLAB_CAP_TN_FRONTIER     (UINT64_C(1) << 16)
-#define MOONLAB_CAP_OPEN_SYSTEMS    (UINT64_C(1) << 17)
-#define MOONLAB_CAP_QLDPC_DECODERS  (UINT64_C(1) << 18)
-#define MOONLAB_CAP_OPENQASM3_QIR   (UINT64_C(1) << 19)
-#define MOONLAB_CAP_PQC_SUITE       (UINT64_C(1) << 20)
-#define MOONLAB_CAP_ML_ADJOINT_DLPACK (UINT64_C(1) << 21)
+/* Use 64-bit literal shifts so bindgen can evaluate the public masks. */
+#define MOONLAB_CAP_FP64_COMPLEX128 (1ULL << 0)
+#define MOONLAB_CAP_OPENMP          (1ULL << 1)
+#define MOONLAB_CAP_ACCELERATE      (1ULL << 2)
+#define MOONLAB_CAP_METAL           (1ULL << 3)
+#define MOONLAB_CAP_CUDA            (1ULL << 4)
+#define MOONLAB_CAP_MPI             (1ULL << 5)
+#define MOONLAB_CAP_SIMD_NEON       (1ULL << 6)
+#define MOONLAB_CAP_SIMD_AVX2       (1ULL << 7)
+#define MOONLAB_CAP_SIMD_AVX512     (1ULL << 8)
+#define MOONLAB_CAP_ANNEAL_V2       (1ULL << 9)
+#define MOONLAB_CAP_VQE_QGT         (1ULL << 10)
+#define MOONLAB_CAP_TDVP_ADAPTIVE   (1ULL << 11)
+#define MOONLAB_CAP_QRNG_STATUS     (1ULL << 12)
+#define MOONLAB_CAP_QGTL_CCX        (1ULL << 13)
+#define MOONLAB_CAP_NONDENSE_K0     (1ULL << 14)
+#define MOONLAB_CAP_SPARSE_PAULI    (1ULL << 15)
+#define MOONLAB_CAP_TN_FRONTIER     (1ULL << 16)
+#define MOONLAB_CAP_OPEN_SYSTEMS    (1ULL << 17)
+#define MOONLAB_CAP_QLDPC_DECODERS  (1ULL << 18)
+#define MOONLAB_CAP_OPENQASM3_QIR   (1ULL << 19)
+#define MOONLAB_CAP_PQC_SUITE       (1ULL << 20)
+#define MOONLAB_CAP_ML_ADJOINT_DLPACK (1ULL << 21)
 
 /**
  * @brief Versioned runtime precision and feature-capability descriptor.
@@ -251,14 +252,14 @@ MOONLAB_API int moonlab_qrng_bytes(uint8_t* buf, size_t size);
 
 /* Stable QRNG delivery capabilities.  A flag is set only when that property
  * is active in the process-wide release path. */
-#define MOONLAB_QRNG_CAP_HARDWARE_OS_ENTROPY       (UINT64_C(1) << 0)
-#define MOONLAB_QRNG_CAP_CONTINUOUS_HEALTH_TESTS   (UINT64_C(1) << 1)
-#define MOONLAB_QRNG_CAP_SHAKE256_CONDITIONED      (UINT64_C(1) << 2)
-#define MOONLAB_QRNG_CAP_BELL_SIMULATION_GATED     (UINT64_C(1) << 3)
-#define MOONLAB_QRNG_CAP_THREAD_SAFE               (UINT64_C(1) << 4)
-#define MOONLAB_QRNG_CAP_BELL_EPOCH_CERTIFIED      (UINT64_C(1) << 5)
-#define MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE (UINT64_C(1) << 6)
-#define MOONLAB_QRNG_CAP_FIPS140_VALIDATED         (UINT64_C(1) << 7)
+#define MOONLAB_QRNG_CAP_HARDWARE_OS_ENTROPY       (1ULL << 0)
+#define MOONLAB_QRNG_CAP_CONTINUOUS_HEALTH_TESTS   (1ULL << 1)
+#define MOONLAB_QRNG_CAP_SHAKE256_CONDITIONED      (1ULL << 2)
+#define MOONLAB_QRNG_CAP_BELL_SIMULATION_GATED     (1ULL << 3)
+#define MOONLAB_QRNG_CAP_THREAD_SAFE               (1ULL << 4)
+#define MOONLAB_QRNG_CAP_BELL_EPOCH_CERTIFIED      (1ULL << 5)
+#define MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE (1ULL << 6)
+#define MOONLAB_QRNG_CAP_FIPS140_VALIDATED         (1ULL << 7)
 
 /** Runtime status for the process-wide conditioned QRNG delivery path. */
 typedef struct {
