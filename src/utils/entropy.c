@@ -16,6 +16,7 @@
  */
 
 #include "entropy.h"
+#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
@@ -195,69 +196,31 @@ int entropy_util_hardware_available(void) {
 #endif
 }
 
+#if defined(HAS_X86) || (defined(HAS_ARM64) && defined(__ARM_FEATURE_RNG) && __ARM_FEATURE_RNG)
+static int read_hardware_words(uint8_t *buffer, size_t size,
+                               int (*next_word)(uint64_t *)) {
+    size_t written = 0;
+    while (written < size) {
+        uint64_t word;
+        if (!next_word(&word)) break;
+        size_t count = size - written;
+        if (count > sizeof(word)) count = sizeof(word);
+        memcpy(buffer + written, &word, count);
+        written += count;
+    }
+    return (int)written;
+}
+#endif
+
 int entropy_util_hardware_bytes(uint8_t* buffer, size_t size) {
-    if (!buffer || size == 0) return -1;
+    if (!buffer || size == 0 || size > INT_MAX) return -1;
 
 #ifdef HAS_X86
-    if (x86_has_rdseed()) {
-        size_t pos = 0;
-        while (pos + 8 <= size) {
-            uint64_t val;
-            if (!x86_rdseed64(&val)) break;
-            memcpy(buffer + pos, &val, 8);
-            pos += 8;
-        }
-        if (pos < size) {
-            uint64_t val;
-            if (x86_rdseed64(&val)) {
-                memcpy(buffer + pos, &val, size - pos);
-                pos = size;
-            }
-        }
-        return (int)pos;
-    }
-
-    if (x86_has_rdrand()) {
-        size_t pos = 0;
-        while (pos + 8 <= size) {
-            uint64_t val;
-            if (!x86_rdrand64(&val)) break;
-            memcpy(buffer + pos, &val, 8);
-            pos += 8;
-        }
-        if (pos < size) {
-            uint64_t val;
-            if (x86_rdrand64(&val)) {
-                memcpy(buffer + pos, &val, size - pos);
-                pos = size;
-            }
-        }
-        return (int)pos;
-    }
+    if (x86_has_rdseed()) return read_hardware_words(buffer, size, x86_rdseed64);
+    if (x86_has_rdrand()) return read_hardware_words(buffer, size, x86_rdrand64);
+#elif defined(HAS_ARM64) && defined(__ARM_FEATURE_RNG) && __ARM_FEATURE_RNG
+    if (arm64_has_rndr()) return read_hardware_words(buffer, size, arm64_rndr);
 #endif
-
-#ifdef HAS_ARM64
-    #if defined(__ARM_FEATURE_RNG) && __ARM_FEATURE_RNG
-    if (arm64_has_rndr()) {
-        size_t pos = 0;
-        while (pos + 8 <= size) {
-            uint64_t val;
-            if (!arm64_rndr(&val)) break;
-            memcpy(buffer + pos, &val, 8);
-            pos += 8;
-        }
-        if (pos < size) {
-            uint64_t val;
-            if (arm64_rndr(&val)) {
-                memcpy(buffer + pos, &val, size - pos);
-                pos = size;
-            }
-        }
-        return (int)pos;
-    }
-    #endif
-#endif
-
     return -1;
 }
 
