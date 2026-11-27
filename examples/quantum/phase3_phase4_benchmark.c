@@ -81,7 +81,7 @@ static void print_row(int n, timing_t t) {
 static void bench_grover(int n_qubits) {
     entropy_ctx_t hw; entropy_init(&hw);
     quantum_entropy_ctx_t e;
-    quantum_entropy_init(&e, (quantum_entropy_fn)entropy_get_bytes, &hw);
+    quantum_entropy_init(&e, quantum_entropy_hardware_callback, &hw);
 
     quantum_state_t s;
     quantum_state_init(&s, n_qubits);

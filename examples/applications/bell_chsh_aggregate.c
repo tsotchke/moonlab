@@ -78,7 +78,7 @@ int main(int argc, char** argv) {
     }
     quantum_entropy_ctx_t entropy;
     quantum_entropy_init(&entropy,
-        (quantum_entropy_fn)entropy_get_bytes, &hw_ctx);
+        quantum_entropy_hardware_callback, &hw_ctx);
 
     double* values = (double*)calloc(N, sizeof(double));
     int*    violates_classical = (int*)calloc(N, sizeof(int));
