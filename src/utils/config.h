@@ -18,6 +18,7 @@
 
 #ifndef UTILS_CONFIG_H
 #define UTILS_CONFIG_H
+#include "../applications/moonlab_api.h"
 
 // ============================================================================
 // VERSION INFORMATION
@@ -205,19 +206,19 @@ typedef struct {
  *
  * @return Pointer to global configuration
  */
-qsim_config_t* qsim_config_global(void);
+MOONLAB_API qsim_config_t* qsim_config_global(void);
 
 /**
  * @brief Initialize global configuration with defaults
  *
  * @return 0 on success, -1 on error
  */
-int qsim_config_init(void);
+MOONLAB_API int qsim_config_init(void);
 
 /**
  * @brief Cleanup global configuration
  */
-void qsim_config_cleanup(void);
+MOONLAB_API void qsim_config_cleanup(void);
 
 // ============================================================================
 // CONFIGURATION CREATION

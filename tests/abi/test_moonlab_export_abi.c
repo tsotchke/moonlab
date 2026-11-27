@@ -703,14 +703,15 @@ int main(void) {
         }
     }
 
-    ABI_STEP("QGTL entropy primitives");
-    const char *entropy_symbols[] = {
+    ABI_STEP("QGTL runtime primitives");
+    const char *runtime_symbols[] = {
         "entropy_util_hardware_available", "entropy_util_hardware_bytes",
-        "entropy_util_os_bytes", "entropy_util_generate"
+        "entropy_util_os_bytes", "entropy_util_generate",
+        "qsim_config_global", "qsim_config_init", "qsim_config_cleanup"
     };
-    for (size_t i = 0; i < sizeof(entropy_symbols) / sizeof(entropy_symbols[0]); ++i) {
-        if (!dlsym(h, entropy_symbols[i])) {
-            fprintf(stderr, "missing entropy symbol %s\n", entropy_symbols[i]);
+    for (size_t i = 0; i < sizeof(runtime_symbols) / sizeof(runtime_symbols[0]); ++i) {
+        if (!dlsym(h, runtime_symbols[i])) {
+            fprintf(stderr, "missing runtime symbol %s\n", runtime_symbols[i]);
             ++failures;
         }
     }
