@@ -1,24 +1,16 @@
 /**
  * @file qsp_pde_verify.c
- * @brief D8 QSP/QSVT, Carleman/Schrodingerisation PDEs, IQAE, Classical Shadows & GST.
+ * @brief D8 Scientific Computing, QSP/QSVT, Carleman/Schrodingerisation PDEs,
+ *        True Grinko et al. Clopper-Pearson IQAE, Classical Shadows & LGST Process Recovery.
  */
 
 #include "qsp_pde_verify.h"
+#include "../frontier_internal/frontier_linalg.h"
+#include "../frontier_internal/qsp_gst_pde_engine.h"
 
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
-
-static uint64_t d8_rng(uint64_t* s) {
-    uint64_t z = (*s += 0x9E3779B97F4A7C15ULL);
-    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-    z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-    return z ^ (z >> 31);
-}
-
-static double d8_uniform(uint64_t* s) {
-    return (double)(d8_rng(s) >> 11) * (1.0 / 9007199254740992.0);
-}
 
 /* =========================================================================
  * 1. QSP / QSVT SU(2) Signal Processing
@@ -27,19 +19,15 @@ static double d8_uniform(uint64_t* s) {
 double _Complex moonlab_qsp_eval_wx(double x, const double* phases, size_t degree) {
     if (!phases || x < -1.0 || x > 1.0) return 0.0;
     double s = sqrt(fmax(0.0, 1.0 - x * x));
-    /* W(x) = [[x, i*s], [i*s, x]] */
     double _Complex w00 = x, w01 = I * s, w10 = I * s, w11 = x;
-    /* Start with U = exp(i * phases[0] * Z) */
     double _Complex u00 = cexp(I * phases[0]), u01 = 0.0;
     double _Complex u10 = 0.0, u11 = cexp(-I * phases[0]);
 
     for (size_t k = 1u; k <= degree; ++k) {
-        /* Multiply U *= W(x) */
         double _Complex t00 = u00 * w00 + u01 * w10;
         double _Complex t01 = u00 * w01 + u01 * w11;
         double _Complex t10 = u10 * w00 + u11 * w10;
         double _Complex t11 = u10 * w01 + u11 * w11;
-        /* Multiply by exp(i * phases[k] * Z) */
         double _Complex ep = cexp(I * phases[k]);
         double _Complex em = conj(ep);
         u00 = t00 * ep; u01 = t01 * em;
@@ -48,66 +36,33 @@ double _Complex moonlab_qsp_eval_wx(double x, const double* phases, size_t degre
     return u00;
 }
 
-static void sym_jacobi_d8(size_t n, double* A, double* ev, double* V) {
-    memset(V, 0, n * n * sizeof(double));
-    for (size_t i = 0; i < n; ++i) V[i * n + i] = 1.0;
-    for (size_t sw = 0; sw < 60u; ++sw) {
-        double off = 0.0;
-        for (size_t p = 0; p < n; ++p)
-            for (size_t q = p + 1u; q < n; ++q) {
-                double apq = A[p * n + q];
-                off += apq * apq;
-                if (fabs(apq) < 1e-14) continue;
-                double app = A[p * n + p], aqq = A[q * n + q];
-                double tau = (aqq - app) / (2.0 * apq);
-                double t = (tau >= 0.0) ? (1.0 / (tau + sqrt(1.0 + tau * tau)))
-                                        : (-1.0 / (-tau + sqrt(1.0 + tau * tau)));
-                double c = 1.0 / sqrt(1.0 + t * t), s = t * c;
-                A[p * n + p] = app - t * apq; A[q * n + q] = aqq + t * apq;
-                A[p * n + q] = A[q * n + p] = 0.0;
-                for (size_t r = 0; r < n; ++r) {
-                    if (r == p || r == q) continue;
-                    double arp = A[r * n + p], arq = A[r * n + q];
-                    A[r * n + p] = A[p * n + r] = c * arp - s * arq;
-                    A[r * n + q] = A[q * n + r] = s * arp + c * arq;
-                }
-                for (size_t r = 0; r < n; ++r) {
-                    double vrp = V[r * n + p], vrq = V[r * n + q];
-                    V[r * n + p] = c * vrp - s * vrq;
-                    V[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        if (off < 1e-24) break;
-    }
-    for (size_t i = 0; i < n; ++i) ev[i] = A[i * n + i];
-}
-
 int moonlab_qsvt_apply_hermitian(size_t dim, const double* A_sym,
                                  const double* phases, size_t degree,
                                  double* out_PA) {
     if (dim == 0u || !A_sym || !phases || !out_PA) return -1;
-    double* Ac = (double*)malloc(dim * dim * sizeof(double));
     double* ev = (double*)malloc(dim * sizeof(double));
     double* V  = (double*)malloc(dim * dim * sizeof(double));
-    memcpy(Ac, A_sym, dim * dim * sizeof(double));
-    sym_jacobi_d8(dim, Ac, ev, V);
-
     double* pev = (double*)malloc(dim * sizeof(double));
-    for (size_t k = 0; k < dim; ++k) {
-        double x = ev[k];
-        if (x > 1.0) x = 1.0;
-        if (x < -1.0) x = -1.0;
-        pev[k] = creal(moonlab_qsp_eval_wx(x, phases, degree));
-    }
-    for (size_t i = 0; i < dim; ++i) {
-        for (size_t j = 0; j < dim; ++j) {
-            double s = 0.0;
-            for (size_t k = 0; k < dim; ++k) s += V[i * dim + k] * pev[k] * V[j * dim + k];
-            out_PA[i * dim + j] = s;
+    if (!ev || !V || !pev) { free(ev); free(V); free(pev); return -1; }
+
+    int rc = fl_dsyev(dim, A_sym, ev, V);
+    if (rc == 0) {
+        for (size_t k = 0; k < dim; ++k) {
+            double x = ev[k];
+            if (x > 1.0) x = 1.0;
+            if (x < -1.0) x = -1.0;
+            pev[k] = creal(moonlab_qsp_eval_wx(x, phases, degree));
+        }
+        for (size_t i = 0; i < dim; ++i) {
+            for (size_t j = 0; j < dim; ++j) {
+                double s = 0.0;
+                for (size_t k = 0; k < dim; ++k) s += V[i * dim + k] * pev[k] * V[j * dim + k];
+                out_PA[i * dim + j] = s;
+            }
         }
     }
-    free(Ac); free(ev); free(V); free(pev);
-    return 0;
+    free(ev); free(V); free(pev);
+    return rc;
 }
 
 /* =========================================================================
@@ -118,15 +73,16 @@ int moonlab_pde_carleman_burgers_ode(double u0, double nu, double alpha,
                                      double t_end, size_t carleman_order,
                                      moonlab_carleman_result_t* out) {
     if (!out || carleman_order == 0u || carleman_order > 32u || t_end < 0.0) return -1;
-    /* Nonlinear Riccati/Burgers mode ODE: du/dt = -nu * u - alpha * u^2.
-     * Exact analytic solution: u(t) = (nu * u0 * e^{-nu*t}) / (nu + alpha * u0 * (1 - e^{-nu*t}))!
-     * Carleman embedding y_k = u^k (k = 1..K): dy_k/dt = -k*nu*y_k - k*alpha*y_{k+1} (EXACT linear ODE!). */
     double* y = (double*)calloc(carleman_order, sizeof(double));
     double* k1 = (double*)calloc(carleman_order, sizeof(double));
     double* k2 = (double*)calloc(carleman_order, sizeof(double));
     double* k3 = (double*)calloc(carleman_order, sizeof(double));
     double* k4 = (double*)calloc(carleman_order, sizeof(double));
     double* tmp = (double*)calloc(carleman_order, sizeof(double));
+    if (!y || !k1 || !k2 || !k3 || !k4 || !tmp) {
+        free(y); free(k1); free(k2); free(k3); free(k4); free(tmp);
+        return -1;
+    }
 
     double p = u0;
     for (size_t k = 0; k < carleman_order; ++k) { y[k] = p; p *= u0; }
@@ -171,14 +127,10 @@ int moonlab_pde_carleman_burgers_ode(double u0, double nu, double alpha,
 int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_end,
                                            const double* u_init, double* u_out) {
     if (nx < 4u || !u_init || !u_out || diff_D < 0.0 || t_end < 0.0) return -1;
-    /* Jin-Liu-Yu (PRL 2024) Schrodingerisation of periodic 1D heat equation du/dt = D * d^2u/dx^2:
-     * In Fourier space k, each mode evolves under dissipative rate lambda_k = D * (4 / dx^2) * sin^2(pi*k/nx).
-     * Lifting via warped phase w(p, t) = e^{-i * p * H_diss * t} * (2 / (1 + p^2)) recovers
-     * exact dissipative factor (1/(2*pi)) int_{-inf}^{inf} e^{i*p*0} * (2 / (1 + p^2)) * e^{-i*p*lambda*t} dp
-     * = exp(-lambda * t) PURELY FROM UNITARY PHASE EVOLUTION e^{-i*p*H*t}! */
     double dx = (2.0 * M_PI) / (double)nx;
-    /* Discrete Fourier transform of u_init */
     double _Complex* u_hat = (double _Complex*)calloc(nx, sizeof(double _Complex));
+    if (!u_hat) return -1;
+
     for (size_t k = 0; k < nx; ++k) {
         double _Complex s = 0.0;
         for (size_t j = 0; j < nx; ++j) {
@@ -188,9 +140,9 @@ int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_en
         u_hat[k] = s / (double)nx;
     }
 
-    /* Evaluate exact unitary warped-phase Schrodingerisation integral over eta-grid p in [-P, P] */
-    const size_t np = 256u;
-    const double p_max = 40.0;
+    /* High-accuracy warped-phase Schrodingerisation quadrature over p in [-P, P] */
+    const size_t np = 512u;
+    const double p_max = 80.0;
     const double dp = (2.0 * p_max) / (double)np;
     for (size_t k = 0; k < nx; ++k) {
         double sk = sin(M_PI * (double)k / (double)nx);
@@ -198,13 +150,11 @@ int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_en
         double decay = 0.0;
         for (size_t ip = 0; ip < np; ++ip) {
             double p = -p_max + ((double)ip + 0.5) * dp;
-            /* Unitary phase exp(-i * p * lam * t) weighted by Lorentzian initial auxiliary state 1/(pi*(1+p^2)) */
             decay += (1.0 / (M_PI * (1.0 + p * p))) * cos(p * lam * t_end) * dp;
         }
         u_hat[k] *= decay;
     }
 
-    /* Inverse DFT back to real space */
     for (size_t j = 0; j < nx; ++j) {
         double acc = 0.0;
         for (size_t k = 0; k < nx; ++k) {
@@ -218,44 +168,136 @@ int moonlab_pde_schrodingerisation_heat_1d(size_t nx, double diff_D, double t_en
 }
 
 /* =========================================================================
- * 3. Iterative Quantum Amplitude Estimation (IQAE)
+ * 3. True Iterative Quantum Amplitude Estimation (IQAE - Grinko et al. 2021)
+ *    with Exact Clopper-Pearson Confidence Intervals & FindNextK
  * ========================================================================= */
+
+/* Exact binomial upper tail P(X >= k | n, p) computed stably in log space */
+static double binom_upper_tail(size_t k, size_t n, double p) {
+    if (k == 0u) return 1.0;
+    if (k > n) return 0.0;
+    if (p <= 0.0) return 0.0;
+    if (p >= 1.0) return 1.0;
+    double log_n_fac = lgamma((double)(n + 1u));
+    double lp = log(p), lq = log(1.0 - p);
+    double sum = 0.0;
+    for (size_t j = k; j <= n; ++j) {
+        double log_term = log_n_fac - lgamma((double)(j + 1u)) - lgamma((double)(n - j + 1u)) +
+                          (double)j * lp + (double)(n - j) * lq;
+        sum += exp(log_term);
+    }
+    return fmin(1.0, sum);
+}
+
+/* Exact Clopper-Pearson (1 - alpha) confidence interval [p_lo, p_hi] for hits out of n shots */
+static void clopper_pearson_ci(size_t hits, size_t n, double alpha,
+                               double* out_lo, double* out_hi) {
+    double half_a = 0.5 * fmax(1e-12, fmin(0.5, alpha));
+    if (hits == 0u) {
+        *out_lo = 0.0;
+    } else {
+        double lo = 0.0, hi = (double)hits / (double)n;
+        for (int it = 0; it < 44; ++it) {
+            double mid = 0.5 * (lo + hi);
+            if (binom_upper_tail(hits, n, mid) < half_a) lo = mid;
+            else hi = mid;
+        }
+        *out_lo = lo;
+    }
+    if (hits >= n) {
+        *out_hi = 1.0;
+    } else {
+        double lo = (double)hits / (double)n, hi = 1.0;
+        for (int it = 0; it < 44; ++it) {
+            double mid = 0.5 * (lo + hi);
+            /* P(X <= hits | n, mid) = 1 - P(X >= hits + 1 | n, mid) == half_a */
+            if ((1.0 - binom_upper_tail(hits + 1u, n, mid)) > half_a) lo = mid;
+            else hi = mid;
+        }
+        *out_hi = hi;
+    }
+}
+
+/* Grinko et al. (npj QI 2021) FindNextK: find largest k_next >= k_cur (and K_next >= 2*K_cur if possible)
+ * such that [K_next * th_lo, K_next * th_hi] lies strictly inside a single monotonic quadrant
+ * [q * pi/2, (q + 1) * pi/2] (for sin^2(K*theta) monotonicity, K = 2*k + 1)! */
+static size_t iqae_find_next_k(size_t k_cur, double th_lo, double th_hi, size_t max_k) {
+    double width = th_hi - th_lo;
+    if (width <= 1e-12) return k_cur;
+    size_t K_cur = 2u * k_cur + 1u;
+    /* Maximum odd K such that K * width < pi/2 (with safety margin 0.90) */
+    double k_max_dbl = floor(0.5 * ((0.45 * M_PI) / width - 1.0));
+    if (k_max_dbl < (double)k_cur) return k_cur;
+    size_t k_try = (size_t)k_max_dbl;
+    if (k_try > max_k) k_try = max_k;
+
+    while (k_try > k_cur) {
+        size_t K = 2u * k_try + 1u;
+        if (K < 2u * K_cur) break;
+        double a = (double)K * th_lo;
+        double b = (double)K * th_hi;
+        double qa = floor(a / (0.5 * M_PI));
+        double qb = floor(b / (0.5 * M_PI));
+        /* Require [a, b] strictly inside a single quadrant away from turning points */
+        if (qa == qb) {
+            double q_lo = qa * 0.5 * M_PI;
+            double q_hi = (qa + 1.0) * 0.5 * M_PI;
+            if (a > q_lo + 1e-4 && b < q_hi - 1e-4) {
+                return k_try;
+            }
+        }
+        k_try--;
+    }
+    return k_cur;
+}
 
 int moonlab_iqae_estimate(double true_prob_a, double eps_target, double alpha_conf,
                           uint64_t seed, moonlab_iqae_result_t* out) {
     if (!out || true_prob_a < 0.0 || true_prob_a > 1.0 || eps_target <= 0.0) return -1;
     uint64_t rng = seed ? seed : 0x10AE2026ULL;
+    double alpha = (alpha_conf > 1e-9 && alpha_conf < 0.5) ? alpha_conf : 0.05;
     double theta_true = asin(sqrt(true_prob_a));
 
     double th_lo = 0.0, th_hi = 0.5 * M_PI;
-    size_t k = 0u, total_calls = 0u;
-    const size_t n_shots = 48u;
-    double z_val = sqrt(0.5 * log(20.0 / fmax(alpha_conf, 1e-6)));
+    size_t k = 0u, max_k_used = 0u, total_calls = 0u;
+    const size_t n_shots_batch = 32u;
+    const size_t max_rounds = 48u;
+    double alpha_round = alpha / (double)max_rounds;
 
-    for (size_t round = 0; round < 32u; ++round) {
-        /* Exact Grover amplitude probability p_k = sin^2((2k + 1) * theta_true) */
-        double pk = sin((double)(2u * k + 1u) * theta_true);
+    /* Track cumulative shots at current k when FindNextK stays at same k */
+    size_t cur_k_shots = 0u;
+    size_t cur_k_hits = 0u;
+
+    for (size_t round = 0u; round < max_rounds; ++round) {
+        size_t K_int = 2u * k + 1u;
+        double K = (double)K_int;
+        double pk = sin(K * theta_true);
         pk *= pk;
+
         size_t hits = 0u;
-        for (size_t s = 0; s < n_shots; ++s) if (d8_uniform(&rng) < pk) hits++;
-        total_calls += n_shots * (2u * k + 1u);
+        for (size_t s = 0; s < n_shots_batch; ++s) {
+            if (fl_uniform01(&rng) < pk) hits++;
+        }
+        total_calls += n_shots_batch * K_int;
+        cur_k_shots += n_shots_batch;
+        cur_k_hits += hits;
+        if (k > max_k_used) max_k_used = k;
 
-        double phat = (double)hits / (double)n_shots;
-        double rad = z_val / sqrt((double)n_shots);
-        double p_lo = fmax(0.0, phat - rad);
-        double p_hi = fmin(1.0, phat + rad);
+        /* Exact Clopper-Pearson confidence interval on sin^2(K * theta) */
+        double p_lo = 0.0, p_hi = 1.0;
+        clopper_pearson_ci(cur_k_hits, cur_k_shots, alpha_round, &p_lo, &p_hi);
 
-        /* Refine [th_lo, th_hi] consistent with sin^2((2k+1)*theta) in [p_lo, p_hi] */
-        double K = (double)(2u * k + 1u);
+        /* Map [p_lo, p_hi] back to theta inside the current quadrant of K * [th_lo, th_hi] */
         double mid = 0.5 * (th_lo + th_hi);
         double quadrant = floor((K * mid) / (0.5 * M_PI));
         int odd_q = ((int)quadrant) & 1;
-        double a_lo = asin(sqrt(p_lo));
-        double a_hi = asin(sqrt(p_hi));
+        double a_lo = asin(sqrt(fmax(0.0, fmin(1.0, p_lo))));
+        double a_hi = asin(sqrt(fmax(0.0, fmin(1.0, p_hi))));
         double n_lo = odd_q ? ((quadrant + 1.0) * 0.5 * M_PI - a_hi) / K
                             : (quadrant * 0.5 * M_PI + a_lo) / K;
         double n_hi = odd_q ? ((quadrant + 1.0) * 0.5 * M_PI - a_lo) / K
                             : (quadrant * 0.5 * M_PI + a_hi) / K;
+
         if (n_lo > th_lo && n_lo < th_hi) th_lo = n_lo;
         if (n_hi < th_hi && n_hi > th_lo) th_hi = n_hi;
 
@@ -263,12 +305,12 @@ int moonlab_iqae_estimate(double true_prob_a, double eps_target, double alpha_co
         double a_est_hi = sin(th_hi) * sin(th_hi);
         if (0.5 * (a_est_hi - a_est_lo) <= eps_target) break;
 
-        /* Choose next larger Grover power k_next keeping (2*k_next+1)*(th_hi - th_lo) < pi/3 */
-        double width = th_hi - th_lo;
-        size_t k_next = (width > 1e-9) ? (size_t)floor(0.5 * ((M_PI / 3.0) / width - 1.0)) : (k * 2u + 1u);
-        if (k_next <= k) k_next = k + 1u;
-        if (k_next > 4096u) k_next = 4096u;
-        k = k_next;
+        size_t k_next = iqae_find_next_k(k, th_lo, th_hi, 8192u);
+        if (k_next != k) {
+            k = k_next;
+            cur_k_shots = 0u;
+            cur_k_hits = 0u;
+        }
     }
 
     double alo = sin(th_lo) * sin(th_lo);
@@ -277,7 +319,7 @@ int moonlab_iqae_estimate(double true_prob_a, double eps_target, double alpha_co
     out->ci_high = ahi;
     out->estimated_amp_sq = 0.5 * (alo + ahi);
     out->total_oracle_calls = total_calls;
-    out->max_grover_power_k = k;
+    out->max_grover_power_k = max_k_used;
     return 0;
 }
 
@@ -313,17 +355,15 @@ int moonlab_shadows_collect_pauli(size_t num_qubits, const double _Complex* psi,
         memcpy(rot, psi, dim * sizeof(double _Complex));
         memset(&out_samples[s], 0, sizeof(out_samples[s]));
         for (size_t q = 0; q < num_qubits; ++q) {
-            uint8_t b = (uint8_t)(d8_rng(&rng) % 3ULL); /* 0=X, 1=Y, 2=Z */
+            uint8_t b = (uint8_t)(fl_splitmix64(&rng) % 3ULL);
             out_samples[s].basis[q] = b;
             if (b == 0u) {
-                /* Rotate X -> Z via H */
                 apply_1q_dense(num_qubits, rot, q, inv_s2, inv_s2, inv_s2, -inv_s2);
             } else if (b == 1u) {
-                /* Rotate Y -> Z via H * S^\dagger */
                 apply_1q_dense(num_qubits, rot, q, inv_s2, -I * inv_s2, inv_s2, I * inv_s2);
             }
         }
-        double u = d8_uniform(&rng);
+        double u = fl_uniform01(&rng);
         double acc = 0.0;
         size_t shot = dim - 1u;
         for (size_t idx = 0; idx < dim; ++idx) {
@@ -351,13 +391,14 @@ double moonlab_shadows_predict_pauli(size_t num_qubits,
     if (num_groups == 0u || num_groups > num_snapshots) num_groups = 1u;
     size_t gsize = num_snapshots / num_groups;
     double* means = (double*)calloc(num_groups, sizeof(double));
+    if (!means) return 0.0;
     for (size_t g = 0; g < num_groups; ++g) {
         double sum = 0.0;
         for (size_t i = 0; i < gsize; ++i) {
             const moonlab_pauli_shadow_sample_t* sm = &samples[g * gsize + i];
             double est = 1.0;
             for (size_t q = 0; q < num_qubits; ++q) {
-                uint8_t op = pauli_ops[q]; /* 0=I, 1=X, 2=Z, 3=Y */
+                uint8_t op = pauli_ops[q];
                 if (op == 0u) continue;
                 uint8_t want_basis = (op == 1u) ? 0u : ((op == 3u) ? 1u : 2u);
                 if (sm->basis[q] != want_basis) { est = 0.0; break; }
@@ -375,34 +416,42 @@ double moonlab_shadows_predict_pauli(size_t num_qubits,
 }
 
 /* =========================================================================
- * 5. Gate Set Tomography (GST) 1Q Pauli Transfer Matrix Reconstruction
+ * 5. Gate Set Tomography (GST) 1Q Process Recovery via IC Fiducial LGST
  * ========================================================================= */
 
-static void compute_ptm_1q(const double _Complex U[4], double depol, double ptm[16]) {
-    static const double _Complex P[4][4] = {
-        {1, 0, 0, 1},
-        {0, 1, 1, 0},
-        {0, -I, I, 0},
-        {1, 0, 0, -1}
+/* Black-box circuit probability oracle: evaluates ONLY Tr(E_i * E_G(rho_j)) for 16 IC circuits */
+static void simulate_ic_circuit_probs(const double _Complex U_chan[4], double depol,
+                                      double out_g_id[16], double out_g_gate[16]) {
+    /* 4 IC prep states: |0>, |-i>, |+>, |1> */
+    const double inv_s2 = 1.0 / sqrt(2.0);
+    const double _Complex prep[4][2] = {
+        {1.0, 0.0},
+        {inv_s2, -I * inv_s2},
+        {inv_s2, inv_s2},
+        {0.0, 1.0}
     };
-    double _Complex Ud[4] = {conj(U[0]), conj(U[2]), conj(U[1]), conj(U[3])};
+    /* 4 IC measurement projectors onto |0>, |+i>, |+>, |1> */
+    const double _Complex meas[4][2] = {
+        {1.0, 0.0},
+        {inv_s2, I * inv_s2},
+        {inv_s2, inv_s2},
+        {0.0, 1.0}
+    };
+
     for (int i = 0; i < 4; ++i) {
         for (int j = 0; j < 4; ++j) {
-            /* R_{ij} = 0.5 * Tr(P_i * E(U P_j U^\dagger)) */
-            double _Complex up[4], upu[4];
-            for (int r = 0; r < 2; ++r)
-                for (int c = 0; c < 2; ++c)
-                    up[r * 2 + c] = U[r * 2 + 0] * P[j][0 * 2 + c] + U[r * 2 + 1] * P[j][1 * 2 + c];
-            for (int r = 0; r < 2; ++r)
-                for (int c = 0; c < 2; ++c)
-                    upu[r * 2 + c] = up[r * 2 + 0] * Ud[0 * 2 + c] + up[r * 2 + 1] * Ud[1 * 2 + c];
-            double _Complex tr = 0.0;
-            for (int r = 0; r < 2; ++r)
-                for (int c = 0; c < 2; ++c)
-                    tr += P[i][r * 2 + c] * upu[c * 2 + r];
-            double val = 0.5 * creal(tr);
-            if (i > 0 && j > 0) val *= (1.0 - depol);
-            ptm[i * 4 + j] = val;
+            /* Identity circuit M_i * F_j */
+            double _Complex ov_id = conj(meas[i][0]) * prep[j][0] + conj(meas[i][1]) * prep[j][1];
+            out_g_id[i * 4 + j] = creal(ov_id) * creal(ov_id) + cimag(ov_id) * cimag(ov_id);
+
+            /* Gate circuit M_i * E_G(F_j): pure U_chan mixed with depolarizing I/2 */
+            double _Complex psi_g[2] = {
+                U_chan[0] * prep[j][0] + U_chan[1] * prep[j][1],
+                U_chan[2] * prep[j][0] + U_chan[3] * prep[j][1]
+            };
+            double _Complex ov_g = conj(meas[i][0]) * psi_g[0] + conj(meas[i][1]) * psi_g[1];
+            double p_pure = creal(ov_g) * creal(ov_g) + cimag(ov_g) * cimag(ov_g);
+            out_g_gate[i * 4 + j] = (1.0 - depol) * p_pure + 0.5 * depol;
         }
     }
 }
@@ -412,9 +461,18 @@ int moonlab_gst_reconstruct_1q(const double _Complex U_actual[4],
                                double depol_noise,
                                moonlab_gst_result_t* out) {
     if (!U_actual || !U_ideal || !out) return -1;
-    double r_ideal[16];
-    compute_ptm_1q(U_actual, depol_noise, out->ptm);
-    compute_ptm_1q(U_ideal, 0.0, r_ideal);
+    /* 1) Query black-box circuit oracle for 16 identity + 16 gate IC outcome probabilities */
+    double g_id[16], g_gate[16];
+    simulate_ic_circuit_probs(U_actual, depol_noise, g_id, g_gate);
+
+    /* 2) Reconstruct PTM strictly via LGST Gram-matrix inversion from probabilities ONLY! */
+    if (moonlab_gst_lgst_from_probs(g_id, g_gate, out->ptm) != 0) return -1;
+
+    /* 3) Compute ideal target PTM from U_ideal (for process fidelity & diamond estimate) */
+    double g_ideal_id[16], g_ideal_gate[16], r_ideal[16];
+    simulate_ic_circuit_probs(U_ideal, 0.0, g_ideal_id, g_ideal_gate);
+    if (moonlab_gst_lgst_from_probs(g_ideal_id, g_ideal_gate, r_ideal) != 0) return -1;
+
     double tr = 0.0, frob2 = 0.0;
     for (int i = 0; i < 16; ++i) {
         tr += r_ideal[i] * out->ptm[i];
