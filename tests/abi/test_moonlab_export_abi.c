@@ -90,23 +90,6 @@ typedef int (*moonlab_qwz_chern_fn)(double m, size_t N, double* out_chern);
 typedef int (*moonlab_qrng_get_status_fn)(moonlab_qrng_status_t* status);
 _Static_assert(sizeof(moonlab_qrng_status_t) == 72, "QRNG status ABI size changed");
 
-/* Layout mirror of moonlab_anneal_summary_v1.  This test deliberately does
- * not include the producer header: it behaves like a downstream dlsym client. */
-typedef struct {
-    uint64_t effective_seed;
-    uint64_t best_bitstring;
-    uint64_t most_likely_bitstring;
-    uint64_t ground_bitstring;
-    size_t ground_degeneracy;
-    double best_energy;
-    double ground_energy;
-    double expected_energy;
-    double success_probability;
-    double residual_energy;
-    double problem_gap;
-    double final_norm;
-} moonlab_anneal_summary_v1;
-
 static const char* const LIB_CANDIDATES[] = {
 #if defined(_WIN32)
     "libquantumsim.dll",
