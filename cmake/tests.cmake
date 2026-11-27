@@ -164,9 +164,9 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
 
     # NIST ACVP FIPS 204 raw KeyGen interoperability (44/65/87).
     add_executable(test_mldsa_acvp_keygen tests/unit/test_mldsa_acvp_keygen.c)
-    target_link_libraries(test_mldsa_acvp_keygen PRIVATE quantumsim OpenSSL::Crypto ${MATH_LIBRARY})
+    target_link_libraries(test_mldsa_acvp_keygen PRIVATE quantumsim ${MATH_LIBRARY})
     add_test(NAME unit_mldsa_acvp_keygen COMMAND test_mldsa_acvp_keygen)
-    set_tests_properties(unit_mldsa_acvp_keygen PROPERTIES LABELS "crypto;pqc;acvp;interoperability")
+    set_tests_properties(unit_mldsa_acvp_keygen PROPERTIES LABELS "crypto;pqc;acvp;interoperability" ENVIRONMENT "MOONLAB_ACVP_DIR=/Volumes/Sukkah/neon-quantum-release-20261127-01a21e4e")
 
     # Wave 2 K4 qLDPC (BP-LSD, Relay-BP, Cultivation) + K5 IR (QASM3, QIR, ZX, Gridsynth, SABRE, QCEC)
     add_executable(test_wave2_qldpc_compiler tests/unit/test_wave2_qldpc_compiler.c)
