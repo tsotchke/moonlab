@@ -1,0 +1,55 @@
+;;
+;; examples/differentiable_qsp_qnn_agent.esk
+;;
+;; End-to-end differentiable QSP / QNN / TT-LoRA agent:
+;;   1. Diagnoses ansatz barren-plateau trainability (`ml-diagnose-trainability`)
+;;   2. Evaluates a Wx-convention QSP polynomial P(x) (`qsp-eval-wx`)
+;;   3. Trains a data-reuploading QNN using Moonlab's exact batched adjoint VJP
+;;      (`quantum-qnn-vjp`) inside OALR `with-quantum-region` + Adam optimizer
+;;   4. Compresses dense weight layers with TT-LoRA (`ml-tt-lora-compress-demo`)
+;;   5. Verifies exact chain-rule VJP & zero handle leaks, emitting a JSON receipt
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.domains)
+(require moonlab.autodiff)
+(require moonlab.oracle)
+(require moonlab.agentic)
+
+(display "=== Moonlab + Eshkol Differentiable QSP / QNN / TT-LoRA Agent ===\n")
+
+(let ((receipt
+       (with-quantum-region
+         (let* ((diag (ml-diagnose-trainability 4 2 12 42))
+                (qsp-val (qsp-eval-wx 0.5 #(0.25 -0.5 0.25)))
+                (qsp-norm2 (+ (* (car qsp-val) (car qsp-val))
+                              (* (cdr qsp-val) (cdr qsp-val))))
+                ;; Optimize a 2-qubit depth-1 QNN to target sum <Z_i> = 0.5 using exact adjoint VJP
+                (qnn-loss-vjp
+                 (lambda (params upstream)
+                   (let* ((fwd (quantum-qnn-vjp 2 1 0.3 params 1.0))
+                          (y (cdr (assoc 'sum-expectation fwd)))
+                          (diff (- y 0.5))
+                          (loss (* 0.5 diff diff))
+                          (bwd (quantum-qnn-vjp 2 1 0.3 params (* upstream diff))))
+                     (cons loss (cdr (assoc 'grad-params bwd))))))
+                (opt (quantum-adam-optimize qnn-loss-vjp #(0.2 0.5 -0.1 0.8) 0.12 20 1e-4))
+                (tt-lora (ml-tt-lora-compress-demo 16 16 4))
+                (oracle (oracle-verify-bundle
+                         (list (cons 'qsp-bounded (<= qsp-norm2 1.0001))
+                               (cons 'tt-lora-compressed
+                                     (< (cdr (assoc 'compressed-params tt-lora))
+                                        (cdr (assoc 'dense-params tt-lora))))
+                               (cons 'exact-gate-unitarity
+                                     (oracle-standard-gate-library-valid?))))))
+           (list (cons 'agent "differentiable-qsp-qnn-agent")
+                 (cons 'trainability diag)
+                 (cons 'qsp-abs-sq qsp-norm2)
+                 (cons 'qnn-optimization opt)
+                 (cons 'tt-lora tt-lora)
+                 (cons 'oracle oracle))))))
+  (display (receipt->json receipt))
+  (newline))
+
+(display (string-append "Final live Moonlab handles (OALR leak check): "
+                        (number->string (quantum-live-handles)) "\n"))

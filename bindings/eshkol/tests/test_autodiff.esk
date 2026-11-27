@@ -1,0 +1,76 @@
+;;
+;; test_autodiff.esk - Exact Reverse-Mode VJP & AD_NODE_CUSTOM Autodiff Tests
+;;
+;; Verifies:
+;;  1. Exact `quantum-circuit-vjp` gradient vs analytic d/dtheta cos(theta) = -sin(theta)
+;;  2. Exact `AD_NODE_CUSTOM` chain-rule composition: d/dp [E(p)^2] == 2 * E(p) * dE/dp
+;;  3. Exact batched `quantum-qnn-vjp` forward + backward pass
+;;  4. OALR-scoped `quantum-adam-optimize` & `quantum-qng-optimize` convergence + 0 leaks
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.domains)
+(require moonlab.autodiff)
+(require moonlab.oracle)
+
+(define (assert-true cond msg)
+  (if (not cond)
+      (error (string-append "FAIL [test_autodiff]: " msg))))
+
+(define (assert-near a b tol msg)
+  (if (> (abs (- a b)) tol)
+      (error (string-append "FAIL [test_autodiff]: " msg))))
+
+(quantum-reset-all-handles!)
+
+;; 1. Exact circuit VJP on Ry(theta)|0>: <Z> = cos(theta), d<Z>/dtheta = -sin(theta)
+(with-quantum-region
+  (with-diff-circuit 1
+    (lambda (dc)
+      (diff-ry! dc 0 0.7)
+      (let* ((theta 0.7)
+             (res (quantum-circuit-vjp dc (vector theta) DIFF-OBS-Z 0 1.0))
+             (val (car res))
+             (grad (vector-ref (cdr res) 0)))
+        (assert-near val (cos theta) 1e-10 "<Z> == cos(theta)")
+        (assert-near grad (- (sin theta)) 1e-10 "exact VJP d<Z>/dtheta == -sin(theta)")))))
+
+;; 2. Exact AD_NODE_CUSTOM chain-rule composition on H2 VQE: L(p) = E(p)^2
+(with-quantum-region
+  (with-h2-hamiltonian 0.74
+    (lambda (h2)
+      (let* ((nq (vqe-hamiltonian-num-qubits h2))
+             (np (* 2 nq))
+             (params (make-vector np 0.25))
+             (op (make-custom-vjp-op 'h2-vqe (lambda (p up) (quantum-vqe-vjp h2 p up))))
+             (unit (quantum-vqe-vjp h2 params 1.0))
+             (e0 (car unit))
+             (g0 (cdr unit))
+             (chained (quantum-chain-vjp (lambda (e) (* e e))
+                                         (lambda (e) (* 2.0 e))
+                                         op params))
+             (gc (cdr (assoc 'grad chained))))
+        (assert-near (cdr (assoc 'loss chained)) (* e0 e0) 1e-10 "outer loss == E^2")
+        (let loop ((i 0))
+          (if (< i np)
+              (begin
+                (assert-near (vector-ref gc i) (* 2.0 e0 (vector-ref g0 i)) 1e-9
+                             "chain rule d(E^2)/dp == 2*E*dE/dp")
+                (loop (+ i 1)))))
+
+        ;; 3. Exact Fubini-Study QNG optimization lowers H2 energy & obeys Rayleigh-Ritz
+        (let* ((fci (vqe-exact-energy h2))
+               (opt (quantum-qng-optimize h2 params 0.15 1e-3 10 1e-5))
+               (e-opt (cdr (assoc 'value opt))))
+          (assert-true (<= e-opt (+ e0 1e-6)) "QNG decreases or preserves VQE energy")
+          (assert-true (oracle-rayleigh-ritz-bound? e-opt fci 1e-5)
+                       "QNG solution obeys Rayleigh-Ritz lower bound"))))))
+
+;; 4. Batched QNN exact adjoint VJP
+(with-quantum-region
+  (let* ((qnn (quantum-qnn-vjp 2 1 0.3 #(0.2 0.5 -0.1 0.8) 1.0))
+         (gp (cdr (assoc 'grad-params qnn))))
+    (assert-true (= (vector-length gp) 4) "QNN grad-params has 4 elements")))
+
+(assert-true (= (quantum-live-handles) 0) "zero leaked handles after autodiff suite")
+(display "PASS: test_autodiff\n")

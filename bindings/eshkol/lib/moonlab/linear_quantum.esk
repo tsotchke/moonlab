@@ -1,0 +1,429 @@
+;;
+;; moonlab/linear_quantum.esk - HoTT Linear Quantum Type System & OALR Quantum Regions
+;;
+;; BEDROCK LAYER: Enforces the no-cloning and no-deleting theorems of quantum mechanics
+;; BOTH statically (via Eshkol's HoTT linear type annotations `Linear (QState N)`,
+;; `Linear (QReg N)`) AND dynamically (via single-use linear state tokens whose
+;; consumed flag flips atomically on every linear gate, measurement, or explicit drop).
+;;
+;; Deterministic cleanup is guaranteed by `with-quantum-region` / `call-with-quantum-region`,
+;; which pairs Eshkol's lexical OALR `(with-region ...)` arena with `ml_esk_arena_scope_begin`
+;; and `ml_esk_arena_scope_end` inside `dynamic-wind` — zero GC pauses, zero leaks,
+;; and deterministic LIFO finalization even across loops and non-local exits.
+;;
+
+(require core.capabilities)
+(require moonlab.ffi)
+
+(provide
+ ;; OALR Quantum Region Lifecycle
+ with-quantum-region
+ call-with-quantum-region
+ quantum-region-depth
+ quantum-live-handles
+ quantum-reset-all-handles!
+
+ ;; HoTT Linear QState & QReg Constructors / Predicates
+ linear-qstate?
+ linear-qreg?
+ qstate-alloc
+ qstate-alloc-gpu
+ qstate-drop!
+ qstate-num-qubits
+ qstate-remaining-qubits
+ qstate-live?
+ qstate-raw-handle
+ qreg-alloc
+ qreg-drop!
+ qreg-qubit
+ qreg-state
+ qreg-size
+
+ ;; Linear Single-Qubit Gates: (Linear (QState N)) -> (Linear (QState N))
+ apply-h
+ apply-x
+ apply-y
+ apply-z
+ apply-s
+ apply-sdg
+ apply-t
+ apply-tdg
+ apply-phase
+ apply-rx
+ apply-ry
+ apply-rz
+ apply-u3
+
+ ;; Linear Two- & Three-Qubit Gates
+ apply-cnot
+ apply-cz
+ apply-swap
+ apply-cphase
+ apply-crx
+ apply-cry
+ apply-crz
+ apply-toffoli
+ apply-fredkin
+
+ ;; Linear Pipeline Combinator
+ pipe-gates
+
+ ;; Linear Measurement: (Linear (QState N)) -> (Pair ClassicalBit (Linear (QState (- N 1))))
+ measure!
+ measure-all!
+
+ ;; Read-Only Borrowed Observations (non-consuming)
+ borrow-expect-z
+ borrow-expect-x
+ borrow-expect-y
+ borrow-corr-zz
+ borrow-prob
+ borrow-amp
+ borrow-norm-sq
+ borrow-bipartite-entropy
+ borrow-state-view
+ borrow-fidelity)
+
+;; ===========================================================================
+;; 1. OALR Quantum Region Lifecycle
+;; ===========================================================================
+
+(define (quantum-region-depth)
+  "Return the current lexical OALR quantum region nesting depth."
+  (ml-arena-scope-depth-raw))
+
+(define (quantum-live-handles)
+  "Return the total number of live Moonlab handles across all shim tables."
+  (ml-live-handle-count-raw))
+
+(define (quantum-reset-all-handles!)
+  "Emergency/test reset releasing all live handles in the shim."
+  (ml-reset-all-handles-raw))
+
+(define (call-with-quantum-region thunk)
+  "Execute (thunk) inside an OALR lexical quantum region. Every Moonlab handle
+   allocated inside the region is deterministically freed in LIFO order on exit,
+   even when an error or non-local exit occurs."
+  (capability-require! 'ffi 'call-with-quantum-region)
+  (let ((scope-id -1))
+    (dynamic-wind
+      (lambda ()
+        (set! scope-id (moonlab-check-handle! "arena-scope-begin"
+                                              (ml-arena-scope-begin-raw))))
+      (lambda ()
+        (with-region 'quantum-region
+          (thunk)))
+      (lambda ()
+        (if (> scope-id 0)
+            (begin
+              (ml-arena-scope-end-raw scope-id)
+              (set! scope-id -1)))))))
+
+(define-syntax with-quantum-region
+  (syntax-rules ()
+    ((with-quantum-region body ...)
+     (call-with-quantum-region (lambda () body ...)))))
+
+;; ===========================================================================
+;; 2. Linear Quantum State Token Representation
+;;    Layout: #('linear-qstate raw-handle total-qubits remaining-qubits consumed? measured-mask)
+;; ===========================================================================
+
+(define (make-linear-qstate-token handle total-n remaining-n measured-mask)
+  (let ((tok (make-vector 6 #f)))
+    (vector-set! tok 0 'linear-qstate)
+    (vector-set! tok 1 handle)
+    (vector-set! tok 2 total-n)
+    (vector-set! tok 3 remaining-n)
+    (vector-set! tok 4 #f)
+    (vector-set! tok 5 measured-mask)
+    tok))
+
+(define (linear-qstate? x)
+  (and (vector? x)
+       (= (vector-length x) 6)
+       (eq? (vector-ref x 0) 'linear-qstate)))
+
+(define (qstate-live? qs)
+  (and (linear-qstate? qs)
+       (not (vector-ref qs 4))
+       (> (vector-ref qs 1) 0)))
+
+(define (assert-linear-live! op-name qs)
+  (if (not (linear-qstate? qs))
+      (error (string-append "linear_quantum: " op-name " expected a Linear QState")))
+  (if (vector-ref qs 4)
+      (error (string-append "linear_quantum: NO-CLONING VIOLATION in " op-name
+                            " — linear quantum state was already consumed!")))
+  (vector-ref qs 1))
+
+(define (assert-qubit-unmeasured! op-name qs q)
+  (let ((total-n (vector-ref qs 2))
+        (mask (vector-ref qs 5)))
+    (if (or (< q 0) (>= q total-n))
+        (error (string-append "linear_quantum: " op-name " qubit index out of bounds")))
+    (if (not (= (bitwise-and mask (arithmetic-shift 1 q)) 0))
+        (error (string-append "linear_quantum: " op-name
+                              " cannot apply gate to already-measured qubit")))))
+
+(define (consume-and-advance! op-name qs)
+  "Atomically consume linear token qs and return a fresh linear token owning the handle."
+  (let ((h (assert-linear-live! op-name qs))
+        (total-n (vector-ref qs 2))
+        (rem-n (vector-ref qs 3))
+        (mask (vector-ref qs 5)))
+    (vector-set! qs 4 #t)
+    (make-linear-qstate-token h total-n rem-n mask)))
+
+(define (qstate-alloc (n : integer)) : (Linear (QState N))
+  "Allocate an n-qubit linear quantum state |0...0> registered in the active OALR region."
+  (capability-require! 'ffi 'qstate-alloc)
+  (let ((h (moonlab-check-handle! "qstate-alloc" (ml-state-create-raw n))))
+    (make-linear-qstate-token h n n 0)))
+
+(define (qstate-alloc-gpu (n : integer)) : (Linear (QState N))
+  "Allocate an n-qubit linear quantum state preferring GPU dispatch when available."
+  (capability-require! 'ffi 'qstate-alloc-gpu)
+  (let ((h (moonlab-check-handle! "qstate-alloc-gpu" (ml-state-create-gpu-raw n))))
+    (make-linear-qstate-token h n n 0)))
+
+(define (qstate-drop! (qs : (Linear (QState N)))) : void
+  "Explicitly consume and release a linear quantum state (linear elimination)."
+  (let ((h (assert-linear-live! "qstate-drop!" qs)))
+    (vector-set! qs 4 #t)
+    (ml-state-destroy-raw h)))
+
+(define (qstate-num-qubits qs)
+  (assert-linear-live! "qstate-num-qubits" qs)
+  (vector-ref qs 2))
+
+(define (qstate-remaining-qubits qs)
+  (assert-linear-live! "qstate-remaining-qubits" qs)
+  (vector-ref qs 3))
+
+(define (qstate-raw-handle qs)
+  "Borrow the underlying opaque i64 handle without consuming qs."
+  (assert-linear-live! "qstate-raw-handle" qs))
+
+;; ===========================================================================
+;; 3. Linear QReg (Typed Register of Qubit Wires + Owned Linear QState)
+;;    Layout: #('linear-qreg qstate size)
+;; ===========================================================================
+
+(define (linear-qreg? x)
+  (and (vector? x)
+       (= (vector-length x) 3)
+       (eq? (vector-ref x 0) 'linear-qreg)))
+
+(define (qreg-alloc (n : integer)) : (Linear (QReg N))
+  (let ((r (make-vector 3 #f)))
+    (vector-set! r 0 'linear-qreg)
+    (vector-set! r 1 (qstate-alloc n))
+    (vector-set! r 2 n)
+    r))
+
+(define (qreg-size reg)
+  (if (not (linear-qreg? reg)) (error "linear_quantum: qreg-size expected QReg"))
+  (vector-ref reg 2))
+
+(define (qreg-qubit reg idx)
+  (if (or (not (linear-qreg? reg)) (< idx 0) (>= idx (vector-ref reg 2)))
+      (error "linear_quantum: qreg-qubit index out of range"))
+  idx)
+
+(define (qreg-state reg)
+  "Extract the linear QState from a QReg (moving ownership out of the register)."
+  (if (not (linear-qreg? reg)) (error "linear_quantum: qreg-state expected QReg"))
+  (let ((qs (vector-ref reg 1)))
+    (if (not qs) (error "linear_quantum: QReg linear state already moved"))
+    (vector-set! reg 1 #f)
+    qs))
+
+(define (qreg-drop! reg)
+  (qstate-drop! (qreg-state reg)))
+
+;; ===========================================================================
+;; 4. Linear Gate Combinators (Consume Old Token -> Return Fresh Linear Token)
+;; ===========================================================================
+
+(define (apply-1q op-name raw-fn qs q)
+  (let ((h (assert-linear-live! op-name qs)))
+    (assert-qubit-unmeasured! op-name qs q)
+    (moonlab-check-rc! op-name (raw-fn h q))
+    (consume-and-advance! op-name qs)))
+
+(define (apply-1q-angle op-name raw-fn qs q theta)
+  (let ((h (assert-linear-live! op-name qs)))
+    (assert-qubit-unmeasured! op-name qs q)
+    (moonlab-check-rc! op-name (raw-fn h q (exact->inexact theta)))
+    (consume-and-advance! op-name qs)))
+
+(define (apply-2q op-name raw-fn qs a b)
+  (let ((h (assert-linear-live! op-name qs)))
+    (assert-qubit-unmeasured! op-name qs a)
+    (assert-qubit-unmeasured! op-name qs b)
+    (if (= a b) (error (string-append "linear_quantum: " op-name " requires distinct qubits")))
+    (moonlab-check-rc! op-name (raw-fn h a b))
+    (consume-and-advance! op-name qs)))
+
+(define (apply-2q-angle op-name raw-fn qs a b theta)
+  (let ((h (assert-linear-live! op-name qs)))
+    (assert-qubit-unmeasured! op-name qs a)
+    (assert-qubit-unmeasured! op-name qs b)
+    (if (= a b) (error (string-append "linear_quantum: " op-name " requires distinct qubits")))
+    (moonlab-check-rc! op-name (raw-fn h a b (exact->inexact theta)))
+    (consume-and-advance! op-name qs)))
+
+(define (apply-h (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-h" ml-state-h-raw qs q))
+(define (apply-x (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-x" ml-state-x-raw qs q))
+(define (apply-y (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-y" ml-state-y-raw qs q))
+(define (apply-z (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-z" ml-state-z-raw qs q))
+(define (apply-s (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-s" ml-state-s-raw qs q))
+(define (apply-sdg (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-sdg" ml-state-sdg-raw qs q))
+(define (apply-t (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-t" ml-state-t-raw qs q))
+(define (apply-tdg (qs : (Linear (QState N))) q) : (Linear (QState N)) (apply-1q "apply-tdg" ml-state-tdg-raw qs q))
+
+(define (apply-phase (qs : (Linear (QState N))) q theta) : (Linear (QState N))
+  (apply-1q-angle "apply-phase" ml-state-phase-raw qs q theta))
+(define (apply-rx (qs : (Linear (QState N))) q theta) : (Linear (QState N))
+  (apply-1q-angle "apply-rx" ml-state-rx-raw qs q theta))
+(define (apply-ry (qs : (Linear (QState N))) q theta) : (Linear (QState N))
+  (apply-1q-angle "apply-ry" ml-state-ry-raw qs q theta))
+(define (apply-rz (qs : (Linear (QState N))) q theta) : (Linear (QState N))
+  (apply-1q-angle "apply-rz" ml-state-rz-raw qs q theta))
+
+(define (apply-u3 (qs : (Linear (QState N))) q theta phi lam) : (Linear (QState N))
+  (let ((h (assert-linear-live! "apply-u3" qs)))
+    (assert-qubit-unmeasured! "apply-u3" qs q)
+    (moonlab-check-rc! "apply-u3"
+                       (ml-state-u3-raw h q (exact->inexact theta)
+                                        (exact->inexact phi) (exact->inexact lam)))
+    (consume-and-advance! "apply-u3" qs)))
+
+(define (apply-cnot (qs : (Linear (QState N))) ctrl targ) : (Linear (QState N))
+  (apply-2q "apply-cnot" ml-state-cnot-raw qs ctrl targ))
+(define (apply-cz (qs : (Linear (QState N))) a b) : (Linear (QState N))
+  (apply-2q "apply-cz" ml-state-cz-raw qs a b))
+(define (apply-swap (qs : (Linear (QState N))) a b) : (Linear (QState N))
+  (apply-2q "apply-swap" ml-state-swap-raw qs a b))
+(define (apply-cphase (qs : (Linear (QState N))) ctrl targ theta) : (Linear (QState N))
+  (apply-2q-angle "apply-cphase" ml-state-cphase-raw qs ctrl targ theta))
+(define (apply-crx (qs : (Linear (QState N))) ctrl targ theta) : (Linear (QState N))
+  (apply-2q-angle "apply-crx" ml-state-crx-raw qs ctrl targ theta))
+(define (apply-cry (qs : (Linear (QState N))) ctrl targ theta) : (Linear (QState N))
+  (apply-2q-angle "apply-cry" ml-state-cry-raw qs ctrl targ theta))
+(define (apply-crz (qs : (Linear (QState N))) ctrl targ theta) : (Linear (QState N))
+  (apply-2q-angle "apply-crz" ml-state-crz-raw qs ctrl targ theta))
+
+(define (apply-toffoli (qs : (Linear (QState N))) c1 c2 targ) : (Linear (QState N))
+  (let ((h (assert-linear-live! "apply-toffoli" qs)))
+    (assert-qubit-unmeasured! "apply-toffoli" qs c1)
+    (assert-qubit-unmeasured! "apply-toffoli" qs c2)
+    (assert-qubit-unmeasured! "apply-toffoli" qs targ)
+    (moonlab-check-rc! "apply-toffoli" (ml-state-toffoli-raw h c1 c2 targ))
+    (consume-and-advance! "apply-toffoli" qs)))
+
+(define (apply-fredkin (qs : (Linear (QState N))) ctrl t1 t2) : (Linear (QState N))
+  (let ((h (assert-linear-live! "apply-fredkin" qs)))
+    (assert-qubit-unmeasured! "apply-fredkin" qs ctrl)
+    (assert-qubit-unmeasured! "apply-fredkin" qs t1)
+    (assert-qubit-unmeasured! "apply-fredkin" qs t2)
+    (moonlab-check-rc! "apply-fredkin" (ml-state-fredkin-raw h ctrl t1 t2))
+    (consume-and-advance! "apply-fredkin" qs)))
+
+(define (pipe-gates qs gate-fns)
+  "Thread a linear quantum state cleanly through a list of linear gate transforms
+   (lambda (s) ...), consuming each intermediate state exactly once."
+  (if (null? gate-fns)
+      qs
+      (pipe-gates ((car gate-fns) qs) (cdr gate-fns))))
+
+;; ===========================================================================
+;; 5. Linear Measurement: Consumes (Linear (QState N)) -> (Pair Bit (Linear (QState N-1)))
+;; ===========================================================================
+
+(define (measure! (qs : (Linear (QState N))) q) : (Pair ClassicalBit (Linear (QState (- N 1))))
+  "Projectively measure qubit q in the computational basis.
+   Consumes the linear state qs and returns (cons bit next-qs) where next-qs tracks
+   remaining unmeasured qubits = (- N 1) and records q as collapsed."
+  (let ((h (assert-linear-live! "measure!" qs)))
+    (assert-qubit-unmeasured! "measure!" qs q)
+    (let* ((bit (moonlab-check-rc! "measure!" (ml-state-measure-raw h q)))
+           (total-n (vector-ref qs 2))
+           (rem-n (- (vector-ref qs 3) 1))
+           (new-mask (bitwise-ior (vector-ref qs 5) (arithmetic-shift 1 q))))
+      (vector-set! qs 4 #t)
+      (cons (if (> bit 0.5) 1 0)
+            (make-linear-qstate-token h total-n rem-n new-mask)))))
+
+(define (measure-all! qs)
+  "Measure all remaining unmeasured qubits in ascending order, dropping the state and
+   returning a list of classical bits (0 or 1)."
+  (let ((total-n (qstate-num-qubits qs)))
+    (let loop ((q 0) (cur qs) (acc '()))
+      (if (= q total-n)
+          (begin
+            (qstate-drop! cur)
+            (reverse acc))
+          (let ((mask (vector-ref cur 5)))
+            (if (= (bitwise-and mask (arithmetic-shift 1 q)) 0)
+                (let ((res (measure! cur q)))
+                  (loop (+ q 1) (cdr res) (cons (car res) acc)))
+                (loop (+ q 1) cur acc)))))))
+
+;; ===========================================================================
+;; 6. Read-Only Borrowed Observations (Inspect State Without Consuming)
+;; ===========================================================================
+
+(define (borrow-expect-z qs q)
+  (let ((h (assert-linear-live! "borrow-expect-z" qs)))
+    (moonlab-check-real! "borrow-expect-z" (ml-state-expect-z-raw h q))))
+
+(define (borrow-expect-x qs q)
+  (let ((h (assert-linear-live! "borrow-expect-x" qs)))
+    (moonlab-check-real! "borrow-expect-x" (ml-state-expect-x-raw h q))))
+
+(define (borrow-expect-y qs q)
+  (let ((h (assert-linear-live! "borrow-expect-y" qs)))
+    (moonlab-check-real! "borrow-expect-y" (ml-state-expect-y-raw h q))))
+
+(define (borrow-corr-zz qs q0 q1)
+  (let ((h (assert-linear-live! "borrow-corr-zz" qs)))
+    (moonlab-check-real! "borrow-corr-zz" (ml-state-corr-zz-raw h q0 q1))))
+
+(define (borrow-prob qs basis-idx)
+  (let ((h (assert-linear-live! "borrow-prob" qs)))
+    (moonlab-check-real! "borrow-prob" (ml-state-prob-raw h basis-idx))))
+
+(define (borrow-amp qs basis-idx)
+  "Return (re . im) complex amplitude at basis-idx without consuming qs."
+  (let ((h (assert-linear-live! "borrow-amp" qs)))
+    (cons (moonlab-check-real! "borrow-amp-re" (ml-state-amp-re-raw h basis-idx))
+          (moonlab-check-real! "borrow-amp-im" (ml-state-amp-im-raw h basis-idx)))))
+
+(define (borrow-norm-sq qs)
+  (let ((h (assert-linear-live! "borrow-norm-sq" qs)))
+    (moonlab-check-real! "borrow-norm-sq" (ml-state-norm-sq-raw h))))
+
+(define (borrow-bipartite-entropy qs num-qubits-a)
+  (let ((h (assert-linear-live! "borrow-bipartite-entropy" qs)))
+    (moonlab-check-real! "borrow-bipartite-entropy"
+                         (ml-state-bipartite-entropy-raw h num-qubits-a))))
+
+(define (borrow-state-view qs)
+  "Return zero-copy interleaved f64 buffer view metadata for Eshkol/StableHLO/GPU interop."
+  (let* ((h (assert-linear-live! "borrow-state-view" qs))
+         (n (vector-ref qs 2))
+         (dim (arithmetic-shift 1 n))
+         (ptr (ml-state-data-ptr-raw h))
+         (len (ml-state-data-len-f64-raw h)))
+    (list (cons 'data-ptr ptr)
+          (cons 'total-f64 len)
+          (cons 'shape (list dim 2))
+          (cons 'dtype 'complex128)
+          (cons 'byte-stride 16))))
+
+(define (borrow-fidelity qs-a qs-b)
+  (let ((ha (assert-linear-live! "borrow-fidelity" qs-a))
+        (hb (assert-linear-live! "borrow-fidelity" qs-b)))
+    (moonlab-check-real! "borrow-fidelity" (ml-state-fidelity-raw ha hb))))

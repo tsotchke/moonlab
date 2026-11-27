@@ -1,0 +1,313 @@
+;;
+;; moonlab/planner.esk - Adaptive Simulation Strategist & Active-Inference Planner
+;;
+;; Cleanly layered ON TOP of the OALR + HoTT linear quantum bedrock (`linear_quantum.esk`),
+;; K0-K6 kernels (`kernels.esk`), and Eshkol's native Consciousness Engine
+;; (Factor Graphs, Variational/Expected Free Energy, Symbolic Knowledge Base).
+;;
+;; Inspects circuit features (qubit count, Clifford fraction, T-count/non-Clifford density,
+;; estimated entanglement entropy, hardware capabilities) and uses active-inference
+;; expected free energy (EFE) to autonomously choose and justify backend routing across:
+;;   0: statevector        (exact dense CPU)
+;;   1: gpu-statevector    (exact dense GPU/Metal/CUDA/Vulkan)
+;;   2: clifford-stabilizer (exact CHP/tableau for Clifford circuits)
+;;   3: ca-mps             (Clifford-Augmented MPS for moderate T-count + 1D entanglement)
+;;   4: limdd              (decision-diagram exact/pruned K0 non-dense)
+;;   5: pauli-sparse       (K1 wide symplectic SPD up to 1024 qubits)
+;;   6: compressed-ooc     (K0 compressed / out-of-core dense for memory-bound regimes)
+;;
+
+(require moonlab.ffi)
+(require moonlab.linear_quantum)
+(require moonlab.kernels)
+
+(provide
+ ;; Circuit Feature Extraction
+ make-circuit-profile
+ analyze-qasm3-profile
+
+ ;; Active-Inference Backend Selection (Eshkol Factor Graph + EFE)
+ planner-select-backend
+ planner-score-backends
+ planner-make-knowledge-base
+ planner-record-decision!
+ planner-query-decisions
+
+ ;; Autonomous Execution with Verifiable Error Budgets
+ planner-execute-profile)
+
+;; ===========================================================================
+;; 1. Circuit Structural Profile
+;; ===========================================================================
+
+(define (make-circuit-profile num-qubits clifford-fraction t-count est-entropy
+                              error-budget memory-budget-bytes)
+  "Construct a structured circuit profile alist for backend planning."
+  (list (cons 'num-qubits num-qubits)
+        (cons 'clifford-fraction (exact->inexact clifford-fraction))
+        (cons 't-count t-count)
+        (cons 'est-entropy (exact->inexact est-entropy))
+        (cons 'error-budget (exact->inexact error-budget))
+        (cons 'memory-budget-bytes memory-budget-bytes)))
+
+(define (string-contains-ci? hay needle)
+  (let ((hlen (string-length hay))
+        (nlen (string-length needle)))
+    (if (> nlen hlen)
+        #f
+        (let loop ((i 0))
+          (if (> (+ i nlen) hlen)
+              #f
+              (if (string=? (substring hay i (+ i nlen)) needle)
+                  #t
+                  (loop (+ i 1))))))))
+
+(define (count-occurrences str tok)
+  (let ((slen (string-length str))
+        (tlen (string-length tok)))
+    (if (or (= tlen 0) (> tlen slen))
+        0
+        (let loop ((i 0) (acc 0))
+          (if (> (+ i tlen) slen)
+              acc
+              (if (string=? (substring str i (+ i tlen)) tok)
+                  (loop (+ i tlen) (+ acc 1))
+                  (loop (+ i 1) acc)))))))
+
+(define (analyze-qasm3-profile qasm-src error-budget memory-budget-bytes)
+  "Parse an OpenQASM 3.0 circuit via Moonlab K5 IR and extract its structural
+   profile (qubit count, op count, Clifford fraction, T/rotation density, entropy est)."
+  (call-with-quantum-region
+   (lambda ()
+     (with-parsed-qasm3
+      qasm-src
+      (lambda (ir-h)
+        (let* ((nq (ir-num-qubits ir-h))
+               (nops (ir-num-ops ir-h))
+               (t-est (+ (count-occurrences qasm-src "t ")
+                         (count-occurrences qasm-src "tdg ")
+                         (count-occurrences qasm-src "rx(")
+                         (count-occurrences qasm-src "ry(")
+                         (count-occurrences qasm-src "rz(")))
+               (cx-est (+ (count-occurrences qasm-src "cx ")
+                          (count-occurrences qasm-src "cz ")))
+               (non-cliff (if (> t-est nops) nops t-est))
+               (cliff-frac (if (> nops 0)
+                               (max 0.0 (- 1.0 (/ (exact->inexact non-cliff)
+                                                  (exact->inexact nops))))
+                               1.0))
+               (ent-est (min (* 0.5 (exact->inexact nq))
+                             (* 0.65 (exact->inexact cx-est)))))
+          (make-circuit-profile nq cliff-frac non-cliff ent-est
+                                error-budget memory-budget-bytes)))))))
+
+;; ===========================================================================
+;; 2. Active-Inference Backend Selection via Eshkol Factor Graph + EFE
+;; ===========================================================================
+
+(define BACKEND-NAMES
+  '#("statevector"
+     "gpu-statevector"
+     "clifford-stabilizer"
+     "ca-mps"
+     "limdd"
+     "pauli-sparse"
+     "compressed-ooc"))
+
+(define (backend-regime-index profile caps)
+  "Classify circuit into discrete hidden physical regime state (0..3):
+     0 = small-exact (n <= 18, fits easily in exact statevector)
+     1 = clifford-dominated (clifford_frac >= 0.999 and t_count == 0)
+     2 = moderate-entanglement-tn (n > 18, est_entropy <= 6.0)
+     3 = wide-or-memory-bound (n > 26 or memory-constrained)"
+  (let ((nq (cdr (assoc 'num-qubits profile)))
+        (cf (cdr (assoc 'clifford-fraction profile)))
+        (tc (cdr (assoc 't-count profile)))
+        (ent (cdr (assoc 'est-entropy profile))))
+    (cond
+      ((and (>= cf 0.999) (= tc 0) (> nq 12)) 1)
+      ((<= nq 18) 0)
+      ((and (> nq 18) (<= ent 6.0) (<= nq 64)) 2)
+      (else 3))))
+
+(define (backend-utility-log-prob backend-idx profile caps)
+  "Compute physically grounded log-likelihood / utility score for each backend
+   conditioned on the circuit profile and live hardware capability flags."
+  (let* ((nq (cdr (assoc 'num-qubits profile)))
+         (cf (cdr (assoc 'clifford-fraction profile)))
+         (tc (cdr (assoc 't-count profile)))
+         (ent (cdr (assoc 'est-entropy profile)))
+         (err-b (cdr (assoc 'error-budget profile)))
+         (has-gpu (or (cdr (assoc 'gpu-metal caps))
+                      (cdr (assoc 'gpu-cuda caps))
+                      (cdr (assoc 'gpu-vulkan caps))))
+         (mem-need (if (< nq 32) (* 16 (arithmetic-shift 1 nq)) 1000000000000))
+         (mem-cap (cdr (assoc 'memory-budget-bytes profile))))
+    (cond
+      ;; 0: exact CPU statevector
+      ((= backend-idx 0)
+       (cond
+         ((> nq 28) -20.0)
+         ((> mem-need mem-cap) -12.0)
+         ((<= nq 14) -0.15)
+         ((<= nq 22) -0.65)
+         (else -3.5)))
+      ;; 1: GPU statevector
+      ((= backend-idx 1)
+       (cond
+         ((not has-gpu) -25.0)
+         ((or (< nq 14) (> nq 28)) -6.0)
+         ((> mem-need mem-cap) -10.0)
+         (else -0.10)))
+      ;; 2: Clifford / Stabilizer tableau
+      ((= backend-idx 2)
+       (if (and (>= cf 0.999) (= tc 0))
+           -0.05
+           -25.0))
+      ;; 3: Clifford-Augmented MPS (CA-MPS)
+      ((= backend-idx 3)
+       (cond
+         ((and (> nq 16) (<= ent 6.0) (<= tc 64)) -0.20)
+         ((<= ent 4.0) -1.2)
+         (else -5.5)))
+      ;; 4: K0 LIMDD
+      ((= backend-idx 4)
+       (cond
+         ((and (> nq 16) (>= cf 0.75) (<= err-b 1e-6)) -0.45)
+         ((<= nq 24) -1.8)
+         (else -4.0)))
+      ;; 5: K1 Wide Symplectic SPD (Pauli-Sparse)
+      ((= backend-idx 5)
+       (cond
+         ((and (> nq 26) (>= err-b 1e-4)) -0.25)
+         ((> nq 40) -0.15)
+         (else -4.5)))
+      ;; 6: K0 Compressed-OOC
+      ((= backend-idx 6)
+       (if (and (> mem-need mem-cap) (<= nq 30))
+           -0.55
+           -4.0))
+      (else -30.0))))
+
+(define (planner-score-backends profile)
+  "Construct an Eshkol Active-Inference Factor Graph over (regime, action=backend)
+   variables, run loopy belief propagation (`fg-infer!`), and compute Expected Free
+   Energy (`expected-free-energy`) for every candidate Moonlab backend."
+  (let* ((caps (moonlab-capabilities))
+         (regime (backend-regime-index profile caps))
+         ;; Var 0: hidden regime (4 states), Var 1: backend action (7 states)
+         (fg (make-factor-graph 2 #(4 7)))
+         (regime-cpt (make-vector 4 -3.0))
+         (action-cpt (make-vector 7 -5.0)))
+    (vector-set! regime-cpt regime -0.05)
+    (fg-add-factor! fg #(0) regime-cpt)
+    (let loop ((b 0))
+      (if (< b 7)
+          (begin
+            (vector-set! action-cpt b (backend-utility-log-prob b profile caps))
+            (loop (+ b 1)))))
+    (fg-add-factor! fg #(1) action-cpt)
+    (fg-infer! fg 10)
+    (let ((vfe (free-energy fg)))
+      (let score-loop ((b 0) (acc '()))
+        (if (= b 7)
+            (list (cons 'variational-free-energy vfe)
+                  (cons 'regime regime)
+                  (cons 'capabilities caps)
+                  (cons 'scores (reverse acc)))
+            (let* ((efe (expected-free-energy fg 1 b))
+                   (util (vector-ref action-cpt b))
+                   (combined (- efe (* 0.5 util))))
+              (score-loop (+ b 1)
+                          (cons (list (cons 'backend-id b)
+                                      (cons 'backend (vector-ref BACKEND-NAMES b))
+                                      (cons 'efe efe)
+                                      (cons 'log-utility util)
+                                      (cons 'score combined))
+                                acc))))))))
+
+(define (planner-select-backend profile)
+  "Autonomously select the optimal Moonlab backend minimizing active-inference
+   Expected Free Energy (EFE) subject to hardware capabilities and error budget."
+  (let* ((report (planner-score-backends profile))
+         (scores (cdr (assoc 'scores report)))
+         (best (let pick ((rest (cdr scores)) (cur (car scores)))
+                 (if (null? rest)
+                     cur
+                     (let ((cand (car rest)))
+                       (if (< (cdr (assoc 'score cand)) (cdr (assoc 'score cur)))
+                           (pick (cdr rest) cand)
+                           (pick (cdr rest) cur)))))))
+    (list (cons 'selected-backend (cdr (assoc 'backend best)))
+          (cons 'selected-id (cdr (assoc 'backend-id best)))
+          (cons 'selected-efe (cdr (assoc 'efe best)))
+          (cons 'selected-score (cdr (assoc 'score best)))
+          (cons 'variational-free-energy (cdr (assoc 'variational-free-energy report)))
+          (cons 'regime (cdr (assoc 'regime report)))
+          (cons 'error-budget (cdr (assoc 'error-budget profile)))
+          (cons 'all-candidates scores))))
+
+;; ===========================================================================
+;; 3. Symbolic Knowledge Base for Telemetry & Verified Migration Decisions
+;; ===========================================================================
+
+(define (planner-make-knowledge-base)
+  "Create an Eshkol symbolic Knowledge Base tracking backend selection history."
+  (make-kb))
+
+(define (planner-record-decision! kb task-name profile decision)
+  "Assert structured symbolic facts about a backend routing decision into kb."
+  (let ((backend (cdr (assoc 'selected-backend decision)))
+        (nq (cdr (assoc 'num-qubits profile)))
+        (regime (cdr (assoc 'regime decision))))
+    (kb-assert! kb (make-fact 'selected-backend task-name backend))
+    (kb-assert! kb (make-fact 'task-qubits task-name nq))
+    (kb-assert! kb (make-fact 'task-regime task-name regime))
+    kb))
+
+(define (planner-query-decisions kb task-name)
+  "Query recorded backend decisions for task-name from Eshkol's symbolic KB."
+  (kb-query kb (make-fact 'selected-backend task-name ?backend)))
+
+;; ===========================================================================
+;; 4. Autonomous Backend Execution Inside OALR Quantum Region
+;; ===========================================================================
+
+(define (planner-execute-profile qasm-src error-budget memory-budget-bytes seed)
+  "End-to-end adaptive simulation strategist:
+     1. Parse OpenQASM 3.0 & extract structural circuit features
+     2. Score all 7 Moonlab backends via Eshkol Active-Inference Factor Graph + EFE
+     3. Execute deterministically inside an OALR `with-quantum-region`
+     4. Return structured receipt with telemetry & verified error bound."
+  (call-with-quantum-region
+   (lambda ()
+     (let* ((profile (analyze-qasm3-profile qasm-src error-budget memory-budget-bytes))
+            (decision (planner-select-backend profile))
+            (backend (cdr (assoc 'selected-backend decision)))
+            (nq (cdr (assoc 'num-qubits profile))))
+       (with-parsed-qasm3
+        qasm-src
+        (lambda (ir-h)
+          (let* ((nd-rep (cond
+                           ((string=? backend "statevector") ND-REP-DENSE)
+                           ((string=? backend "gpu-statevector") ND-REP-DENSE)
+                           ((string=? backend "limdd") ND-REP-LIMDD)
+                           ((string=? backend "compressed-ooc") ND-REP-COMPRESSED)
+                           (else ND-REP-ADAPTIVE)))
+                 (exec-res
+                  (with-nd-state
+                   nq nd-rep error-budget memory-budget-bytes
+                   (lambda (nd-h)
+                     (ir-execute-k0! ir-h nd-h seed)
+                     (let* ((tel (nd-telemetry nd-h))
+                            (norm2 (nd-norm-sq nd-h))
+                            (z0 (nd-expect-pauli nd-h "Z")))
+                       (list (cons 'norm-sq norm2)
+                             (cons 'expect-z0 z0)
+                             (cons 'telemetry tel)
+                             (cons 'within-error-budget
+                                   (<= (cdr (assoc 'cumulative-l2-error tel))
+                                       error-budget))))))))
+            (list (cons 'profile profile)
+                  (cons 'decision decision)
+                  (cons 'execution exec-res)))))))))

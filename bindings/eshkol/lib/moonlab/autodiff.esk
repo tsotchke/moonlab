@@ -1,0 +1,248 @@
+;;
+;; moonlab/autodiff.esk - First-Class Differentiable Quantum Programming (AD_NODE_CUSTOM)
+;;
+;; Bridges Moonlab's exact reverse-mode adjoint and analytic parameter-shift engines
+;; (`ml_esk_vjp_circuit`, `ml_esk_vjp_vqe`, `ml_esk_vjp_qnn`, Fubini-Study QNG)
+;; with Eshkol's reverse-mode autodiff (`gradient`, `derivative`, `AD_NODE_CUSTOM`).
+;;
+;; AD HONESTY CONTRACT:
+;;   Every gradient computed here uses Moonlab's exact C reverse-mode adjoint or
+;;   analytic parameter-shift engines — NEVER silent finite-difference fallbacks.
+;;
+
+(require core.capabilities)
+(require moonlab.ffi)
+(require moonlab.linear_quantum)
+
+(provide
+ ;; Observable tags for diff-circuit VJP
+ DIFF-OBS-Z DIFF-OBS-X DIFF-OBS-Y
+
+ ;; Differentiable Circuit Lifecycle & Builders
+ with-diff-circuit
+ diff-circuit-num-params
+ diff-h! diff-cnot! diff-rx! diff-ry! diff-rz!
+
+ ;; Exact Reverse-Mode VJP Primitives (return (cons value grad-vector))
+ quantum-circuit-vjp
+ quantum-vqe-vjp
+ quantum-qnn-vjp
+ quantum-vqe-natural-gradient
+
+ ;; AD_NODE_CUSTOM Composable Reverse-Mode Chain Rule
+ make-custom-vjp-op
+ custom-vjp-value
+ custom-vjp-grad
+ quantum-chain-vjp
+
+ ;; OALR-Scoped Quantum Optimizers (Adam & Quantum Natural Gradient)
+ quantum-adam-optimize
+ quantum-qng-optimize)
+
+(define DIFF-OBS-Z 0)
+(define DIFF-OBS-X 1)
+(define DIFF-OBS-Y 2)
+
+;; ===========================================================================
+;; 1. Differentiable Circuit Tape
+;; ===========================================================================
+
+(define (with-diff-circuit num-qubits proc)
+  (capability-require! 'ffi 'with-diff-circuit)
+  (let ((h (moonlab-check-handle! "diff-circuit-create"
+                                  (ml-diff-circuit-create-raw num-qubits))))
+    (dynamic-wind
+      (lambda () #f)
+      (lambda () (proc h))
+      (lambda () (ml-diff-circuit-destroy-raw h)))))
+
+(define (diff-circuit-num-params h) (ml-diff-circuit-num-params-raw h))
+(define (diff-h! h q) (moonlab-check-rc! "diff-h" (ml-diff-circuit-h-raw h q)))
+(define (diff-cnot! h c t) (moonlab-check-rc! "diff-cnot" (ml-diff-circuit-cnot-raw h c t)))
+(define (diff-rx! h q th) (moonlab-check-rc! "diff-rx" (ml-diff-circuit-rx-raw h q (exact->inexact th))))
+(define (diff-ry! h q th) (moonlab-check-rc! "diff-ry" (ml-diff-circuit-ry-raw h q (exact->inexact th))))
+(define (diff-rz! h q th) (moonlab-check-rc! "diff-rz" (ml-diff-circuit-rz-raw h q (exact->inexact th))))
+
+;; ===========================================================================
+;; 2. Exact Reverse-Mode VJP Entry Points
+;; ===========================================================================
+
+(define (quantum-circuit-vjp diff-circuit-h params obs-pauli obs-qubit upstream)
+  "Evaluate <psi(params)| O |psi(params)> and its exact O(1)-pass reverse-mode
+   adjoint VJP scaled by upstream cotangent. Returns (cons value grad-vector)."
+  (let ((n (moonlab-stage-params! params)))
+    (moonlab-check-rc! "vjp-circuit"
+                       (ml-vjp-circuit-staged-raw diff-circuit-h obs-pauli obs-qubit
+                                                  (exact->inexact upstream)))
+    (cons (ml-result-get-f64-raw 0)
+          (moonlab-read-grads n))))
+
+(define (quantum-vqe-vjp ham-h params upstream)
+  "Evaluate VQE energy E(params) and exact reverse-mode VJP upstream * dE/dparams.
+   Returns (cons energy grad-vector)."
+  (let ((n (moonlab-stage-params! params)))
+    (moonlab-check-rc! "vjp-vqe"
+                       (ml-vjp-vqe-staged-raw ham-h (exact->inexact upstream)))
+    (cons (ml-result-get-f64-raw 0)
+          (moonlab-read-grads n))))
+
+(define (quantum-qnn-vjp num-qubits depth x0 params upstream)
+  "Evaluate batched data-reuploading QNN forward + exact adjoint backward pass.
+   Returns alist with 'sum-expectation, 'grad-input0, and 'grad-params."
+  (let ((n (moonlab-stage-params! params)))
+    (moonlab-check-rc! "vjp-qnn"
+                       (ml-vjp-qnn-staged-raw num-qubits depth
+                                              (exact->inexact x0) (exact->inexact upstream)))
+    (list (cons 'sum-expectation (ml-result-get-f64-raw 0))
+          (cons 'grad-input0 (ml-result-get-f64-raw 1))
+          (cons 'grad-params (moonlab-read-grads n)))))
+
+(define (quantum-vqe-natural-gradient ham-h params regularization)
+  "Compute Fubini-Study quantum natural gradient (G + reg*I)^{-1} grad E(params).
+   Returns (cons energy natural-grad-vector)."
+  (let ((n (moonlab-stage-params! params)))
+    (moonlab-check-rc! "vqe-natural-grad"
+                       (ml-vqe-natural-grad-staged-raw ham-h (exact->inexact regularization)))
+    (cons (ml-result-get-f64-raw 0)
+          (moonlab-read-grads n))))
+
+;; ===========================================================================
+;; 3. Composable AD_NODE_CUSTOM Operator & Exact Chain-Rule Composition
+;; ===========================================================================
+
+(define (make-custom-vjp-op name vjp-fn)
+  "Wrap a reverse-mode VJP primitive (lambda (params upstream) -> (cons val grad))
+   as a first-class composable AD_NODE_CUSTOM operator descriptor."
+  (list (cons 'kind 'ad-node-custom)
+        (cons 'name name)
+        (cons 'vjp vjp-fn)))
+
+(define (custom-vjp-value op params)
+  (car ((cdr (assoc 'vjp op)) params 1.0)))
+
+(define (custom-vjp-grad op params)
+  (cdr ((cdr (assoc 'vjp op)) params 1.0)))
+
+(define (quantum-chain-vjp outer-fn outer-deriv-fn quantum-op params)
+  "Exact reverse-mode chain rule for composite loss L(params) = outer(E(params)):
+     1. Forward + inner local VJP via Moonlab exact adjoint: (E, dE/dp)
+     2. Outer pullback: upstream = outer'(E)  (e.g. from Eshkol's `(derivative outer-fn)`)
+     3. Total gradient: dL/dp = upstream * dE/dp
+   Returns alist with 'loss, 'quantum-value, 'upstream, and 'grad."
+  (let* ((vjp-fn (cdr (assoc 'vjp quantum-op)))
+         (unit-res (vjp-fn params 1.0))
+         (q-val (car unit-res))
+         (local-grad (cdr unit-res))
+         (loss (outer-fn q-val))
+         (upstream (exact->inexact (outer-deriv-fn q-val)))
+         (n (vector-length local-grad))
+         (total-grad (make-vector n 0.0)))
+    (let loop ((i 0))
+      (if (< i n)
+          (begin
+            (vector-set! total-grad i (* upstream (vector-ref local-grad i)))
+            (loop (+ i 1)))))
+    (list (cons 'loss loss)
+          (cons 'quantum-value q-val)
+          (cons 'upstream upstream)
+          (cons 'grad total-grad))))
+
+;; ===========================================================================
+;; 4. OALR-Scoped Quantum Optimizers (Zero-Leak Adam & QNG Loops)
+;; ===========================================================================
+
+(define (vector-copy-f64 v)
+  (let* ((n (vector-length v))
+         (out (make-vector n 0.0)))
+    (let loop ((i 0))
+      (if (< i n)
+          (begin (vector-set! out i (exact->inexact (vector-ref v i)))
+                 (loop (+ i 1)))
+          out))))
+
+(define (grad-l2-norm g)
+  (let ((n (vector-length g)))
+    (let loop ((i 0) (acc 0.0))
+      (if (< i n)
+          (let ((x (vector-ref g i)))
+            (loop (+ i 1) (+ acc (* x x))))
+          (sqrt acc)))))
+
+(define (quantum-adam-optimize vjp-fn init-params lr max-steps grad-tol)
+  "Minimize a scalar quantum objective using Adam driven by Moonlab's exact VJP.
+   Each iteration executes inside its own OALR quantum region so intermediate
+   quantum handles are deterministically reclaimed with zero leaks."
+  (let* ((theta (vector-copy-f64 init-params))
+         (n (vector-length theta))
+         (m (make-vector n 0.0))
+         (v (make-vector n 0.0))
+         (beta1 0.9)
+         (beta2 0.999)
+         (eps 1e-8))
+    (let loop ((step 1) (best-val 1e300) (best-theta (vector-copy-f64 theta)) (last-gnorm 0.0))
+      (if (> step max-steps)
+          (list (cons 'value best-val)
+                (cons 'params best-theta)
+                (cons 'steps (- step 1))
+                (cons 'grad-norm last-gnorm)
+                (cons 'converged (< last-gnorm grad-tol)))
+          (let* ((res (call-with-quantum-region (lambda () (vjp-fn theta 1.0))))
+                 (val (car res))
+                 (g (cdr res))
+                 (gnorm (grad-l2-norm g))
+                 (new-best-val (if (< val best-val) val best-val))
+                 (new-best-theta (if (< val best-val) (vector-copy-f64 theta) best-theta)))
+            (if (< gnorm grad-tol)
+                (list (cons 'value new-best-val)
+                      (cons 'params new-best-theta)
+                      (cons 'steps step)
+                      (cons 'grad-norm gnorm)
+                      (cons 'converged #t))
+                (let ((b1-corr (- 1.0 (expt beta1 step)))
+                      (b2-corr (- 1.0 (expt beta2 step))))
+                  (let upd ((i 0))
+                    (if (< i n)
+                        (let* ((gi (vector-ref g i))
+                               (mi (+ (* beta1 (vector-ref m i)) (* (- 1.0 beta1) gi)))
+                               (vi (+ (* beta2 (vector-ref v i)) (* (- 1.0 beta2) gi gi)))
+                               (m-hat (/ mi b1-corr))
+                               (v-hat (/ vi b2-corr)))
+                          (vector-set! m i mi)
+                          (vector-set! v i vi)
+                          (vector-set! theta i
+                                       (- (vector-ref theta i)
+                                          (/ (* lr m-hat) (+ (sqrt v-hat) eps))))
+                          (upd (+ i 1)))))
+                  (loop (+ step 1) new-best-val new-best-theta gnorm))))))))
+
+(define (quantum-qng-optimize ham-h init-params lr regularization max-steps grad-tol)
+  "Minimize a VQE Hamiltonian via exact Fubini-Study Quantum Natural Gradient."
+  (let* ((theta (vector-copy-f64 init-params))
+         (n (vector-length theta)))
+    (let loop ((step 1) (best-val 1e300) (best-theta (vector-copy-f64 theta)) (last-gnorm 0.0))
+      (if (> step max-steps)
+          (list (cons 'value best-val)
+                (cons 'params best-theta)
+                (cons 'steps (- step 1))
+                (cons 'grad-norm last-gnorm)
+                (cons 'converged (< last-gnorm grad-tol)))
+          (let* ((res (call-with-quantum-region
+                       (lambda () (quantum-vqe-natural-gradient ham-h theta regularization))))
+                 (val (car res))
+                 (ng (cdr res))
+                 (gnorm (grad-l2-norm ng))
+                 (new-best-val (if (< val best-val) val best-val))
+                 (new-best-theta (if (< val best-val) (vector-copy-f64 theta) best-theta)))
+            (if (< gnorm grad-tol)
+                (list (cons 'value new-best-val)
+                      (cons 'params new-best-theta)
+                      (cons 'steps step)
+                      (cons 'grad-norm gnorm)
+                      (cons 'converged #t))
+                (begin
+                  (let upd ((i 0))
+                    (if (< i n)
+                        (begin
+                          (vector-set! theta i (- (vector-ref theta i) (* lr (vector-ref ng i))))
+                          (upd (+ i 1)))))
+                  (loop (+ step 1) new-best-val new-best-theta gnorm))))))))

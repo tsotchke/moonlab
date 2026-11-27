@@ -1,0 +1,210 @@
+;;
+;; moonlab/oracle.esk - Exact-Rational & Formal Quantum Verification Oracles
+;;
+;; Leverages Eshkol's exact R7RS rational arithmetic alongside Moonlab's QCEC
+;; equivalence engine to certify quantum invariants without floating-point drift:
+;;   - Exact rational matrix unitarity:  U^dagger * U == scale * I  (exact equality!)
+;;   - Exact rational probability conservation:  sum p_i == 1
+;;   - Exact GF(2) CSS code commutation:  H_X * H_Z^T == 0 (mod 2)
+;;   - Numerical linear-state norm conservation & Bell/GHZ amplitude verification
+;;   - Rayleigh-Ritz variational energy bound:  E_VQE >= E_FCI - tol
+;;   - QCEC formal circuit equivalence certificate
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.kernels)
+
+(provide
+ ;; Exact Complex-Rational Helpers (represented as (re . im) with exact rationals)
+ rc-make rc-re rc-im rc-add rc-mul rc-conj rc-eq?
+
+ ;; Exact-Rational Matrix Unitarity Oracle (zero floating-point rounding!)
+ oracle-exact-unitary?
+ oracle-exact-scaled-unitary?
+ oracle-standard-gate-library-valid?
+
+ ;; Exact Probability Conservation & State Norm Oracles
+ oracle-exact-prob-conservation?
+ oracle-state-norm-conserved?
+ oracle-bell-state-valid?
+
+ ;; Exact GF(2) CSS Commutation Oracle (H_X * H_Z^T = 0 mod 2)
+ oracle-css-commutes?
+ oracle-steane-713-hx
+ oracle-steane-713-hz
+
+ ;; Variational & Circuit Equivalence Oracles
+ oracle-rayleigh-ritz-bound?
+ oracle-qcec-equivalent?
+ oracle-verify-bundle)
+
+;; ===========================================================================
+;; 1. Exact Rational Complex Arithmetic: (re . im)
+;; ===========================================================================
+
+(define (rc-make re im) (cons re im))
+(define (rc-re z) (car z))
+(define (rc-im z) (cdr z))
+
+(define (rc-add a b)
+  (cons (+ (car a) (car b))
+        (+ (cdr a) (cdr b))))
+
+(define (rc-mul a b)
+  (cons (- (* (car a) (car b)) (* (cdr a) (cdr b)))
+        (+ (* (car a) (cdr b)) (* (cdr a) (car b)))))
+
+(define (rc-conj a)
+  (cons (car a) (- (cdr a))))
+
+(define (rc-eq? a b)
+  (and (= (car a) (car b))
+       (= (cdr a) (cdr b))))
+
+;; ===========================================================================
+;; 2. Exact Matrix Unitarity Oracle: U^dagger * U == scale * I
+;;    Matrix is a list of rows, each row a list of (re . im) exact rationals.
+;; ===========================================================================
+
+(define (mat-ref mat r c)
+  (list-ref (list-ref mat r) c))
+
+(define (oracle-exact-scaled-unitary? mat scale-exact)
+  "Verify EXACTLY (using R7RS exact rationals, zero floating-point epsilon) that
+   U^dagger * U = scale-exact * I. For example, unnormalized Hadamard [[1 1][1 -1]]
+   satisfies H_raw^dagger * H_raw = 2 * I."
+  (let ((n (length mat)))
+    (if (= n 0)
+        #f
+        (let row-loop ((i 0))
+          (if (= i n)
+              #t
+              (let col-loop ((j 0))
+                (if (= j n)
+                    (row-loop (+ i 1))
+                    (let sum-loop ((k 0) (acc (rc-make 0 0)))
+                      (if (= k n)
+                          (let ((expected (if (= i j) (rc-make scale-exact 0) (rc-make 0 0))))
+                            (if (rc-eq? acc expected)
+                                (col-loop (+ j 1))
+                                #f))
+                          (let* ((u-ki (mat-ref mat k i))
+                                 (u-kj (mat-ref mat k j))
+                                 (prod (rc-mul (rc-conj u-ki) u-kj)))
+                            (sum-loop (+ k 1) (rc-add acc prod))))))))))))
+
+(define (oracle-exact-unitary? mat)
+  "Verify EXACTLY that U^dagger * U = I over exact rationals."
+  (oracle-exact-scaled-unitary? mat 1))
+
+(define (oracle-standard-gate-library-valid?)
+  "Certify exact rational unitarity of Pauli X/Y/Z, Phase S, scaled Hadamard (2I),
+   and 2-qubit CNOT using zero floating-point arithmetic."
+  (let* ((z0 (rc-make 0 0))
+         (z1 (rc-make 1 0))
+         (zm1 (rc-make -1 0))
+         (zi (rc-make 0 1))
+         (zmi (rc-make 0 -1))
+         (gate-x (list (list z0 z1) (list z1 z0)))
+         (gate-y (list (list z0 zmi) (list zi z0)))
+         (gate-z (list (list z1 z0) (list z0 zm1)))
+         (gate-s (list (list z1 z0) (list z0 zi)))
+         (gate-h-raw (list (list z1 z1) (list z1 zm1)))
+         (gate-cnot (list (list z1 z0 z0 z0)
+                          (list z0 z1 z0 z0)
+                          (list z0 z0 z0 z1)
+                          (list z0 z0 z1 z0))))
+    (and (oracle-exact-unitary? gate-x)
+         (oracle-exact-unitary? gate-y)
+         (oracle-exact-unitary? gate-z)
+         (oracle-exact-unitary? gate-s)
+         (oracle-exact-scaled-unitary? gate-h-raw 2)
+         (oracle-exact-unitary? gate-cnot))))
+
+;; ===========================================================================
+;; 3. Probability Conservation & Linear Quantum State Verification
+;; ===========================================================================
+
+(define (oracle-exact-prob-conservation? probs)
+  "Verify using exact arithmetic that every probability p_i >= 0 and sum p_i == 1."
+  (let loop ((rest probs) (acc 0))
+    (if (null? rest)
+        (= acc 1)
+        (let ((p (car rest)))
+          (if (< p 0)
+              #f
+              (loop (cdr rest) (+ acc p)))))))
+
+(define (oracle-state-norm-conserved? qs tol)
+  "Verify ||psi||^2 = 1 within tol on a borrowed linear quantum state."
+  (< (abs (- (borrow-norm-sq qs) 1.0)) tol))
+
+(define (oracle-bell-state-valid? qs tol)
+  "Verify a 2-qubit linear quantum state is (|00> + |11>)/sqrt(2) within tol:
+   P(00)=1/2, P(11)=1/2, P(01)=0, P(10)=0, <ZZ>=+1, norm^2=1."
+  (and (= (qstate-num-qubits qs) 2)
+       (oracle-state-norm-conserved? qs tol)
+       (< (abs (- (borrow-prob qs 0) 0.5)) tol)
+       (< (abs (borrow-prob qs 1)) tol)
+       (< (abs (borrow-prob qs 2)) tol)
+       (< (abs (- (borrow-prob qs 3) 0.5)) tol)
+       (< (abs (- (borrow-corr-zz qs 0 1) 1.0)) tol)))
+
+;; ===========================================================================
+;; 4. Exact GF(2) CSS Code Commutation Oracle: H_X * H_Z^T == 0 (mod 2)
+;; ===========================================================================
+
+(define (gf2-dot row-a row-b)
+  (let loop ((a row-a) (b row-b) (acc 0))
+    (if (or (null? a) (null? b))
+        (modulo acc 2)
+        (loop (cdr a) (cdr b) (+ acc (* (car a) (car b)))))))
+
+(define (oracle-css-commutes? hx hz)
+  "Verify EXACTLY over GF(2) that every X stabilizer row commutes with every Z
+   stabilizer row (H_X * H_Z^T = 0 mod 2)."
+  (let row-x-loop ((rx hx))
+    (if (null? rx)
+        #t
+        (let row-z-loop ((rz hz))
+          (if (null? rz)
+              (row-x-loop (cdr rx))
+              (if (= (gf2-dot (car rx) (car rz)) 0)
+                  (row-z-loop (cdr rz))
+                  #f))))))
+
+(define (oracle-steane-713-hx)
+  '((1 0 1 0 1 0 1)
+    (0 1 1 0 0 1 1)
+    (0 0 0 1 1 1 1)))
+
+(define (oracle-steane-713-hz)
+  '((1 0 1 0 1 0 1)
+    (0 1 1 0 0 1 1)
+    (0 0 0 1 1 1 1)))
+
+;; ===========================================================================
+;; 5. Variational Rayleigh-Ritz & QCEC Equivalence Oracles
+;; ===========================================================================
+
+(define (oracle-rayleigh-ritz-bound? e-variational e-exact tol)
+  "Verify variational upper bound E_variational >= E_exact - tol."
+  (>= e-variational (- e-exact tol)))
+
+(define (oracle-qcec-equivalent? ir-a ir-b tol)
+  "Run Moonlab K5 QCEC formal circuit equivalence check and return boolean + fidelity."
+  (ir-check-equivalence ir-a ir-b tol))
+
+(define (oracle-verify-bundle checks)
+  "Evaluate a list of (name . boolean) verification checks into a structured receipt."
+  (let loop ((rest checks) (all-ok #t) (failed '()))
+    (if (null? rest)
+        (list (cons 'passed all-ok)
+              (cons 'total-checks (length checks))
+              (cons 'failed-checks (reverse failed))
+              (cons 'details checks))
+        (let* ((item (car rest))
+               (ok (cdr item)))
+          (loop (cdr rest)
+                (and all-ok ok)
+                (if ok failed (cons (car item) failed)))))))

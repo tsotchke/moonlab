@@ -1,0 +1,27 @@
+;;
+;; examples/qldpc_threshold_explorer.esk
+;;
+;; End-to-end autonomous qLDPC decoder threshold & magic-state cultivation explorer:
+;;   1. Certifies exact GF(2) CSS commutation H_X * H_Z^T == 0 on Steane [[7,1,3]]
+;;   2. Sweeps physical error rates comparing BP-LSD vs Relay-BP on Bivariate-Bicycle [[72,12,6]]
+;;   3. Compares erasure peeling and Magic State Cultivation spacetime speedup vs 15-to-1 factory
+;;   4. Uses Eshkol Active-Inference EFE to pick the winning decoder at each error regime
+;;   5. Emits structured JSON receipts with zero leaked OALR handles
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.agentic)
+
+(display "=== Moonlab + Eshkol Autonomous qLDPC & Cultivation Explorer ===\n")
+
+(let ((rates '(0.001 0.005 0.010)))
+  (let loop ((rest rates) (seed 101))
+    (if (not (null? rest))
+        (let* ((p (car rest))
+               (receipt (experiment-agent-qldpc p seed)))
+          (display (receipt->json receipt))
+          (newline)
+          (loop (cdr rest) (+ seed 1))))))
+
+(display (string-append "Final live Moonlab handles (OALR leak check): "
+                        (number->string (quantum-live-handles)) "\n"))

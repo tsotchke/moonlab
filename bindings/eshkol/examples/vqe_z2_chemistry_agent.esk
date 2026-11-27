@@ -1,0 +1,28 @@
+;;
+;; examples/vqe_z2_chemistry_agent.esk
+;;
+;; End-to-end autonomous quantum chemistry experiment agent:
+;;   1. Scans H2 dissociation curve across bond lengths inside OALR `with-quantum-region`
+;;   2. Uses Eshkol Active-Inference EFE to pick the minimal-qubit Z2-tapered fermion map
+;;   3. Selects optimal operator via ADAPT-VQE commutator gradient
+;;   4. Optimizes energy via exact Fubini-Study Quantum Natural Gradient (`quantum-qng-optimize`)
+;;   5. Cross-checks against S-CORE SQD, SKQD, and exact FCI diagonalization
+;;   6. Verifies the Rayleigh-Ritz lower bound (`oracle.esk`) and emits a JSON receipt
+;;
+
+(require moonlab.linear_quantum)
+(require moonlab.agentic)
+
+(display "=== Moonlab + Eshkol Autonomous VQE + Z2-Tapering Chemistry Agent ===\n")
+
+(let ((bonds '(0.55 0.74 1.20)))
+  (let loop ((rest bonds))
+    (if (not (null? rest))
+        (let* ((r (car rest))
+               (receipt (experiment-agent-vqe r 12)))
+          (display (receipt->json receipt))
+          (newline)
+          (loop (cdr rest))))))
+
+(display (string-append "Final live Moonlab handles (OALR leak check): "
+                        (number->string (quantum-live-handles)) "\n"))
