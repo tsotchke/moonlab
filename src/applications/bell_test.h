@@ -22,7 +22,7 @@
 #define APPLICATIONS_BELL_TEST_H
 
 #include "../quantum/state.h"
-#include "../utils/moonlab_api.h"
+#include "moonlab_api.h"
 
 #ifdef __cplusplus
 extern "C" {
