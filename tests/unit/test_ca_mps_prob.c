@@ -43,7 +43,7 @@ static void check_cry_active_control(void) {
         if (!ca || !sv) {
             fprintf(stderr, "FAIL alloc (CRY check)\n");
             failures++;
-            moonlab_ca_mps_free(ca); quantum_state_free(sv);
+            moonlab_ca_mps_free(ca); quantum_state_destroy(sv);
             return;
         }
         moonlab_ca_mps_x(ca, 0);            gate_pauli_x(sv, 0);
@@ -65,7 +65,7 @@ static void check_cry_active_control(void) {
                     theta, pca);
         }
         moonlab_ca_mps_free(ca);
-        quantum_state_free(sv);
+        quantum_state_destroy(sv);
     }
 }
 
@@ -113,7 +113,7 @@ int main(void) {
         }
     }
     moonlab_ca_mps_free(ca);
-    quantum_state_free(sv);
+    quantum_state_destroy(sv);
     check_cry_active_control();
     fprintf(stdout, "\n=== %d failure%s ===\n", failures, failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;

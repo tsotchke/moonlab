@@ -120,6 +120,7 @@ int main(void) {
         CHECK(pauli_eq(destab0, expect_d0, n, dp, 0), "CNOT: destab[0] = X_0 X_1");
         CHECK(pauli_eq(stab1,   expect_s1, n, sp, 0), "CNOT: stab[1]   = Z_0 Z_1");
     }
+    clifford_tableau_free(t2);
 
     /* 5. Conjugation round-trip:
      *    clifford_conjugate_pauli(t, P, 0, out, &ph) should give D P D^dagger.
