@@ -243,11 +243,10 @@ MOONLAB_API void pauli_frame_batch_free(pauli_frame_batch_t* b);
 size_t pauli_frame_batch_num_shots(const pauli_frame_batch_t* b);
 size_t pauli_frame_batch_num_qubits(const pauli_frame_batch_t* b);
 
-/* Apply a Clifford gate to every frame in the batch.  All frames in
- * the batch see the same gate -- per-shot variation comes from noise
- * injection. */
-void pauli_frame_batch_h(pauli_frame_batch_t* b, size_t q);
-void pauli_frame_batch_s(pauli_frame_batch_t* b, size_t q);
+/** @brief Propagate H through every frame in the batch. @stability evolving */
+MOONLAB_API void pauli_frame_batch_h(pauli_frame_batch_t* b, size_t q);
+/** @brief Propagate S through every frame in the batch. @stability evolving */
+MOONLAB_API void pauli_frame_batch_s(pauli_frame_batch_t* b, size_t q);
 /**
  * @brief Propagate a CNOT through every frame in the batch.
  *
@@ -263,8 +262,10 @@ void pauli_frame_batch_s(pauli_frame_batch_t* b, size_t q);
  * @stability evolving
  */
 MOONLAB_API void pauli_frame_batch_cnot(pauli_frame_batch_t* b, size_t c, size_t t);
-void pauli_frame_batch_cz(pauli_frame_batch_t* b, size_t a, size_t b_q);
-void pauli_frame_batch_swap(pauli_frame_batch_t* b, size_t a, size_t b_q);
+/** @brief Propagate CZ through every frame in the batch. @stability evolving */
+MOONLAB_API void pauli_frame_batch_cz(pauli_frame_batch_t* b, size_t a, size_t b_q);
+/** @brief Propagate SWAP through every frame in the batch. @stability evolving */
+MOONLAB_API void pauli_frame_batch_swap(pauli_frame_batch_t* b, size_t a, size_t b_q);
 
 /**
  * @brief Inject an i.i.d. single-qubit depolarising error per shot.
@@ -350,10 +351,8 @@ MOONLAB_API void pauli_frame_batch_measure_z_noisy(pauli_frame_batch_t* b, size_
                                         double p_flip, uint64_t* rng_state,
                                         uint8_t* out);
 
-/* Destructive reset on qubit q: clears the (x_q, z_q) bits across all
- * shots without recording a measurement.  Used between rounds when an
- * ancilla is reused without referencing its outcome. */
-void pauli_frame_batch_reset_zero(pauli_frame_batch_t* b, size_t q);
+/** @brief Destructive reset on qubit q across all shots in the batch. @stability evolving */
+MOONLAB_API void pauli_frame_batch_reset_zero(pauli_frame_batch_t* b, size_t q);
 
 /**
  * @brief Reset every shot's frame to identity.
