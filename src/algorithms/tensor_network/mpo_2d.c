@@ -646,7 +646,7 @@ mpo_t *mpo_from_bond_list(const bond_list_t *bonds,
 
     // Build MPO site by site
     for (uint32_t site = 0; site < bonds->num_sites; site++) {
-        uint32_t bond_dim;
+        uint32_t bond_dim = 0;
         mpo->tensors[site] = create_site_mpo(site, bonds->num_sites, bonds,
                                               on_site_z, on_site_zz,
                                               &active_list, &num_active, &bond_dim);

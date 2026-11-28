@@ -771,6 +771,18 @@ static int test_contraction_simple(void) {
     return 1;
 }
 
+static int test_contraction_requires_distinct_axes(void) {
+    const uint32_t dims[] = {2, 2};
+    const uint32_t distinct[] = {0, 1};
+    const uint32_t repeated[] = {0, 0};
+    tensor_t *a = tensor_create(2, dims);
+    TEST_ASSERT(a != NULL, "allocate contraction fixture");
+    TEST_ASSERT(tensor_contract(a, a, repeated, distinct, 2) == NULL, "repeated left axis");
+    TEST_ASSERT(tensor_contract(a, a, distinct, repeated, 2) == NULL, "repeated right axis");
+    tensor_free(a);
+    return 1;
+}
+
 static int test_contraction_trace(void) {
     // Trace of 3x3 identity = 3
     tensor_t *identity_mat = tensor_create_identity(3);
@@ -902,6 +914,7 @@ int main(void) {
     printf("\n=== Tensor Contraction ===\n");
     RUN_TEST(test_contraction_simple);
     RUN_TEST(test_contraction_trace);
+    RUN_TEST(test_contraction_requires_distinct_axes);
 
     printf("\n=== Memory and Performance ===\n");
     RUN_TEST(test_large_mps);

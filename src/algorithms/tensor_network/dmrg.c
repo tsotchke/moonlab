@@ -995,35 +995,35 @@ int effective_hamiltonian_apply_ws(const effective_hamiltonian_t *H_eff,
  * @param eigenvalue Output: smallest eigenvalue
  * @param eigenvector Output: corresponding eigenvector (length n)
  */
-static void tridiag_smallest_eigenpair(const double *alpha, const double *beta,
-                                        uint32_t n, double *eigenvalue,
-                                        double *eigenvector) {
-    if (n == 0) return;
+static bool tridiag_smallest_eigenpair(const double *alpha, const double *beta,
+                                       uint32_t n, double *eigenvalue,
+                                       double *eigenvector) {
+    if (n == 0 || n > SIZE_MAX / sizeof(double) / n) return false;
     if (n == 1) {
         *eigenvalue = alpha[0];
         eigenvector[0] = 1.0;
-        return;
+        return true;
     }
 
     // Copy to working arrays
     // Note: e needs n+1 elements because QL algorithm accesses e[i+2] where i can be n-2
     double *d = (double *)malloc(n * sizeof(double));
-    double *e = (double *)malloc((n + 1) * sizeof(double));
-    double *z = (double *)calloc(n * n, sizeof(double));
+    double *e = (double *)malloc(((size_t)n + 1) * sizeof(double));
+    double *z = (double *)calloc((size_t)n * n, sizeof(double));
 
     if (!d || !e || !z) {
         free(d);
         free(e);
         free(z);
         *eigenvalue = 0.0;
-        return;
+        return false;
     }
     e[n] = 0.0;  // Initialize the extra element
 
     for (uint32_t i = 0; i < n; i++) {
         d[i] = alpha[i];
         e[i] = (i > 0) ? beta[i] : 0.0;
-        z[i * n + i] = 1.0;  // Identity matrix
+        z[(size_t)i * n + i] = 1.0;  // Identity matrix
     }
 
     // QL algorithm with implicit shifts
@@ -1042,7 +1042,12 @@ static void tridiag_smallest_eigenpair(const double *alpha, const double *beta,
             }
 
             if (m != l) {
-                if (iter++ >= MAX_ITER) break;
+                if (iter++ >= MAX_ITER) {
+                    free(d);
+                    free(e);
+                    free(z);
+                    return false;
+                }
 
                 // Form shift
                 double g = (d[l + 1] - d[l]) / (2.0 * e[l + 1]);
@@ -1077,9 +1082,9 @@ static void tridiag_smallest_eigenpair(const double *alpha, const double *beta,
 
                     // Update eigenvector matrix
                     for (uint32_t k = 0; k < n; k++) {
-                        f = z[k * n + i + 1];
-                        z[k * n + i + 1] = s * z[k * n + i] + c * f;
-                        z[k * n + i] = c * z[k * n + i] - s * f;
+                        f = z[(size_t)k * n + i + 1];
+                        z[(size_t)k * n + i + 1] = s * z[(size_t)k * n + i] + c * f;
+                        z[(size_t)k * n + i] = c * z[(size_t)k * n + i] - s * f;
                     }
                 }
 
@@ -1102,12 +1107,13 @@ static void tridiag_smallest_eigenpair(const double *alpha, const double *beta,
 
     *eigenvalue = min_val;
     for (uint32_t i = 0; i < n; i++) {
-        eigenvector[i] = z[i * n + min_idx];
+        eigenvector[i] = z[(size_t)i * n + min_idx];
     }
 
     free(d);
     free(e);
     free(z);
+    return true;
 }
 
 /**
@@ -1135,6 +1141,7 @@ lanczos_result_t *lanczos_ground_state(const effective_hamiltonian_t *H_eff,
     double complex *v_prev = NULL, *v_curr = NULL, *v_next = NULL, *w = NULL;
     double *alpha = NULL, *beta = NULL;
     double complex **V = NULL;
+    tensor_t *x_tensor = NULL, *y_tensor = NULL;
 
     lanczos_result_t *result = (lanczos_result_t *)calloc(1, sizeof(lanczos_result_t));
     if (!result) goto cleanup;
@@ -1182,12 +1189,10 @@ lanczos_result_t *lanczos_ground_state(const effective_hamiltonian_t *H_eff,
 
     // Create temporary tensors (theta is rank-4 [chi_l, d, d, chi_r]).
     uint32_t dims[4] = { chi_l, d, d, chi_r };
-    tensor_t *x_tensor = tensor_create(4, dims);
-    tensor_t *y_tensor = tensor_create(4, dims);
+    x_tensor = tensor_create(4, dims);
+    y_tensor = tensor_create(4, dims);
 
     if (!x_tensor || !y_tensor) {
-        if (x_tensor) tensor_free(x_tensor);
-        if (y_tensor) tensor_free(y_tensor);
         goto cleanup;
     }
 
@@ -1238,7 +1243,10 @@ lanczos_result_t *lanczos_ground_state(const effective_hamiltonian_t *H_eff,
             double *evec = (double *)malloc((iter + 1) * sizeof(double));
             if (!evec) goto cleanup;
             double eval;
-            tridiag_smallest_eigenpair(alpha, beta, iter + 1, &eval, evec);
+            if (!tridiag_smallest_eigenpair(alpha, beta, iter + 1, &eval, evec)) {
+                free(evec);
+                goto cleanup;
+            }
             free(evec);
 
             if (fabs(eval - prev_eigenvalue) < tol) {
@@ -1268,11 +1276,17 @@ lanczos_result_t *lanczos_ground_state(const effective_hamiltonian_t *H_eff,
 
     tensor_free(x_tensor);
     tensor_free(y_tensor);
+    x_tensor = NULL;
+    y_tensor = NULL;
 
     // Solve tridiagonal eigenvalue problem for final result
     double *tridiag_evec = (double *)malloc(num_iter * sizeof(double));
-    double tridiag_eval;
-    tridiag_smallest_eigenpair(alpha, beta, num_iter, &tridiag_eval, tridiag_evec);
+    if (!tridiag_evec) goto cleanup;
+    double tridiag_eval = 0.0;
+    if (!tridiag_smallest_eigenpair(alpha, beta, num_iter, &tridiag_eval, tridiag_evec)) {
+        free(tridiag_evec);
+        goto cleanup;
+    }
 
     result->eigenvalue = tridiag_eval;
     if (!result->converged) {
@@ -1317,6 +1331,8 @@ lanczos_result_t *lanczos_ground_state(const effective_hamiltonian_t *H_eff,
     return result;
 
 cleanup:
+    tensor_free(x_tensor);
+    tensor_free(y_tensor);
     if (V) {
         for (uint32_t i = 0; i < max_iter; i++) {
             if (V[i]) free(V[i]);

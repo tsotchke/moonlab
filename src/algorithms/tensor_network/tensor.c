@@ -2032,27 +2032,23 @@ tensor_t *tensor_contract(const tensor_t *a, const tensor_t *b,
     if (!a || !b) return NULL;
     if (num_contract > 0 && (!axes_a || !axes_b)) return NULL;
 
-    // Validate contraction axes
-    for (uint32_t i = 0; i < num_contract; i++) {
-        if (axes_a[i] >= a->rank || axes_b[i] >= b->rank) return NULL;
-        if (a->dims[axes_a[i]] != b->dims[axes_b[i]]) return NULL;
-    }
-
-    // Compute result dimensions
-    uint32_t result_rank = a->rank + b->rank - 2 * num_contract;
-    if (result_rank > TENSOR_MAX_RANK) return NULL;
-
-    uint32_t result_dims[TENSOR_MAX_RANK];
-    uint32_t r_idx = 0;
-
-    // Mark contracted axes
+    if (a->rank > TENSOR_MAX_RANK || b->rank > TENSOR_MAX_RANK ||
+        num_contract > a->rank || num_contract > b->rank) return NULL;
     bool a_contracted[TENSOR_MAX_RANK] = {false};
     bool b_contracted[TENSOR_MAX_RANK] = {false};
-
     for (uint32_t i = 0; i < num_contract; i++) {
-        a_contracted[axes_a[i]] = true;
-        b_contracted[axes_b[i]] = true;
+        uint32_t ax = axes_a[i], bx = axes_b[i];
+        if (ax >= a->rank || bx >= b->rank) return NULL;
+        if (a_contracted[ax] || b_contracted[bx] || a->dims[ax] != b->dims[bx]) return NULL;
+        a_contracted[ax] = true;
+        b_contracted[bx] = true;
     }
+
+    // Each unique contracted pair removes exactly one axis from each input.
+    uint32_t result_rank = a->rank + b->rank - 2 * num_contract;
+    if (result_rank > TENSOR_MAX_RANK) return NULL;
+    uint32_t result_dims[TENSOR_MAX_RANK] = {0};
+    uint32_t r_idx = 0;
 
     // Result dims from A (non-contracted)
     for (uint32_t i = 0; i < a->rank; i++) {
@@ -2067,7 +2063,6 @@ tensor_t *tensor_contract(const tensor_t *a, const tensor_t *b,
             result_dims[r_idx++] = b->dims[i];
         }
     }
-
     // Handle scalar result (full contraction)
     // OPTIMIZED: O(contract_size) instead of O(a_size × b_size)
     if (result_rank == 0) {
