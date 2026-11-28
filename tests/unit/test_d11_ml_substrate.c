@@ -76,6 +76,88 @@ static void test_batched_adjoint_vjp_and_hvp(void) {
            max_p_err, max_x_err, sqrt(hv_norm));
 }
 
+static double qnn_sum_z(size_t n, size_t depth, const double *x, const double *p) {
+    double y[14];
+    CHECK(moonlab_ml_qnn_forward_backward_batch(1u, n, depth, x, p, NULL, y, NULL, NULL) == 0);
+    double total = 0.0;
+    for (size_t q = 0; q < n; ++q) total += y[q];
+    return total;
+}
+
+static double shifted_sum_z(size_t n, size_t depth, const double *x, const double *p,
+                            size_t i, double si, size_t j, double sj, double shift) {
+    double shifted[12];
+    memcpy(shifted, p, depth * n * 2u * sizeof(double));
+    shifted[i] += si * shift;
+    shifted[j] += sj * shift;
+    return qnn_sum_z(n, depth, x, shifted);
+}
+
+static void test_exact_hvp_edges_and_reference(void) {
+    printf("Testing exact D11 HVP directional propagation and argument contracts...\n");
+    const double input[1] = {0.37}, angles[2] = {0.41, -0.2};
+    const double scales[] = {0.0, 1.0, 1e-11, 1e6};
+    for (size_t k = 0; k < sizeof(scales) / sizeof(scales[0]); ++k) {
+        double v[2] = {0.75 * scales[k], -0.4 * scales[k]}, hv[2] = {0.0, 0.0};
+        CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, angles, v, hv) == 0);
+        double expected = -cos(input[0] + angles[0]) * v[0];
+        double tol = 2e-12 * fabs(expected) + 1e-30;
+        CHECK(fabs(hv[0] - expected) < tol);
+        CHECK(fabs(hv[1]) < tol);
+    }
+    /* Keep a large-angle case as a separate numerical-stability check. */
+    double large_p[2] = {1e6, -0.2}, large_v[2] = {0.75, -0.4}, large_hv[2];
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, large_p, large_v, large_hv) == 0);
+    CHECK(fabs(large_hv[0] + cos(input[0] + large_p[0]) * large_v[0]) < 2e-10);
+    double alias_params[2] = {0.41, -0.2}, alias_vec[2] = {0.75, -0.4};
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, alias_params, alias_vec, alias_params) == 0);
+    CHECK(fabs(alias_params[0] + cos(input[0] + 0.41) * alias_vec[0]) < 2e-12);
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, alias_vec, alias_vec, alias_vec) == 0);
+    CHECK(fabs(alias_vec[0] + cos(input[0] + 0.75) * 0.75) < 2e-12);
+    double input_output[2] = {input[0], 0.0};
+    const double direction[2] = {0.75, -0.4};
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input_output, angles, direction, input_output) == 0);
+    CHECK(fabs(input_output[0] + cos(input[0] + angles[0]) * direction[0]) < 2e-12);
+
+    /* Independent mixed-direction reference via the exact parameter-shift
+     * identity applied to the forward sum-of-Z objective. */
+    const size_t n = 3u, depth = 2u, np = depth * n * 2u;
+    double x[3] = {0.19, -0.41, 0.73}, p[12], dir[12], hv[12];
+    const double pi = 3.141592653589793238462643383279502884;
+    for (size_t i = 0; i < np; ++i) {
+        p[i] = 0.17 * sin((double)(i + 2u));
+        dir[i] = 0.23 * cos((double)(i + 1u));
+    }
+    CHECK(moonlab_ml_qnn_hvp(n, depth, x, p, dir, hv) == 0);
+    for (size_t i = 0; i < np; ++i) {
+        double ref = 0.0;
+        for (size_t j = 0; j < np; ++j) {
+            if (i == j) {
+                double shifted = shifted_sum_z(n, depth, x, p, i, 1.0, j, 0.0, pi);
+                ref += dir[j] * 0.5 * (shifted - qnn_sum_z(n, depth, x, p));
+            } else {
+                double pp = pi / 2.0;
+                double a = shifted_sum_z(n, depth, x, p, i, 1.0, j, 1.0, pp);
+                double b = shifted_sum_z(n, depth, x, p, i, 1.0, j, -1.0, pp);
+                double c = shifted_sum_z(n, depth, x, p, i, -1.0, j, 1.0, pp);
+                double d = shifted_sum_z(n, depth, x, p, i, -1.0, j, -1.0, pp);
+                ref += dir[j] * 0.25 * (a - b - c + d);
+            }
+        }
+        CHECK(fabs(hv[i] - ref) < 3e-8);
+    }
+
+    double out[2], invalid_v[2] = {1.0, 1.0}, invalid_p[2] = {0.0, 0.0};
+    CHECK(moonlab_ml_qnn_hvp(0u, 1u, input, invalid_p, invalid_v, out) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, 0u, input, invalid_p, invalid_v, out) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, NULL, invalid_p, invalid_v, out) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, NULL, invalid_v, out) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, invalid_p, NULL, out) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, 1u, input, invalid_p, invalid_v, NULL) == -1);
+    CHECK(moonlab_ml_qnn_hvp(1u, SIZE_MAX, input, invalid_p, invalid_v, out) == -1);
+    printf("  ok (analytic edge directions, mixed 3q reference, invalid args)\n");
+}
+
 static void test_tt_lora_and_born_machine(void) {
     printf("Testing D11 TT-LoRA/MPOLinear SVD + analytic grads & MPS Born Machine...\n");
     const size_t dout = 8u, din = 8u, rank = 8u;
@@ -162,6 +244,7 @@ static void test_trainability_pqk_eqnn_qrc_qbm(void) {
 
 int main(void) {
     test_batched_adjoint_vjp_and_hvp();
+    test_exact_hvp_edges_and_reference();
     test_tt_lora_and_born_machine();
     test_trainability_pqk_eqnn_qrc_qbm();
     printf("All D11 Quantum AI & General ML native substrate tests passed!\n");

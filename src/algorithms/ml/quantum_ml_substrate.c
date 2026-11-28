@@ -94,6 +94,30 @@ static double adjoint_grad_rz(size_t dim, const double _Complex* lam, const doub
     return acc;
 }
 
+/* Add scale*G*src to dst, for G=(-i/2)P.  These helpers are used by the
+ * exact forward-over-reverse HVP below. */
+static void add_ry_generator(size_t dim, const double _Complex* src, double _Complex* dst, size_t q, double scale) {
+    size_t step = (size_t)1u << q;
+    for (size_t base = 0; base < dim; base += 2u * step) {
+        for (size_t i = 0; i < step; ++i) {
+            double _Complex a = src[base + i], b = src[base + i + step];
+            dst[base + i]        += scale * (-0.5 * b);
+            dst[base + i + step] += scale * ( 0.5 * a);
+        }
+    }
+}
+
+static void add_rz_generator(size_t dim, const double _Complex* src, double _Complex* dst, size_t q, double scale) {
+    size_t step = (size_t)1u << q;
+    for (size_t base = 0; base < dim; base += 2u * step) {
+        for (size_t i = 0; i < step; ++i) {
+            double _Complex a = src[base + i], b = src[base + i + step];
+            dst[base + i]        += scale * (-0.5 * I * a);
+            dst[base + i + step] += scale * ( 0.5 * I * b);
+        }
+    }
+}
+
 /* =========================================================================
  * 1. Batched vmap + Exact Reverse-Mode Adjoint vjp & HVP
  * ========================================================================= */
@@ -202,28 +226,102 @@ int moonlab_ml_qnn_hvp(
     const double* params,
     const double* vec_v,
     double* out_hvp) {
-    if (!input || !params || !vec_v || !out_hvp) return -1;
+    if (num_qubits == 0u || num_qubits > 14u || depth == 0u ||
+        !input || !params || !vec_v || !out_hvp) return -1;
+    if (depth > SIZE_MAX / (num_qubits * 2u)) return -1;
     size_t np = depth * num_qubits * 2u;
-    double* p_plus = (double*)malloc(np * sizeof(double));
-    double* p_minus = (double*)malloc(np * sizeof(double));
-    double* gp = (double*)calloc(np, sizeof(double));
-    double* gm = (double*)calloc(np, sizeof(double));
-    double* ones = (double*)malloc(num_qubits * sizeof(double));
-    double* ytmp = (double*)malloc(num_qubits * sizeof(double));
-    for (size_t q = 0; q < num_qubits; ++q) ones[q] = 1.0;
-
-    const double eps = 1e-6;
-    for (size_t i = 0; i < np; ++i) {
-        p_plus[i]  = params[i] + eps * vec_v[i];
-        p_minus[i] = params[i] - eps * vec_v[i];
+    if (np > SIZE_MAX / sizeof(double)) return -1;
+    size_t dim = (size_t)1u << num_qubits;
+    /* Keep the result separate until every input read is complete: callers
+     * may intentionally alias out_hvp with params, vec_v, or overlap them. */
+    double *result = malloc(np * sizeof(*result));
+    if (!result) return -1;
+    double _Complex *phi = malloc(dim * sizeof(*phi));
+    double _Complex *dphi = malloc(dim * sizeof(*dphi));
+    double _Complex *lam = malloc(dim * sizeof(*lam));
+    double _Complex *dlam = malloc(dim * sizeof(*dlam));
+    if (!phi || !dphi || !lam || !dlam) {
+        free(result);
+        free(phi);
+        free(dphi);
+        free(lam);
+        free(dlam);
+        return -1;
     }
-    int rc = moonlab_ml_qnn_forward_backward_batch(1u, num_qubits, depth, input, p_plus, ones, ytmp, NULL, gp);
-    if (rc == 0) rc = moonlab_ml_qnn_forward_backward_batch(1u, num_qubits, depth, input, p_minus, ones, ytmp, NULL, gm);
-    if (rc == 0) {
-        for (size_t i = 0; i < np; ++i) out_hvp[i] = (gp[i] - gm[i]) / (2.0 * eps);
+    memset(phi, 0, dim * sizeof(*phi));
+    memset(dphi, 0, dim * sizeof(*dphi));
+    phi[0] = 1.0;
+    for (size_t l = 0; l < depth; ++l) {
+        for (size_t q = 0; q < num_qubits; ++q) {
+            size_t pidx = (l * num_qubits + q) * 2u;
+            /* Forward tangent rule: d(U phi)=U dphi + v (G U phi),
+             * with G=(-i/2)P for each parameterized rotation. */
+            apply_ry_vec(dim, phi, q, input[q]);
+            apply_ry_vec(dim, dphi, q, input[q]);
+            apply_ry_vec(dim, phi, q, params[pidx]);
+            apply_ry_vec(dim, dphi, q, params[pidx]);
+            add_ry_generator(dim, phi, dphi, q, vec_v[pidx]);
+            apply_rz_vec(dim, phi, q, params[pidx + 1u]);
+            apply_rz_vec(dim, dphi, q, params[pidx + 1u]);
+            add_rz_generator(dim, phi, dphi, q, vec_v[pidx + 1u]);
+        }
+        if (num_qubits > 1u) {
+            for (size_t q = 0; q < num_qubits; ++q) {
+                apply_cnot_vec(dim, phi, q, (q + 1u) % num_qubits);
+                apply_cnot_vec(dim, dphi, q, (q + 1u) % num_qubits);
+            }
+        }
     }
-    free(p_plus); free(p_minus); free(gp); free(gm); free(ones); free(ytmp);
-    return rc;
+    for (size_t idx = 0; idx < dim; ++idx) {
+        double z = 0.0;
+        for (size_t q = 0; q < num_qubits; ++q) z += (idx & ((size_t)1u << q)) ? -1.0 : 1.0;
+        lam[idx] = z * phi[idx];
+        dlam[idx] = z * dphi[idx];
+    }
+    for (size_t l = depth; l-- > 0;) {
+        if (num_qubits > 1u) {
+            for (size_t q = num_qubits; q-- > 0;) {
+                apply_cnot_vec(dim, phi, q, (q + 1u) % num_qubits);
+                apply_cnot_vec(dim, dphi, q, (q + 1u) % num_qubits);
+                apply_cnot_vec(dim, lam, q, (q + 1u) % num_qubits);
+                apply_cnot_vec(dim, dlam, q, (q + 1u) % num_qubits);
+            }
+        }
+        for (size_t q = num_qubits; q-- > 0;) {
+            size_t pidx = (l * num_qubits + q) * 2u;
+            double vz = vec_v[pidx + 1u], vy = vec_v[pidx];
+            /* Reverse tangent rule: d(U^* lam)=U^* dlam-v G(U^* lam).
+             * Together with the product rule on 2 Re(<lam|G phi>), this
+             * yields the exact directional derivative of each gradient. */
+            result[pidx + 1u] = adjoint_grad_rz(dim, dlam, phi, q)
+                              + adjoint_grad_rz(dim, lam, dphi, q);
+            add_rz_generator(dim, phi, dphi, q, -vz);
+            apply_rz_vec(dim, phi, q, -params[pidx + 1u]);
+            apply_rz_vec(dim, dphi, q, -params[pidx + 1u]);
+            apply_rz_vec(dim, lam, q, -params[pidx + 1u]);
+            apply_rz_vec(dim, dlam, q, -params[pidx + 1u]);
+            add_rz_generator(dim, lam, dlam, q, -vz);
+            result[pidx] = adjoint_grad_ry(dim, dlam, phi, q)
+                         + adjoint_grad_ry(dim, lam, dphi, q);
+            add_ry_generator(dim, phi, dphi, q, -vy);
+            apply_ry_vec(dim, phi, q, -params[pidx]);
+            apply_ry_vec(dim, dphi, q, -params[pidx]);
+            apply_ry_vec(dim, lam, q, -params[pidx]);
+            apply_ry_vec(dim, dlam, q, -params[pidx]);
+            add_ry_generator(dim, lam, dlam, q, -vy);
+            apply_ry_vec(dim, phi, q, -input[q]);
+            apply_ry_vec(dim, dphi, q, -input[q]);
+            apply_ry_vec(dim, lam, q, -input[q]);
+            apply_ry_vec(dim, dlam, q, -input[q]);
+        }
+    }
+    memcpy(out_hvp, result, np * sizeof(*result));
+    free(result);
+    free(phi);
+    free(dphi);
+    free(lam);
+    free(dlam);
+    return 0;
 }
 
 /* =========================================================================
