@@ -82,6 +82,14 @@ endif()
 if(MOONLAB_ESHKOL_BUILD_SHARED)
     add_library(moonlab_eshkol SHARED
         src/moonlab_eshkol_shim.c
+        src/moonlab_eshkol_runtime.c
+        src/moonlab_eshkol_state.c
+        src/moonlab_eshkol_spd.c
+        src/moonlab_eshkol_tensor.c
+        src/moonlab_eshkol_domains.c
+        src/moonlab_eshkol_ir.c
+        src/moonlab_eshkol_crypto.c
+        src/moonlab_eshkol_frontier.c
     )
     set_target_properties(moonlab_eshkol PROPERTIES
         VERSION 1.0.0
@@ -93,6 +101,14 @@ if(MOONLAB_ESHKOL_BUILD_SHARED)
 else()
     add_library(moonlab_eshkol STATIC
         src/moonlab_eshkol_shim.c
+        src/moonlab_eshkol_runtime.c
+        src/moonlab_eshkol_state.c
+        src/moonlab_eshkol_spd.c
+        src/moonlab_eshkol_tensor.c
+        src/moonlab_eshkol_domains.c
+        src/moonlab_eshkol_ir.c
+        src/moonlab_eshkol_crypto.c
+        src/moonlab_eshkol_frontier.c
     )
 endif()
 
