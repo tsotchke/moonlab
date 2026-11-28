@@ -18,6 +18,8 @@ import stat
 import sys
 import tempfile
 
+from validate_release_certificate import CertificateError, validate_release_version
+
 
 MAX_REHYDRATED_BYTES = 2 * 1024 * 1024 * 1024
 
@@ -26,7 +28,7 @@ class MaterializationError(RuntimeError):
     """Raised when a declared certificate binding cannot be restored exactly."""
 
 
-def _read_certificate(path: Path) -> dict[str, object]:
+def _read_certificate(path: Path, version: str | None = None) -> dict[str, object]:
     def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
         result: dict[str, object] = {}
         for key, value in pairs:
@@ -39,8 +41,16 @@ def _read_certificate(path: Path) -> dict[str, object]:
         value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise MaterializationError(f"cannot read release certificate: {exc}") from exc
-    if not isinstance(value, dict) or value.get("version") != "1.2.1":
-        raise MaterializationError("certificate is not strict v1.2.1")
+    if not isinstance(value, dict):
+        raise MaterializationError("certificate is not a release certificate")
+    try:
+        actual_version = validate_release_version(value.get("version"))
+        if version is not None and actual_version != validate_release_version(version):
+            raise MaterializationError("certificate version does not match selected release version")
+    except MaterializationError:
+        raise
+    except CertificateError as exc:
+        raise MaterializationError(f"certificate has an invalid release version: {exc}") from exc
     return value
 
 
@@ -177,14 +187,14 @@ def _candidate_basename(relative: str, digest: str) -> str:
     return basename
 
 
-def materialize(certificate: Path, roots: list[Path]) -> list[Path]:
+def materialize(certificate: Path, roots: list[Path], version: str | None = None) -> list[Path]:
     if certificate.is_symlink():
         raise MaterializationError(f"certificate must be a real file: {certificate}")
     certificate = certificate.resolve()
     if not certificate.is_file():
         raise MaterializationError(f"certificate must be a real file: {certificate}")
     certificate_root = certificate.parent
-    bindings = rehydratable_bindings(_read_certificate(certificate))
+    bindings = rehydratable_bindings(_read_certificate(certificate, version))
     files = _source_files(roots)
     by_name: dict[str, list[Path]] = {}
     for path in files:
@@ -213,9 +223,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--certificate", type=Path, required=True)
     parser.add_argument("--source", type=Path, action="append", required=True)
+    parser.add_argument("--version")
     arguments = parser.parse_args(argv)
     try:
-        materialized = materialize(arguments.certificate, arguments.source)
+        materialized = materialize(arguments.certificate, arguments.source, arguments.version)
     except (MaterializationError, OSError) as exc:
         print(f"moonlab-release-evidence-materializer: {exc}", file=sys.stderr)
         return 2

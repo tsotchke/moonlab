@@ -27,6 +27,7 @@ jobs:
       prerelease: ${{ steps.classify.outputs.prerelease }}
       npm-tag: ${{ steps.classify.outputs.npm-tag }}
       version: ${{ steps.classify.outputs.version }}
+      python-version: ${{ steps.classify.outputs.python-version }}
       tag: ${{ steps.classify.outputs.tag }}
     steps:
       - uses: actions/checkout@v6
@@ -42,9 +43,11 @@ jobs:
         shell: bash
         env:
           DISPATCH_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
             [[ "$DISPATCH_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || {
               echo "workflow_dispatch version is invalid: $DISPATCH_VERSION" >&2
               exit 1
@@ -52,14 +55,12 @@ jobs:
             version="$DISPATCH_VERSION"
             tag="v$version"
           else
-            tag="${{ github.ref_name }}"
+            tag="$REF_NAME"
             version="${tag#v}"
           fi
-          [[ "$version" == "1.2.1" ]] || {
-            echo "this workflow is the strict v1.2.1 release path; got $version" >&2
-            exit 1
-          }
           python3 scripts/version_tool.py check --tag "$tag"
+          python_version="$(PYTHONPATH=scripts python3 -c 'import sys; from version_tool import pep440_version; print(pep440_version(sys.argv[1]))' "$version")"
+          echo "python-version=$python_version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$version" =~ -(alpha|beta|rc)\.[0-9]+$ ]]; then
@@ -300,7 +301,9 @@ jobs:
   # emits no artifact of its own.  The native Ubuntu runner lets pip select the
   # compatible manylinux wheel while ignoring the musllinux sibling.
   python-compatibility:
-    needs: python-wheels
+    needs: [preflight, python-wheels]
+    env:
+      PYTHON_RELEASE_VERSION: ${{ needs.preflight.outputs.python-version }}
     if: github.event_name == 'workflow_dispatch'
     name: python-compatibility-${{ matrix.python-version }}
     runs-on: ubuntu-22.04
@@ -329,16 +332,17 @@ jobs:
       - name: Install compatible candidate wheel without resolving indexes
         run: >-
           python -m pip install --no-index --find-links wheelhouse
-          --only-binary=:all: --no-deps 'moonlab==1.2.1'
+          --only-binary=:all: --no-deps "moonlab==$PYTHON_RELEASE_VERSION"
 
       - name: Smoke imported candidate wheel
         run: |
           python - <<'PY'
           from importlib import metadata
+          import os
           import numpy as np
           import moonlab
 
-          assert metadata.version("moonlab") == "1.2.1"
+          assert metadata.version("moonlab") == os.environ["PYTHON_RELEASE_VERSION"]
           assert moonlab.__file__ and "site-packages" in moonlab.__file__
           state = moonlab.QuantumState(2)
           state.h(0)
@@ -656,6 +660,8 @@ jobs:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.preflight.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.preflight.outputs.version }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -667,7 +673,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - "${{ needs.preflight.outputs.tag }}" "$GITHUB_OUTPUT" <<'PY'
+          python3 - "$RELEASE_TAG" "$GITHUB_OUTPUT" <<'PY'
           from pathlib import Path
           import sys
 
@@ -690,15 +696,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$EVIDENCE_BRANCH" == "release-evidence/v1.2.1" ]]
+          [[ "$EVIDENCE_BRANCH" == "release-evidence/$RELEASE_TAG" ]]
           git fetch --no-tags origin \
             "refs/heads/$EVIDENCE_BRANCH:refs/remotes/origin/$EVIDENCE_BRANCH"
           [[ "$(git rev-parse "refs/remotes/origin/$EVIDENCE_BRANCH")" == "$EVIDENCE_COMMIT" ]]
           evidence_dir=scripts/icc_traces/release-certificate
           mkdir -p "$evidence_dir"
           git archive --format=tar "$EVIDENCE_COMMIT" | tar -x -C "$evidence_dir"
-          test -s "$evidence_dir/moonlab-v1.2.1-release-certificate.json"
-          actual_sha256="$(sha256sum "$evidence_dir/moonlab-v1.2.1-release-certificate.json" | awk '{print $1}')"
+          test -s "$evidence_dir/moonlab-${RELEASE_TAG}-release-certificate.json"
+          actual_sha256="$(sha256sum "$evidence_dir/moonlab-${RELEASE_TAG}-release-certificate.json" | awk '{print $1}')"
           [[ "$actual_sha256" == '${{ steps.evidence.outputs.certificate_sha256 }}' ]]
 
       - name: Download exact candidate and portability evidence sources
@@ -739,15 +745,16 @@ jobs:
       - name: Rehydrate only the certificate-declared large bindings
         run: >-
           python3 scripts/materialize_release_evidence.py
-          --certificate scripts/icc_traces/release-certificate/moonlab-v1.2.1-release-certificate.json
+          --version "$RELEASE_VERSION"
+          --certificate "scripts/icc_traces/release-certificate/moonlab-${RELEASE_TAG}-release-certificate.json"
           --source promotion/candidate
           --source promotion/portability
 
-      - name: Validate the strict v1.2.1 certificate before publication readiness
+      - name: Validate the tag-bound certificate before publication readiness
         shell: bash
         run: |
           set -euo pipefail
-          certificate=scripts/icc_traces/release-certificate/moonlab-v1.2.1-release-certificate.json
+          certificate=scripts/icc_traces/release-certificate/moonlab-${RELEASE_TAG}-release-certificate.json
           icc_index_relative="$(jq -er '.icc.index.path' "$certificate")"
           icc_index="scripts/icc_traces/release-certificate/$icc_index_relative"
           test -s "$icc_index"

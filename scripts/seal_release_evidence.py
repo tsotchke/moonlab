@@ -6,10 +6,9 @@ temporary index.  It never stages or modifies the release source worktree.
 The 24 release artifacts and 11 portability bindings declared by the
 certificate are intentionally omitted; tag-push materializes their exact
 bytes from the bound candidate workflow run.
-Print the two tag-message bindings after the command, then create the
-annotated v1.2.1 release tag with those exact lines:
+Print the evidence bindings for the annotated release tag:
 
-    Moonlab-Release-Evidence-Branch: release-evidence/v1.2.1
+    Moonlab-Release-Evidence-Branch: release-evidence/v<source version>
     Moonlab-Release-Evidence-Commit: <commit printed here>
     Moonlab-Release-Certificate-SHA256: <digest printed here>
 """
@@ -27,6 +26,12 @@ import stat
 import subprocess
 import sys
 import tempfile
+
+from validate_release_certificate import (
+    CertificateError,
+    release_version_from_source,
+    validate_release_version,
+)
 
 
 BRANCH = "release-evidence/v1.2.1"
@@ -57,7 +62,7 @@ def _git(repo: Path, *arguments: str, env: dict[str, str] | None = None) -> str:
         raise EvidenceSealError(f"git {' '.join(arguments)} failed: {detail}") from exc
 
 
-def _read_certificate(path: Path) -> dict[str, object]:
+def _decode_certificate(data: bytes) -> dict[str, object]:
     def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
         result: dict[str, object] = {}
         for key, value in pairs:
@@ -67,11 +72,15 @@ def _read_certificate(path: Path) -> dict[str, object]:
         return result
 
     try:
-        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=reject_duplicate_keys)
+        value = json.loads(data.decode("utf-8"), object_pairs_hook=reject_duplicate_keys)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise EvidenceSealError(f"cannot read release certificate: {exc}") from exc
-    if not isinstance(value, dict) or value.get("version") != "1.2.1":
-        raise EvidenceSealError("evidence bundle must contain a v1.2.1 certificate")
+    if not isinstance(value, dict):
+        raise EvidenceSealError("evidence bundle must contain a release certificate")
+    try:
+        validate_release_version(value.get("version"))
+    except CertificateError as exc:
+        raise EvidenceSealError(f"evidence bundle has an invalid release version: {exc}") from exc
     return value
 
 
@@ -119,16 +128,21 @@ def _rehydratable_bindings(document: dict[str, object]) -> dict[str, tuple[int, 
     return bindings
 
 
-def _validate_bundle(bundle: Path, certificate_name: str) -> tuple[Path, dict[str, tuple[int, str]]]:
+def _validate_bundle(bundle: Path, certificate_name: str, version: str) -> tuple[bytes, dict[str, tuple[int, str]]]:
     if not bundle.is_dir() or bundle.is_symlink():
         raise EvidenceSealError(f"evidence bundle must be a real directory: {bundle}")
     certificate = bundle / certificate_name
     if not certificate.is_file() or certificate.is_symlink():
         raise EvidenceSealError(f"evidence bundle is missing {certificate_name}")
     for path in bundle.rglob("*"):
-        if path.is_symlink() or not stat.S_ISREG(path.lstat().st_mode):
+        mode = path.lstat().st_mode
+        if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
             raise EvidenceSealError(f"evidence bundle contains a symlink or non-file: {path}")
-    return certificate, _rehydratable_bindings(_read_certificate(certificate))
+    data = certificate.read_bytes()
+    document = _decode_certificate(data)
+    if document["version"] != version:
+        raise EvidenceSealError("certificate version does not match selected release version")
+    return data, _rehydratable_bindings(document)
 
 
 def _thin_bundle(
@@ -181,16 +195,31 @@ def _thin_bundle(
 def seal_evidence(
     repo: Path,
     bundle: Path,
-    branch: str = BRANCH,
-    certificate_name: str = CERTIFICATE,
+    branch: str | None = None,
+    certificate_name: str | None = None,
+    version: str | None = None,
 ) -> tuple[str, str]:
     repo = repo.resolve()
     if bundle.is_symlink():
         raise EvidenceSealError(f"evidence bundle must be a real directory: {bundle}")
     bundle = bundle.resolve()
-    if branch != BRANCH:
-        raise EvidenceSealError(f"evidence branch must be exactly {BRANCH}")
-    certificate, rehydratable = _validate_bundle(bundle, certificate_name)
+    try:
+        source_version = release_version_from_source(repo)
+        selected_version = validate_release_version(version) if version is not None else source_version
+    except CertificateError as exc:
+        raise EvidenceSealError(f"invalid release version: {exc}") from exc
+    if version is not None and selected_version != source_version:
+        raise EvidenceSealError("selected release version does not match committed VERSION.txt")
+    expected_branch = f"release-evidence/v{selected_version}"
+    expected_certificate = f"moonlab-v{selected_version}-release-certificate.json"
+    branch = expected_branch if branch is None else branch
+    certificate_name = expected_certificate if certificate_name is None else certificate_name
+    if branch != expected_branch:
+        raise EvidenceSealError(f"evidence branch must be exactly {expected_branch}")
+    certificate_path = PurePosixPath(certificate_name)
+    if certificate_path.name != certificate_name or certificate_path.is_absolute() or ".." in certificate_path.parts:
+        raise EvidenceSealError("certificate filename must stay within the evidence bundle")
+    certificate_bytes, rehydratable = _validate_bundle(bundle, certificate_name, selected_version)
     if _git(repo, "rev-parse", "--is-inside-work-tree") != "true":
         raise EvidenceSealError(f"not a Git worktree: {repo}")
     try:
@@ -212,6 +241,13 @@ def seal_evidence(
     with tempfile.TemporaryDirectory(prefix="moonlab-thin-evidence-") as staging_name:
         staging = Path(staging_name)
         _thin_bundle(bundle, staging, rehydratable)
+        staged_certificate = staging / certificate_name
+        try:
+            staged_bytes = staged_certificate.read_bytes()
+        except OSError as exc:
+            raise EvidenceSealError(f"sealed certificate was not staged: {exc}") from exc
+        if staged_bytes != certificate_bytes:
+            raise EvidenceSealError("certificate changed before it was staged")
         try:
             env = {"GIT_INDEX_FILE": str(index)}
             _git(repo, "read-tree", "--empty", env=env)
@@ -231,7 +267,7 @@ def seal_evidence(
                 "commit-tree",
                 tree,
                 "-m",
-                "Moonlab v1.2.1 release evidence",
+                f"Moonlab v{selected_version} release evidence",
                 env={
                     **env,
                     "GIT_AUTHOR_NAME": "Moonlab Release Evidence",
@@ -240,10 +276,10 @@ def seal_evidence(
                     "GIT_COMMITTER_EMAIL": "release-evidence@moonlab.invalid",
                 },
             )
-            _git(repo, "update-ref", f"refs/heads/{branch}", commit)
+            _git(repo, "update-ref", f"refs/heads/{branch}", commit, "")
         finally:
             index.unlink(missing_ok=True)
-    digest = hashlib.sha256(certificate.read_bytes()).hexdigest()
+    digest = hashlib.sha256(staged_bytes).hexdigest()
     return commit, digest
 
 
@@ -251,20 +287,24 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--bundle", type=Path, required=True)
-    parser.add_argument("--branch", default=BRANCH)
-    parser.add_argument("--certificate-name", default=CERTIFICATE)
+    parser.add_argument("--branch")
+    parser.add_argument("--certificate-name")
+    parser.add_argument("--version")
     arguments = parser.parse_args(argv)
     try:
+        source_version = release_version_from_source(arguments.repo)
+        output_branch = arguments.branch or f"release-evidence/v{source_version}"
         commit, digest = seal_evidence(
             arguments.repo,
             arguments.bundle,
-            arguments.branch,
+            output_branch,
             arguments.certificate_name,
+            arguments.version,
         )
-    except (EvidenceSealError, OSError) as exc:
+    except (CertificateError, EvidenceSealError, OSError) as exc:
         print(f"moonlab-release-evidence: {exc}", file=sys.stderr)
         return 2
-    print(f"Moonlab-Release-Evidence-Branch: {BRANCH}")
+    print(f"Moonlab-Release-Evidence-Branch: {output_branch}")
     print(f"Moonlab-Release-Evidence-Commit: {commit}")
     print(f"Moonlab-Release-Certificate-SHA256: {digest}")
     return 0

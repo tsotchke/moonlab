@@ -13,7 +13,11 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from validate_release_certificate import RELEASE_ARTIFACT_SPECS, REQUIRED_HOSTED_RAW_JOBS  # noqa: E402
+from validate_release_certificate import (  # noqa: E402
+    RELEASE_ARTIFACT_SPECS,
+    REQUIRED_HOSTED_RAW_JOBS,
+    release_artifact_specs,
+)
 from verify_release_candidate import (  # noqa: E402
     CandidateError,
     seal_candidate,
@@ -35,10 +39,10 @@ WHEEL_FILENAMES = {
 HEAD = "a" * 40
 
 
-def _filename(kind: str) -> str:
+def _filename(kind: str, version: str = "1.2.1") -> str:
     if kind in WHEEL_FILENAMES:
-        return WHEEL_FILENAMES[kind]
-    pattern = RELEASE_ARTIFACT_SPECS[kind][2].pattern
+        return WHEEL_FILENAMES[kind].replace("1.2.1", version)
+    pattern = release_artifact_specs(version)[kind][2].pattern
     return pattern.removeprefix("^").removesuffix("$").replace(r"\.", ".")
 
 
@@ -59,6 +63,36 @@ class ReleaseCandidateTests(unittest.TestCase):
 
     def seal(self) -> None:
         seal_candidate(self.dist, self.manifest, 12345, HEAD, "1.2.1")
+
+    def populate(self, version: str, mixed_kind: str | None = None) -> None:
+        for kind in release_artifact_specs(version):
+            artifact_version = "1.2.1" if kind == mixed_kind else version
+            path = self.dist / kind / _filename(kind, artifact_version)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(f"{kind}\n".encode())
+
+    def test_1_4_0_candidate_uses_matching_artifact_filenames(self) -> None:
+        self.dist = self.root / "dist-1.4.0"
+        self.dist.mkdir()
+        self.populate("1.4.0")
+        seal_candidate(self.dist, self.manifest, 12345, HEAD, "1.4.0")
+        document = verify_candidate(self.dist, self.manifest, 12345, HEAD, "1.4.0")
+        self.assertEqual(document["version"], "1.4.0")
+        self.assertTrue(all("1.4.0" in artifact["filename"] for artifact in document["artifacts"]))
+
+    def test_mixed_release_artifacts_are_rejected(self) -> None:
+        self.dist = self.root / "dist-mixed"
+        self.dist.mkdir()
+        self.populate("1.4.0", mixed_kind="debian-amd64")
+        with self.assertRaises(CandidateError):
+            seal_candidate(self.dist, self.manifest, 12345, HEAD, "1.4.0")
+
+    def test_wrong_release_version_is_rejected(self) -> None:
+        self.dist = self.root / "dist-wrong-version"
+        self.dist.mkdir()
+        self.populate("1.4.0")
+        with self.assertRaises(CandidateError):
+            seal_candidate(self.dist, self.manifest, 12345, HEAD, "1.2.1")
 
     def test_complete_candidate_seals_and_verifies(self) -> None:
         self.seal()

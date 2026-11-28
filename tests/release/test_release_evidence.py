@@ -39,10 +39,10 @@ def _git(repo: Path, *arguments: str) -> str:
 
 class ReleaseEvidenceTests(unittest.TestCase):
     @staticmethod
-    def _certificate_document() -> dict:
+    def _certificate_document(version: str = "1.2.1") -> dict:
         digest = hashlib.sha256(b"data").hexdigest()
         return {
-            "version": "1.2.1",
+            "version": version,
             "release_artifacts": [
                 {"file": {"path": f"artifact-{index}.bin", "size_bytes": 4, "sha256": digest}}
                 for index in range(24)
@@ -64,7 +64,8 @@ class ReleaseEvidenceTests(unittest.TestCase):
         _git(self.repo, "config", "user.name", "Evidence Test")
         _git(self.repo, "config", "user.email", "evidence@example.invalid")
         (self.repo / "source.txt").write_text("source\n", encoding="utf-8")
-        _git(self.repo, "add", "source.txt")
+        (self.repo / "VERSION.txt").write_text("1.2.1\n", encoding="utf-8")
+        _git(self.repo, "add", "source.txt", "VERSION.txt")
         _git(self.repo, "commit", "-q", "-m", "source")
         self.bundle = self.repo / "ignored-evidence"
         self.bundle.mkdir()
@@ -90,10 +91,57 @@ class ReleaseEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(_git(self.repo, "status", "--short"), "?? ignored-evidence/")
 
+    def test_seal_preserves_nested_evidence_and_strips_declared_artifacts(self) -> None:
+        certificate = self.bundle / CERTIFICATE
+        document = json.loads(certificate.read_bytes())
+        binding = document["release_artifacts"][0]["file"]
+        original = self.bundle / binding["path"]
+        binding["path"] = "artifacts/" + original.name
+        (self.bundle / "artifacts").mkdir()
+        original.rename(self.bundle / binding["path"])
+        index = self.bundle / "icc" / "index.json"
+        index.parent.mkdir()
+        index.write_bytes(b"retained index")
+        certificate.write_text(json.dumps(document), encoding="utf-8")
+        commit, digest = seal_evidence(self.repo, self.bundle)
+        files = _git(self.repo, "ls-tree", "-r", "--name-only", commit).splitlines()
+        self.assertIn("icc/index.json", files)
+        self.assertNotIn(binding["path"], files)
+        self.assertEqual(digest, hashlib.sha256(certificate.read_bytes()).hexdigest())
+
     def test_existing_evidence_branch_is_rejected(self) -> None:
         seal_evidence(self.repo, self.bundle)
         with self.assertRaisesRegex(EvidenceSealError, "already exists"):
             seal_evidence(self.repo, self.bundle)
+
+    def test_v1_4_round_trip_uses_repo_version_branch_and_certificate(self) -> None:
+        version = "1.4.0"
+        (self.repo / "VERSION.txt").write_text(f"{version}\n", encoding="utf-8")
+        _git(self.repo, "add", "VERSION.txt")
+        _git(self.repo, "commit", "-q", "-m", "version")
+        bundle = self.repo / "evidence-1.4.0"
+        bundle.mkdir()
+        certificate_name = f"moonlab-v{version}-release-certificate.json"
+        document = self._certificate_document(version)
+        (bundle / certificate_name).write_text(json.dumps(document), encoding="utf-8")
+        (bundle / "codebase_index.json").write_bytes(b"index\n")
+        for relative in rehydratable_bindings(document):
+            (bundle / relative).write_bytes(b"data")
+        commit, digest = seal_evidence(self.repo, bundle)
+        branch = f"release-evidence/v{version}"
+        self.assertEqual(_git(self.repo, "rev-parse", branch), commit)
+        self.assertEqual(digest, hashlib.sha256((bundle / certificate_name).read_bytes()).hexdigest())
+        self.assertIn(certificate_name, _git(self.repo, "ls-tree", "--name-only", branch).splitlines())
+
+    def test_seal_rejects_wrong_version_branch_or_certificate(self) -> None:
+        with self.assertRaisesRegex(EvidenceSealError, "exactly release-evidence/v1.2.1"):
+            seal_evidence(self.repo, self.bundle, branch="release-evidence/v1.4.0")
+        with self.assertRaisesRegex(EvidenceSealError, "missing"):
+            seal_evidence(self.repo, self.bundle, certificate_name="moonlab-v1.4.0-release-certificate.json")
+
+    def test_explicit_version_must_match_committed_source_version(self) -> None:
+        with self.assertRaisesRegex(EvidenceSealError, "committed VERSION.txt"):
+            seal_evidence(self.repo, self.bundle, version="1.4.0")
 
     def test_seal_rejects_a_symlink_bundle_root(self) -> None:
         link = self.repo / "bundle-link"
@@ -116,6 +164,11 @@ class ReleaseEvidenceTests(unittest.TestCase):
         for relative in bindings:
             (self.bundle / relative).unlink(missing_ok=True)
         self.assertEqual(len(materialize(certificate, [source])), 35)
+
+    def test_materializer_rejects_mixed_selected_version_before_writes(self) -> None:
+        certificate = self.bundle / CERTIFICATE
+        with self.assertRaisesRegex(MaterializationError, "does not match selected release version"):
+            materialize(certificate, [self.repo], version="1.4.0")
 
     def test_materializer_accepts_declared_sha256_prefixed_basename(self) -> None:
         document = self._certificate_document()

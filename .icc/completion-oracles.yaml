@@ -36,7 +36,7 @@
 oracles:
   # ---------------------------------------------------------------------------
   # THE release gate. `icc readiness --target moonlab-release-readiness
-  # --trace-dir scripts/icc_traces` is the single go/no-go for the v1.2.1 cut.
+  # --trace-dir scripts/icc_traces` is the single go/no-go for the selected release cut.
   # It requires the adversarial matrix to be green (see moonlab-adversarial-
   # matrix below) PLUS the whole-system correctness/capability smoke.
   # ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ oracles:
           event_names: ["release_certificate_valid"]
           event_values: ["PASS"]
         severity: high
-        label: A fail-closed release certificate binds all evidence to the exact clean v1.2.1 source tree
+        label: A fail-closed release certificate binds all evidence to the exact clean source tree and its committed release version
         action: python3 scripts/validate_release_certificate.py
 
       # -- Whole-system correctness smoke (run_moonlab_release_smoke.sh). --

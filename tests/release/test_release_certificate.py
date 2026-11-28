@@ -22,6 +22,7 @@ from validate_release_certificate import (  # noqa: E402
     EXPECTED_EVENTS,
     PORTABILITY_ARTIFACT_FILES,
     RELEASE_ARTIFACT_SPECS,
+    release_artifact_specs,
     REQUIRED_HOSTED_RAW_JOBS,
     REQUIRED_RELEASE_ARTIFACT_KINDS,
     REQUIRED_RUNTIME_KINDS,
@@ -76,7 +77,8 @@ def _binding(path: Path, root: Path) -> dict:
 
 
 class CertificateFixture:
-    def __init__(self) -> None:
+    def __init__(self, version: str = "1.2.1") -> None:
+        self.version = version
         self.temporary = tempfile.TemporaryDirectory()
         self.repo = Path(self.temporary.name) / "repo"
         self.repo.mkdir()
@@ -84,18 +86,19 @@ class CertificateFixture:
         _run(self.repo, "config", "user.email", "release-test@example.invalid")
         _run(self.repo, "config", "user.name", "Release Test")
         (self.repo / "README.md").write_text("Moonlab release fixture\n", encoding="utf-8")
-        _run(self.repo, "add", "README.md")
+        (self.repo / "VERSION.txt").write_text(version + "\n", encoding="ascii")
+        _run(self.repo, "add", "README.md", "VERSION.txt")
         _run(self.repo, "commit", "-q", "-m", "fixture")
         candidate_head = _run(self.repo, "rev-parse", "HEAD")
         _run(
             self.repo,
             "tag",
             "-a",
-            "v1.2.1",
+            f"v{self.version}",
             "-m",
-            "Moonlab v1.2.1\n\nMoonlab-Release-Candidate-Run: 12345\n"
+            f"Moonlab v{self.version}\n\nMoonlab-Release-Candidate-Run: 12345\n"
             f"Moonlab-Release-Candidate-Head: {candidate_head}\n"
-            "Moonlab-Release-Evidence-Branch: release-evidence/v1.2.1\n"
+            f"Moonlab-Release-Evidence-Branch: release-evidence/v{self.version}\n"
             f"Moonlab-Release-Evidence-Commit: {'e' * 40}\n"
             f"Moonlab-Release-Certificate-SHA256: {'f' * 64}",
         )
@@ -104,13 +107,16 @@ class CertificateFixture:
         self.certificate_path = self.evidence_root / "certificate.json"
         self.source = source_identity(self.repo)
         self.icc_index = self.evidence_root / "icc-index.json"
-        icc_files = [{
-            "path": "README.md",
-            "size_bytes": len("Moonlab release fixture\n"),
-            "sha1": hashlib.sha1(b"Moonlab release fixture\n").hexdigest(),
-            "skipped": None,
-            "temporal_class": "source",
-        }]
+        icc_files = []
+        for filename in ("README.md", "VERSION.txt"):
+            data = (self.repo / filename).read_bytes()
+            icc_files.append({
+                "path": filename,
+                "size_bytes": len(data),
+                "sha1": hashlib.sha1(data).hexdigest(),
+                "skipped": None,
+                "temporal_class": "source",
+            })
         fingerprint_rows = [
             {key: item.get(key) for key in ("path", "size_bytes", "sha1", "skipped")}
             for item in icc_files
@@ -187,7 +193,7 @@ class CertificateFixture:
         }, sort_keys=True) + "\n", encoding="utf-8")
         self.document = {
             "schema": "moonlab.release_certificate.v1",
-            "version": "1.2.1",
+            "version": self.version,
             "generated_at": "2026-07-19T01:00:00Z",
             "source": self.source,
             "icc": {
@@ -203,7 +209,7 @@ class CertificateFixture:
             "mesh": self._mesh(),
             "hosted_ci": {"run": _binding(hosted_run, self.evidence_root)},
             "tag": {
-                "name": "v1.2.1",
+                "name": f"v{self.version}",
                 "annotated": True,
                 "target": self.source["git_head"],
                 "candidate_run_id": 12345,
@@ -217,11 +223,11 @@ class CertificateFixture:
             "tag",
             "-a",
             "-f",
-            "v1.2.1",
+            f"v{self.version}",
             "-m",
-            "Moonlab v1.2.1\n\nMoonlab-Release-Candidate-Run: 12345\n"
+            f"Moonlab v{self.version}\n\nMoonlab-Release-Candidate-Run: 12345\n"
             f"Moonlab-Release-Candidate-Head: {candidate_head}\n"
-            "Moonlab-Release-Evidence-Branch: release-evidence/v1.2.1\n"
+            f"Moonlab-Release-Evidence-Branch: release-evidence/v{self.version}\n"
             f"Moonlab-Release-Evidence-Commit: {'e' * 40}\n"
             f"Moonlab-Release-Certificate-SHA256: {certificate_sha256}",
         )
@@ -241,7 +247,7 @@ class CertificateFixture:
             f"Moonlab-Release-Certificate-SHA256: {certificate_sha256}",
             message,
         )
-        _run(self.repo, "tag", "-a", "-f", "v1.2.1", "-m", message)
+        _run(self.repo, "tag", "-a", "-f", f"v{self.version}", "-m", message)
 
     def rebind(self, binding: dict, path: Path) -> None:
         binding.clear()
@@ -437,16 +443,16 @@ class CertificateFixture:
     def _release_artifacts(self) -> list[dict]:
         artifacts = []
         for kind in sorted(REQUIRED_RELEASE_ARTIFACT_KINDS):
-            platform, package, pattern = RELEASE_ARTIFACT_SPECS[kind]
+            platform, package, pattern = release_artifact_specs(self.version)[kind]
             examples = {
-                "wheel-linux-x64-manylinux": "moonlab-1.2.1-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-                "wheel-linux-x64-musllinux": "moonlab-1.2.1-py3-none-musllinux_1_2_x86_64.whl",
-                "wheel-linux-arm64-manylinux": "moonlab-1.2.1-py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
-                "wheel-linux-arm64-musllinux": "moonlab-1.2.1-py3-none-musllinux_1_2_aarch64.whl",
-                "wheel-macos-arm64": "moonlab-1.2.1-py3-none-macosx_11_0_arm64.whl",
-                "wheel-macos-x64": "moonlab-1.2.1-py3-none-macosx_10_15_x86_64.whl",
-                "wheel-windows-x64": "moonlab-1.2.1-py3-none-win_amd64.whl",
-                "wheel-windows-arm64": "moonlab-1.2.1-py3-none-win_arm64.whl",
+                "wheel-linux-x64-manylinux": f"moonlab-{self.version}-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                "wheel-linux-x64-musllinux": f"moonlab-{self.version}-py3-none-musllinux_1_2_x86_64.whl",
+                "wheel-linux-arm64-manylinux": f"moonlab-{self.version}-py3-none-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl",
+                "wheel-linux-arm64-musllinux": f"moonlab-{self.version}-py3-none-musllinux_1_2_aarch64.whl",
+                "wheel-macos-arm64": f"moonlab-{self.version}-py3-none-macosx_11_0_arm64.whl",
+                "wheel-macos-x64": f"moonlab-{self.version}-py3-none-macosx_10_15_x86_64.whl",
+                "wheel-windows-x64": f"moonlab-{self.version}-py3-none-win_amd64.whl",
+                "wheel-windows-arm64": f"moonlab-{self.version}-py3-none-win_arm64.whl",
             }
             filename = examples.get(kind)
             if filename is None:
@@ -458,7 +464,7 @@ class CertificateFixture:
                 "kind": kind,
                 "platform": platform,
                 "package": package,
-                "version": "1.2.1",
+                "version": self.version,
                 "file": _binding(path, self.evidence_root),
             })
         return artifacts
@@ -498,6 +504,35 @@ class ReleaseCertificateTests(unittest.TestCase):
     def test_complete_certificate_passes(self) -> None:
         document = self.validate()
         self.assertEqual(document["version"], "1.2.1")
+
+    def test_v140_certificate_binds_version_artifacts_and_annotated_tag(self) -> None:
+        fixture = CertificateFixture("1.4.0")
+        self.addCleanup(fixture.close)
+        result = validate_certificate(fixture.certificate_path, fixture.repo, fixture.icc_index)
+        self.assertEqual(result["tag"]["name"], "v1.4.0")
+        fixture.document["version"] = "1.2.1"
+        fixture.write()
+        with self.assertRaisesRegex(CertificateError, "schema/version"):
+            validate_certificate(fixture.certificate_path, fixture.repo, fixture.icc_index)
+
+    def test_invalid_draft_preserves_previously_valid_certificate(self) -> None:
+        original = self.fixture.certificate_path.read_bytes()
+        draft = self.fixture.evidence_root / "invalid-draft.json"
+        self.fixture.document["mesh"]["nodes_passed"] = 0
+        draft.write_text(json.dumps(self.fixture.document), encoding="utf-8")
+        with self.assertRaises(CertificateError):
+            produce_certificate(draft, self.fixture.certificate_path, self.fixture.repo, self.fixture.icc_index)
+        self.assertEqual(self.fixture.certificate_path.read_bytes(), original)
+        self.validate()
+
+    def test_prerelease_filenames_follow_each_package_ecosystem(self) -> None:
+        specs = release_artifact_specs("1.4.0-rc.2")
+        wheel = specs["wheel-windows-x64"][2]
+        crate = specs["rust-moonlab"][2]
+        self.assertIsNotNone(wheel.fullmatch("moonlab-1.4.0rc2-py3-none-win_amd64.whl"))
+        self.assertIsNone(wheel.fullmatch("moonlab-1.4.0-py3-none-win_amd64.whl"))
+        self.assertIsNotNone(crate.fullmatch("moonlab-1.4.0-rc.2.crate"))
+        self.assertIsNone(crate.fullmatch("moonlab-1.4.0rc2.crate"))
 
     def test_emit_from_prepares_without_a_local_tag(self) -> None:
         draft = self.fixture.evidence_root / "draft.json"

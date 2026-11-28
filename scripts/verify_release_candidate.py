@@ -15,9 +15,11 @@ import tempfile
 from typing import Any
 
 from validate_release_certificate import (
-    RELEASE_ARTIFACT_SPECS,
+    CertificateError,
     REQUIRED_HOSTED_RAW_JOBS,
     SHA256,
+    release_artifact_specs,
+    validate_release_version,
 )
 
 
@@ -88,8 +90,19 @@ def _read_json(path: Path, label: str) -> dict[str, Any]:
     return value
 
 
-def _identity(kind: str, path: Path) -> dict[str, Any]:
-    platform, package, pattern = RELEASE_ARTIFACT_SPECS[kind]
+def _candidate_specs(version: str) -> dict[str, tuple[str, str, re.Pattern[str]]]:
+    """Return the exact artifact contract for the caller-selected version."""
+    try:
+        validate_release_version(version)
+        return release_artifact_specs(version)
+    except CertificateError as exc:
+        # Keep the candidate CLI's stable, fail-closed error surface independent
+        # of the certificate validator's implementation exception type.
+        raise CandidateError(f"unsupported candidate version {version!r}: {exc}") from exc
+
+
+def _identity(kind: str, path: Path, specs: dict[str, tuple[str, str, re.Pattern[str]]]) -> dict[str, Any]:
+    platform, package, pattern = specs[kind]
     if pattern.fullmatch(path.name) is None:
         raise CandidateError(f"candidate artifact {path.name} does not match {kind}")
     sha256, size_bytes = _regular_file(path)
@@ -103,7 +116,8 @@ def _identity(kind: str, path: Path) -> dict[str, Any]:
     }
 
 
-def scan_candidate(directory: Path) -> list[dict[str, Any]]:
+def scan_candidate(directory: Path, version: str = "1.2.1") -> list[dict[str, Any]]:
+    specs = _candidate_specs(version)
     try:
         root_info = directory.lstat()
     except OSError as exc:
@@ -126,7 +140,7 @@ def scan_candidate(directory: Path) -> list[dict[str, Any]]:
     paths.sort()
     identities: list[dict[str, Any]] = []
     matched_paths: set[Path] = set()
-    for kind, (_, _, pattern) in RELEASE_ARTIFACT_SPECS.items():
+    for kind, (_, _, pattern) in specs.items():
         matches = [path for path in paths if pattern.fullmatch(path.name)]
         if len(matches) != 1:
             raise CandidateError(
@@ -136,20 +150,20 @@ def scan_candidate(directory: Path) -> list[dict[str, Any]]:
         if resolved in matched_paths:
             raise CandidateError(f"candidate artifact is ambiguous across kinds: {matches[0].name}")
         matched_paths.add(resolved)
-        identities.append(_identity(kind, matches[0]))
+        identities.append(_identity(kind, matches[0], specs))
     unexpected = [path.relative_to(directory).as_posix() for path in paths if path.resolve() not in matched_paths]
     if unexpected:
         raise CandidateError(f"candidate contains unexpected files: {unexpected}")
     return sorted(identities, key=lambda item: item["kind"])
 
 
-def _validate_run_identity(run_id: int, head: str, version: str) -> None:
+def _validate_run_identity(run_id: int, head: str, version: str | None = None) -> None:
     if isinstance(run_id, bool) or run_id <= 0:
         raise CandidateError("candidate run ID must be positive")
     if OID.fullmatch(head) is None:
         raise CandidateError("candidate head must be a full lowercase Git SHA")
-    if version != "1.2.1":
-        raise CandidateError("candidate version must be exactly 1.2.1")
+    if version is not None:
+        _candidate_specs(version)
 
 
 def seal_candidate(
@@ -171,7 +185,7 @@ def seal_candidate(
         "run_id": run_id,
         "head_sha": head,
         "version": version,
-        "artifacts": scan_candidate(directory),
+        "artifacts": scan_candidate(directory, version),
     }
     encoded = (json.dumps(document, sort_keys=True, separators=(",", ":")) + "\n").encode()
     output = resolved_output
@@ -215,7 +229,7 @@ def verify_candidate(
         or document["version"] != version
     ):
         raise CandidateError("candidate manifest run/head/version identity mismatch")
-    actual = scan_candidate(directory)
+    actual = scan_candidate(directory, version)
     declared = document["artifacts"]
     if not isinstance(declared, list) or declared != actual:
         raise CandidateError("candidate artifact hashes or exact identities do not match the manifest")
@@ -226,7 +240,9 @@ def verify_candidate(
 
 
 def verify_hosted_run(run_json: Path, run_id: int, head: str) -> dict[str, Any]:
-    _validate_run_identity(run_id, head, "1.2.1")
+    # Hosted run JSON has no trustworthy release-version field; validate only
+    # its run/head identity here, while seal/verify bind the selected version.
+    _validate_run_identity(run_id, head)
     run = _read_json(run_json, "hosted candidate run")
     expected_keys = {
         "databaseId", "url", "headSha", "conclusion", "event", "workflowName", "jobs"

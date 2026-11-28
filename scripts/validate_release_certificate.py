@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Produce and validate Moonlab's fail-closed v1.2.1 release certificate."""
+"""Produce and validate Moonlab's source-bound release certificate."""
 
 from __future__ import annotations
 
@@ -23,12 +23,10 @@ from moonlab_linux_portability import (
     _validate_lane,
 )
 from moonlab_source_identity import source_identity as canonical_source_identity
+from version_tool import SEMVER_RE, pep440_version
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CERTIFICATE = (
-    ROOT / "scripts/icc_traces/release-certificate/moonlab-v1.2.1-release-certificate.json"
-)
 DEFAULT_ICC_INDEXES = (
     ROOT.parent / "infinite_context_coder/artifacts/repos/moonlab/codebase_index.json",
     ROOT / ".icc/codebase_index.json",
@@ -96,36 +94,55 @@ EXPECTED_EVENTS = {
     "mesh": frozenset({"mesh_release_smoke_green"}),
 }
 REQUIRED_MESH_NODES = frozenset({"atlas", "enki", "xavier", "cosbox", "old-donkey"})
-RELEASE_ARTIFACT_SPECS = {
-    "native-linux-x64": ("linux-x64", "native", re.compile(r"^moonlab-v1\.2\.1-linux-x64\.tar\.gz$")),
-    "native-linux-arm64": ("linux-arm64", "native", re.compile(r"^moonlab-v1\.2\.1-linux-arm64\.tar\.gz$")),
-    "native-macos-arm64": ("macos-arm64", "native", re.compile(r"^moonlab-v1\.2\.1-macos-arm64\.tar\.gz$")),
-    "native-macos-x64": ("macos-x64", "native", re.compile(r"^moonlab-v1\.2\.1-macos-x64\.tar\.gz$")),
-    "native-windows-x64": ("windows-x64", "native", re.compile(r"^moonlab-v1\.2\.1-windows-x64\.zip$")),
-    "native-windows-arm64": ("windows-arm64", "native", re.compile(r"^moonlab-v1\.2\.1-windows-arm64\.zip$")),
-    "debian-amd64": ("linux-amd64", "debian", re.compile(r"^moonlab_1\.2\.1_amd64\.deb$")),
-    "debian-arm64": ("linux-arm64", "debian", re.compile(r"^moonlab_1\.2\.1_arm64\.deb$")),
-    # cibuildwheel builds moonlab's ctypes binding as a single py3-none wheel per
-    # platform, but the Linux legs produce two libc-flavored wheels per arch from
-    # the same job (manylinux glibc + musllinux musl), so each flavor is its own
-    # exactly-one kind rather than one kind matching either file.
-    "wheel-linux-x64-manylinux": ("linux-x64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-manylinux[A-Za-z0-9_.-]*x86_64\.whl$")),
-    "wheel-linux-x64-musllinux": ("linux-x64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-musllinux[A-Za-z0-9_.-]*x86_64\.whl$")),
-    "wheel-linux-arm64-manylinux": ("linux-arm64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-manylinux[A-Za-z0-9_.-]*aarch64\.whl$")),
-    "wheel-linux-arm64-musllinux": ("linux-arm64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-musllinux[A-Za-z0-9_.-]*aarch64\.whl$")),
-    "wheel-macos-arm64": ("macos-arm64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-macosx_[A-Za-z0-9_.-]*_arm64\.whl$")),
-    "wheel-macos-x64": ("macos-x64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-macosx_[A-Za-z0-9_.-]*_x86_64\.whl$")),
-    "wheel-windows-x64": ("windows-x64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-win_amd64\.whl$")),
-    "wheel-windows-arm64": ("windows-arm64", "moonlab", re.compile(r"^moonlab-1\.2\.1-py3-none-win_arm64\.whl$")),
-    "rust-moonlab-sys": ("source", "moonlab-sys", re.compile(r"^moonlab-sys-1\.2\.1\.crate$")),
-    "rust-moonlab": ("source", "moonlab", re.compile(r"^moonlab-1\.2\.1\.crate$")),
-    "rust-moonlab-tui": ("source", "moonlab-tui", re.compile(r"^moonlab-tui-1\.2\.1\.crate$")),
-    "npm-core": ("source", "@tsotchkecorp/moonlab", re.compile(r"^tsotchkecorp-moonlab-1\.2\.1\.tgz$")),
-    "npm-algorithms": ("source", "@tsotchkecorp/moonlab-algorithms", re.compile(r"^tsotchkecorp-moonlab-algorithms-1\.2\.1\.tgz$")),
-    "npm-vue": ("source", "@tsotchkecorp/moonlab-vue", re.compile(r"^tsotchkecorp-moonlab-vue-1\.2\.1\.tgz$")),
-    "npm-viz": ("source", "@tsotchkecorp/moonlab-viz", re.compile(r"^tsotchkecorp-moonlab-viz-1\.2\.1\.tgz$")),
-    "npm-react": ("source", "@tsotchkecorp/moonlab-react", re.compile(r"^tsotchkecorp-moonlab-react-1\.2\.1\.tgz$")),
-}
+
+
+class CertificateError(RuntimeError):
+    """Raised when a release certificate cannot be trusted."""
+
+
+def validate_release_version(value: object) -> str:
+    if not isinstance(value, str) or not value.isascii() or not SEMVER_RE.fullmatch(value):
+        raise CertificateError(f"invalid Moonlab release version: {value!r}")
+    return value
+
+
+def release_artifact_specs(version: str) -> dict[str, tuple[str, str, re.Pattern[str]]]:
+    semver = re.escape(validate_release_version(version))
+    wheel = re.escape(pep440_version(version))
+    return {
+        "native-linux-x64": ("linux-x64", "native", re.compile(rf"^moonlab-v{semver}-linux-x64\.tar\.gz$")),
+        "native-linux-arm64": ("linux-arm64", "native", re.compile(rf"^moonlab-v{semver}-linux-arm64\.tar\.gz$")),
+        "native-macos-arm64": ("macos-arm64", "native", re.compile(rf"^moonlab-v{semver}-macos-arm64\.tar\.gz$")),
+        "native-macos-x64": ("macos-x64", "native", re.compile(rf"^moonlab-v{semver}-macos-x64\.tar\.gz$")),
+        "native-windows-x64": ("windows-x64", "native", re.compile(rf"^moonlab-v{semver}-windows-x64\.zip$")),
+        "native-windows-arm64": ("windows-arm64", "native", re.compile(rf"^moonlab-v{semver}-windows-arm64\.zip$")),
+        "debian-amd64": ("linux-amd64", "debian", re.compile(rf"^moonlab_{semver}_amd64\.deb$")),
+        "debian-arm64": ("linux-arm64", "debian", re.compile(rf"^moonlab_{semver}_arm64\.deb$")),
+        # cibuildwheel builds moonlab's ctypes binding as a single py3-none wheel per
+        # platform, but the Linux legs produce two libc-flavored wheels per arch from
+        # the same job (manylinux glibc + musllinux musl), so each flavor is its own
+        # exactly-one kind rather than one kind matching either file.
+        "wheel-linux-x64-manylinux": ("linux-x64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-manylinux[A-Za-z0-9_.-]*x86_64\.whl$")),
+        "wheel-linux-x64-musllinux": ("linux-x64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-musllinux[A-Za-z0-9_.-]*x86_64\.whl$")),
+        "wheel-linux-arm64-manylinux": ("linux-arm64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-manylinux[A-Za-z0-9_.-]*aarch64\.whl$")),
+        "wheel-linux-arm64-musllinux": ("linux-arm64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-musllinux[A-Za-z0-9_.-]*aarch64\.whl$")),
+        "wheel-macos-arm64": ("macos-arm64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-macosx_[A-Za-z0-9_.-]*_arm64\.whl$")),
+        "wheel-macos-x64": ("macos-x64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-macosx_[A-Za-z0-9_.-]*_x86_64\.whl$")),
+        "wheel-windows-x64": ("windows-x64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-win_amd64\.whl$")),
+        "wheel-windows-arm64": ("windows-arm64", "moonlab", re.compile(rf"^moonlab-{wheel}-py3-none-win_arm64\.whl$")),
+        "rust-moonlab-sys": ("source", "moonlab-sys", re.compile(rf"^moonlab-sys-{semver}\.crate$")),
+        "rust-moonlab": ("source", "moonlab", re.compile(rf"^moonlab-{semver}\.crate$")),
+        "rust-moonlab-tui": ("source", "moonlab-tui", re.compile(rf"^moonlab-tui-{semver}\.crate$")),
+        "npm-core": ("source", "@tsotchkecorp/moonlab", re.compile(rf"^tsotchkecorp-moonlab-{semver}\.tgz$")),
+        "npm-algorithms": ("source", "@tsotchkecorp/moonlab-algorithms", re.compile(rf"^tsotchkecorp-moonlab-algorithms-{semver}\.tgz$")),
+        "npm-vue": ("source", "@tsotchkecorp/moonlab-vue", re.compile(rf"^tsotchkecorp-moonlab-vue-{semver}\.tgz$")),
+        "npm-viz": ("source", "@tsotchkecorp/moonlab-viz", re.compile(rf"^tsotchkecorp-moonlab-viz-{semver}\.tgz$")),
+        "npm-react": ("source", "@tsotchkecorp/moonlab-react", re.compile(rf"^tsotchkecorp-moonlab-react-{semver}\.tgz$")),
+    }
+
+
+# Preserve the published 1.2.1 contract for existing consumers and historical fixtures.
+RELEASE_ARTIFACT_SPECS = release_artifact_specs("1.2.1")
 REQUIRED_RELEASE_ARTIFACT_KINDS = frozenset(RELEASE_ARTIFACT_SPECS)
 REQUIRED_HOSTED_CANDIDATE_JOBS = frozenset({
     "preflight",
@@ -163,13 +180,6 @@ PORTABILITY_ARTIFACT_FILES = {
     "cmake_consumer_log": "cmake-consumer.log",
     "pkg_config_consumer_log": "pkg-config-consumer.log",
 }
-
-
-class CertificateError(RuntimeError):
-    """Raised when a release certificate cannot be trusted."""
-
-    def __init__(self, message: str) -> None:
-        super().__init__(message)
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -247,6 +257,16 @@ def _git(repo: Path, *arguments: str) -> bytes:
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         detail = getattr(exc, "stderr", b"").decode("utf-8", "replace").strip()
         raise CertificateError(f"git {' '.join(arguments)} failed: {detail}") from exc
+
+
+def release_version_from_source(repo: Path) -> str:
+    """Use the tracked version at the commit whose release evidence is being graded."""
+    raw = _git(repo, "show", "HEAD:VERSION.txt")
+    try:
+        version = raw.decode("ascii").strip()
+    except UnicodeDecodeError as exc:
+        raise CertificateError("committed VERSION.txt must contain an ASCII version") from exc
+    return validate_release_version(version)
 
 
 def source_identity(repo: Path) -> dict[str, Any]:
@@ -640,7 +660,8 @@ def _validate_hosted_ci(value: object, certificate_path: Path, expected_head: st
     return run["databaseId"]
 
 
-def _validate_release_artifacts(value: object, certificate_path: Path) -> None:
+def _validate_release_artifacts(value: object, certificate_path: Path, version: str) -> None:
+    specs = release_artifact_specs(version)
     if not isinstance(value, list) or len(value) < len(REQUIRED_RELEASE_ARTIFACT_KINDS):
         raise CertificateError("release_artifacts does not cover every publishable output family")
     kinds: set[str] = set()
@@ -651,10 +672,10 @@ def _validate_release_artifacts(value: object, certificate_path: Path) -> None:
             or artifact["kind"] in kinds
             or not isinstance(artifact["platform"], str) or not artifact["platform"]
             or not isinstance(artifact["package"], str) or not artifact["package"]
-            or artifact["version"] != "1.2.1"
+            or artifact["version"] != version
         ):
             raise CertificateError("release artifact identity/version is invalid or duplicated")
-        expected_platform, expected_package, filename_pattern = RELEASE_ARTIFACT_SPECS[artifact["kind"]]
+        expected_platform, expected_package, filename_pattern = specs[artifact["kind"]]
         raw_file = artifact["file"]
         filename = (
             PurePosixPath(raw_file.get("path", "")).name
@@ -689,18 +710,20 @@ def _tag_release_evidence_binding(repo: Path, name: str) -> tuple[str, str, str]
     message = _git(repo, "for-each-ref", "--format=%(contents)", f"refs/tags/{name}").decode(
         "utf-8", "strict"
     )
-    branch_values = re.findall(
-        r"(?m)^Moonlab-Release-Evidence-Branch: (release-evidence/v1\.2\.1)$", message
-    )
+    if not name.startswith("v"):
+        raise CertificateError("release tag must start with v")
+    validate_release_version(name[1:])
+    expected_branch = f"release-evidence/{name}"
+    branch_values = re.findall(r"(?m)^Moonlab-Release-Evidence-Branch: (.*)$", message)
     commit_values = re.findall(
         r"(?m)^Moonlab-Release-Evidence-Commit: ([0-9a-f]{40})$", message
     )
     certificate_values = re.findall(
         r"(?m)^Moonlab-Release-Certificate-SHA256: ([0-9a-f]{64})$", message
     )
-    if len(branch_values) != 1 or len(commit_values) != 1 or len(certificate_values) != 1:
+    if branch_values != [expected_branch] or len(commit_values) != 1 or len(certificate_values) != 1:
         raise CertificateError(
-            "release tag annotation must bind exactly one v1.2.1 evidence branch, commit, and certificate digest"
+            f"release tag annotation must bind exactly one {expected_branch} branch, commit, and certificate digest"
         )
     return branch_values[0], commit_values[0], certificate_values[0]
 
@@ -711,6 +734,7 @@ def _validate_tag(
     expected_head: str,
     expected_run_id: int,
     certificate_sha256: str,
+    version: str,
 ) -> None:
     tag = _exact(
         value,
@@ -718,7 +742,7 @@ def _validate_tag(
         "tag",
     )
     if (
-        tag["name"] != "v1.2.1"
+        tag["name"] != f"v{version}"
         or tag["annotated"] is not True
         or tag["target"] != expected_head
         or tag["candidate_run_id"] != expected_run_id
@@ -802,13 +826,7 @@ def _validate_icc(
         raise CertificateError("ICC index/source-drift proof is stale or does not bind the certified head")
 
 
-def validate_certificate(
-    certificate_path: Path,
-    repo: Path,
-    icc_index_path: Path,
-    *,
-    require_tag: bool = True,
-) -> dict[str, Any]:
+def _untracked_certificate_path(certificate_path: Path, repo: Path) -> Path:
     certificate_path = certificate_path.resolve()
     repo = repo.resolve()
     trace_root = (repo / "scripts/icc_traces").resolve()
@@ -826,6 +844,20 @@ def validate_certificate(
     )
     if tracked.returncode == 0:
         raise CertificateError("release certificate must be untracked to avoid source-identity circularity")
+    if tracked.returncode != 1:
+        raise CertificateError("could not verify the certificate is untracked")
+    return certificate_path
+
+
+def validate_certificate(
+    certificate_path: Path,
+    repo: Path,
+    icc_index_path: Path,
+    *,
+    require_tag: bool = True,
+) -> dict[str, Any]:
+    repo = repo.resolve()
+    certificate_path = _untracked_certificate_path(certificate_path, repo)
     certificate_bytes = _read_regular(certificate_path, "release certificate")
     document = _exact(
         _decode_json(certificate_bytes, "release certificate"),
@@ -844,7 +876,8 @@ def validate_certificate(
         },
         "release certificate",
     )
-    if document["schema"] != "moonlab.release_certificate.v1" or document["version"] != "1.2.1":
+    version = release_version_from_source(repo)
+    if document["schema"] != "moonlab.release_certificate.v1" or document["version"] != version:
         raise CertificateError("release certificate schema/version is unsupported")
     if not isinstance(document["generated_at"], str) or RFC3339_UTC.fullmatch(document["generated_at"]) is None:
         raise CertificateError("release certificate generated_at must be UTC RFC3339 seconds")
@@ -920,7 +953,7 @@ def validate_certificate(
         target_ids.append(target_id)
     if len(set(target_ids)) != 5 or set(target_ids) != set(mesh["node_ids"]):
         raise CertificateError("mesh certificate node IDs do not match the manifest targets")
-    _validate_release_artifacts(document["release_artifacts"], certificate_path)
+    _validate_release_artifacts(document["release_artifacts"], certificate_path, version)
     candidate_run_id = _validate_hosted_ci(
         document["hosted_ci"], certificate_path, source["git_head"]
     )
@@ -930,7 +963,7 @@ def validate_certificate(
         "tag",
     )
     if (
-        tag["name"] != "v1.2.1"
+        tag["name"] != f"v{version}"
         or tag["target"] != source["git_head"]
         or tag["candidate_run_id"] != candidate_run_id
         or tag["candidate_head"] != source["git_head"]
@@ -943,6 +976,7 @@ def validate_certificate(
             source["git_head"],
             candidate_run_id,
             hashlib.sha256(certificate_bytes).hexdigest(),
+            version,
         )
     elif tag["annotated"] is not True:
         raise CertificateError("prepared release certificate must require an annotated tag")
@@ -1002,23 +1036,23 @@ def _prepared_hosted_run(
 def produce_certificate(
     draft_path: Path, certificate_path: Path, repo: Path, icc_index_path: Path
 ) -> dict[str, Any]:
-    certificate_path = certificate_path.resolve()
-    trace_root = (repo.resolve() / "scripts/icc_traces").resolve()
-    if trace_root not in certificate_path.parents:
-        raise CertificateError("release certificate must be emitted below excluded scripts/icc_traces")
+    certificate_path = _untracked_certificate_path(certificate_path, repo)
     document = _read_json(draft_path, "release certificate draft")
     source = source_identity(repo)
     if source["dirty"]:
         raise CertificateError("a final release certificate cannot be produced from a dirty source")
     document["schema"] = "moonlab.release_certificate.v1"
-    document["version"] = "1.2.1"
+    version = release_version_from_source(repo)
+    if "version" in document and document["version"] != version:
+        raise CertificateError("draft version does not match committed VERSION.txt")
+    document["version"] = version
     document["generated_at"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     document["source"] = source
     if not isinstance(document.get("icc"), dict):
         raise CertificateError("release certificate draft must bind ICC index and source-drift artifacts")
     candidate_run_id = _prepared_hosted_run(document, certificate_path, source["git_head"])
     document["tag"] = {
-        "name": "v1.2.1",
+        "name": f"v{version}",
         "annotated": True,
         "target": source["git_head"],
         "candidate_run_id": candidate_run_id,
@@ -1035,11 +1069,12 @@ def produce_certificate(
             handle.write(encoded)
             handle.flush()
             os.fsync(handle.fileno())
+        prepared = validate_certificate(temporary, repo, icc_index_path, require_tag=False)
         os.replace(temporary, certificate_path)
     finally:
         if temporary.exists():
             temporary.unlink()
-    return validate_certificate(certificate_path, repo, icc_index_path, require_tag=False)
+    return prepared
 
 
 def _default_icc_index() -> Path:
@@ -1051,13 +1086,17 @@ def _default_icc_index() -> Path:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--certificate", type=Path, default=DEFAULT_CERTIFICATE)
+    parser.add_argument("--certificate", type=Path, help="Defaults to the certificate for committed VERSION.txt")
     parser.add_argument("--icc-index", type=Path, default=None)
     parser.add_argument("--emit-from", type=Path, help="Populate hashes/source/tag from a draft and emit the certificate")
     arguments = parser.parse_args(argv)
-    certificate = arguments.certificate.resolve()
     icc_index = (arguments.icc_index or _default_icc_index()).resolve()
     try:
+        certificate = arguments.certificate
+        if certificate is None:
+            version = release_version_from_source(ROOT)
+            certificate = ROOT / "scripts/icc_traces/release-certificate" / f"moonlab-v{version}-release-certificate.json"
+        certificate = certificate.resolve()
         if arguments.emit_from:
             document = produce_certificate(arguments.emit_from.resolve(), certificate, ROOT, icc_index)
         else:
