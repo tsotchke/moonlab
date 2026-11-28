@@ -2,7 +2,7 @@
 
 First-class [Eshkol](https://github.com/tsotchke/eshkol) bindings for **Moonlab v1.4.0 (ABI 1.0.0)**, built on a layered architecture:
 
-1. **C11 Flat Shim (`libmoonlab_eshkol`)** — `include/moonlab_eshkol.h` + `src/moonlab_eshkol_shim.c`:
+1. **C11 Flat Shim (`libmoonlab_eshkol`)** — `include/moonlab_eshkol.h` + the C modules in `src/`:
    - Fixed-arity primitive ABI (`void`, `int32_t`, `int64_t`, `double`, pointers) safe on arm64 AAPCS64 and x86_64 SysV.
    - Deterministic **OALR lexical region lifecycle** (`ml_esk_arena_scope_begin` / `ml_esk_arena_scope_end` / `ml_esk_arena_register_*` / `ml_esk_arena_detach` / `ml_esk_live_handle_count`) freeing handles in LIFO order with zero GC pauses and zero leaks.
    - **Zero-copy tensor/buffer views** (`ml_esk_state_view_f64`, `ml_esk_dm_view_f64`, `ml_esk_mps_core_view`) for `eshkol_tensor_t` / StableHLO / GPU interop.

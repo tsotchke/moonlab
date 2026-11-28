@@ -80,42 +80,32 @@ endif()
 # libmoonlab_eshkol C Shim Library
 # ------------------------------------------------------------------------------
 if(MOONLAB_ESHKOL_BUILD_SHARED)
-    add_library(moonlab_eshkol SHARED
-        src/moonlab_eshkol_shim.c
-        src/moonlab_eshkol_runtime.c
-        src/moonlab_eshkol_state.c
-        src/moonlab_eshkol_spd.c
-        src/moonlab_eshkol_tensor.c
-        src/moonlab_eshkol_domains.c
-        src/moonlab_eshkol_ir.c
-        src/moonlab_eshkol_crypto.c
-        src/moonlab_eshkol_frontier.c
-    )
+    add_library(moonlab_eshkol SHARED)
     set_target_properties(moonlab_eshkol PROPERTIES
-        VERSION 1.0.0
-        SOVERSION 1
-    )
-    if(WIN32)
-        set_target_properties(moonlab_eshkol PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
-    endif()
+        VERSION 1.0.0 SOVERSION 1 WINDOWS_EXPORT_ALL_SYMBOLS OFF)
+    target_compile_definitions(moonlab_eshkol PRIVATE MOONLAB_ESHKOL_BUILDING_SHARED=1)
 else()
-    add_library(moonlab_eshkol STATIC
-        src/moonlab_eshkol_shim.c
-        src/moonlab_eshkol_runtime.c
-        src/moonlab_eshkol_state.c
-        src/moonlab_eshkol_spd.c
-        src/moonlab_eshkol_tensor.c
-        src/moonlab_eshkol_domains.c
-        src/moonlab_eshkol_ir.c
-        src/moonlab_eshkol_crypto.c
-        src/moonlab_eshkol_frontier.c
-    )
+    add_library(moonlab_eshkol STATIC)
+    target_compile_definitions(moonlab_eshkol PUBLIC MOONLAB_ESHKOL_STATIC=1)
 endif()
+
+target_sources(moonlab_eshkol PRIVATE
+    src/moonlab_eshkol_shim.c
+    src/moonlab_eshkol_runtime.c
+    src/moonlab_eshkol_state.c
+    src/moonlab_eshkol_spd.c
+    src/moonlab_eshkol_tensor.c
+    src/moonlab_eshkol_domains.c
+    src/moonlab_eshkol_ir.c
+    src/moonlab_eshkol_crypto.c
+    src/moonlab_eshkol_frontier.c
+)
 
 set_target_properties(moonlab_eshkol PROPERTIES
     C_STANDARD 11
     C_STANDARD_REQUIRED ON
     C_EXTENSIONS ON
+    C_VISIBILITY_PRESET hidden
     POSITION_INDEPENDENT_CODE ON
     PUBLIC_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/include/moonlab_eshkol.h"
 )
@@ -127,10 +117,6 @@ target_include_directories(moonlab_eshkol
     PRIVATE
         "${MOONLAB_ROOT}/src"
         "${MOONLAB_ROOT}"
-)
-
-target_compile_definitions(moonlab_eshkol PRIVATE
-    $<$<BOOL:${MOONLAB_ESHKOL_BUILD_SHARED}>:MOONLAB_ESHKOL_BUILDING_SHARED=1>
 )
 
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")

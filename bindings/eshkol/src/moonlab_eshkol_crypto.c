@@ -12,7 +12,7 @@ int32_t ml_esk_qrng_bytes(uint8_t* buf, int64_t size) {
 int64_t ml_esk_qrng_u64(void) {
     uint64_t val = 0;
     if (moonlab_qrng_bytes((uint8_t*)&val, sizeof(val)) != 0) {
-        set_error("ml_esk_qrng_u64: QRNG failed");
+        ml_esk_internal_set_error("ml_esk_qrng_u64: QRNG failed");
         return -1;
     }
     return (int64_t)(val & 0x7FFFFFFFFFFFFFFFULL);
@@ -23,12 +23,12 @@ int32_t ml_esk_qrng_status(void) {
     memset(&st, 0, sizeof(st));
     int rc = moonlab_qrng_get_status(&st);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_i64[0] = (int64_t)st.capabilities;
-    g_res_i64[1] = (int64_t)st.conditioned_requests;
-    g_res_i64[2] = (int64_t)st.bell_tests_passed;
-    g_res_f64[0] = st.average_chsh;
-    g_res_count = 4;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_i64[0] = (int64_t)st.capabilities;
+    ml_esk_internal_res_i64[1] = (int64_t)st.conditioned_requests;
+    ml_esk_internal_res_i64[2] = (int64_t)st.bell_tests_passed;
+    ml_esk_internal_res_f64[0] = st.average_chsh;
+    ml_esk_internal_res_count = 4;
     return 0;
 }
 
@@ -51,13 +51,13 @@ int32_t ml_esk_eat_diqrng_certify(double chsh_s, int64_t num_rounds,
     memset(&rep, 0, sizeof(rep));
     int rc = moonlab_eat_diqrng_certify(chsh_s, (size_t)num_rounds, eps_smooth, eps_ea, &rep);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_i64[0] = rep.bell_violated ? 1 : 0;
-    g_res_f64[0] = rep.asymptotic_rate_per_round;
-    g_res_f64[1] = rep.finite_size_penalty_bits;
-    g_res_f64[2] = rep.certified_min_entropy_bits;
-    g_res_f64[3] = rep.extractable_bits;
-    g_res_count = 5;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_i64[0] = rep.bell_violated ? 1 : 0;
+    ml_esk_internal_res_f64[0] = rep.asymptotic_rate_per_round;
+    ml_esk_internal_res_f64[1] = rep.finite_size_penalty_bits;
+    ml_esk_internal_res_f64[2] = rep.certified_min_entropy_bits;
+    ml_esk_internal_res_f64[3] = rep.extractable_bits;
+    ml_esk_internal_res_count = 5;
     return 0;
 }
 

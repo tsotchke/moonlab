@@ -4,7 +4,7 @@
  * 5. K1 — Wide Symplectic Sparse Pauli Dynamics (SPD)
  * ========================================================================= */
 
-int parse_pauli_str_k1(const char* s, moonlab_pauli_str_t* out) {
+int ml_esk_internal_parse_pauli_str_k1(const char* s, moonlab_pauli_str_t* out) {
     if (!s || !out) return -1;
     moonlab_pauli_identity(out);
     size_t len = strlen(s);
@@ -26,52 +26,52 @@ int64_t ml_esk_spd_create(int32_t num_qubits, int32_t initial_cap) {
     moonlab_pauli_sum_t* sum = moonlab_pauli_sum_create(
         (size_t)num_qubits, initial_cap > 0 ? (size_t)initial_cap : 64u);
     if (!sum) return -1;
-    int64_t h = alloc_pauli_sum(sum);
+    int64_t h = ml_esk_internal_alloc_pauli_sum(sum);
     if (h < 0) { moonlab_pauli_sum_free(sum); return -1; }
-    if (g_scope_depth > 0) (void)ml_esk_arena_register_pauli_sum(h);
+    if (ml_esk_internal_scope_depth > 0) (void)ml_esk_arena_register_pauli_sum(h);
     return h;
 }
 
 void ml_esk_spd_destroy(int64_t h) {
     if (h < 1 || h >= ML_ESK_TABLE_CAP) return;
-    if (g_pauli_sums[h]) {
-        moonlab_pauli_sum_free(g_pauli_sums[h]);
-        g_pauli_sums[h] = NULL;
+    if (ml_esk_internal_pauli_sums[h]) {
+        moonlab_pauli_sum_free(ml_esk_internal_pauli_sums[h]);
+        ml_esk_internal_pauli_sums[h] = NULL;
     }
 }
 
 int32_t ml_esk_spd_add_term(int64_t h, const char* pauli_str, double re, double im) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     moonlab_pauli_str_t p;
-    if (!sum || parse_pauli_str_k1(pauli_str, &p) != 0) return -1;
+    if (!sum || ml_esk_internal_parse_pauli_str_k1(pauli_str, &p) != 0) return -1;
     return (int32_t)moonlab_pauli_sum_add(sum, &p, ml_cmplx(re, im));
 }
 
 int32_t ml_esk_spd_apply_h(int64_t h, int32_t q) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_h(sum, (size_t)q) : -1;
 }
 
 int32_t ml_esk_spd_apply_s(int64_t h, int32_t q) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_s(sum, (size_t)q) : -1;
 }
 
 int32_t ml_esk_spd_apply_cnot(int64_t h, int32_t ctrl, int32_t targ) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_cnot(sum, (size_t)ctrl, (size_t)targ) : -1;
 }
 
 int32_t ml_esk_spd_apply_cz(int64_t h, int32_t q0, int32_t q1) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_cz(sum, (size_t)q0, (size_t)q1) : -1;
 }
 
 int32_t ml_esk_spd_apply_pauli_rot(int64_t h, const char* gen_str, double theta,
                                    int32_t max_weight, int32_t max_terms, double coeff_tol) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     moonlab_pauli_str_t gen;
-    if (!sum || parse_pauli_str_k1(gen_str, &gen) != 0) return -1;
+    if (!sum || ml_esk_internal_parse_pauli_str_k1(gen_str, &gen) != 0) return -1;
     moonlab_spd_config_t cfg;
     moonlab_spd_config_default(&cfg);
     if (max_weight >= 0) cfg.max_weight = (size_t)max_weight;
@@ -81,32 +81,32 @@ int32_t ml_esk_spd_apply_pauli_rot(int64_t h, const char* gen_str, double theta,
 }
 
 int32_t ml_esk_spd_apply_depolarizing(int64_t h, int32_t q, double p) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_depolarizing(sum, (size_t)q, p) : -1;
 }
 
 int32_t ml_esk_spd_apply_dephasing(int64_t h, int32_t q, double p) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int32_t)moonlab_spd_apply_dephasing(sum, (size_t)q, p) : -1;
 }
 
 double ml_esk_spd_expect_zero(int64_t h) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? moonlab_spd_expect_zero(sum) : ml_nan();
 }
 
 double ml_esk_spd_l1_norm(int64_t h) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? moonlab_pauli_sum_l1_norm(sum) : ml_nan();
 }
 
 double ml_esk_spd_trunc_bound(int64_t h) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? sum->trunc_l1_bound : ml_nan();
 }
 
 int64_t ml_esk_spd_term_count(int64_t h) {
-    moonlab_pauli_sum_t* sum = get_pauli_sum(h);
+    moonlab_pauli_sum_t* sum = ml_esk_internal_get_pauli_sum(h);
     return sum ? (int64_t)sum->count : -1;
 }
 
@@ -129,11 +129,11 @@ int32_t ml_esk_spd_tfim_2d_quench(int32_t rows, int32_t cols, double J, double h
                                         (size_t)steps, depol_p, &obs, &cfg,
                                         &exp_val, &trunc_b, &final_terms);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = exp_val;
-    g_res_f64[1] = trunc_b;
-    g_res_i64[0] = (int64_t)final_terms;
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = exp_val;
+    ml_esk_internal_res_f64[1] = trunc_b;
+    ml_esk_internal_res_i64[0] = (int64_t)final_terms;
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 

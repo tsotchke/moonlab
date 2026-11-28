@@ -23,11 +23,11 @@ int32_t ml_esk_lindblad_qubit_decay(double omega, double gamma, double dt, int32
     double _Complex rho_out[4] = {0};
     int rc = moonlab_lindblad_evolve(2, H, c_ops, 1, rho0, dt, (size_t)steps, rho_out);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = creal(rho_out[0]);
-    g_res_f64[1] = creal(rho_out[3]);
-    g_res_f64[2] = creal(rho_out[0]) + creal(rho_out[3]);
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = creal(rho_out[0]);
+    ml_esk_internal_res_f64[1] = creal(rho_out[3]);
+    ml_esk_internal_res_f64[2] = creal(rho_out[0]) + creal(rho_out[3]);
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 
@@ -50,11 +50,11 @@ int32_t ml_esk_heom_qubit_evolve(double omega, double c_re, double c_im, double 
     int rc = moonlab_heom_evolve(2, H, Q, c_re, c_im, gamma, (size_t)tier_depth,
                                  rho0, dt, (size_t)steps, rho_out);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = creal(rho_out[0]);
-    g_res_f64[1] = creal(rho_out[3]);
-    g_res_f64[2] = cabs(rho_out[1]);
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = creal(rho_out[0]);
+    ml_esk_internal_res_f64[1] = creal(rho_out[3]);
+    ml_esk_internal_res_f64[2] = cabs(rho_out[1]);
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 
@@ -69,11 +69,11 @@ int32_t ml_esk_tempo_spin_boson(double eps, double delta, double alpha, double w
     int rc = moonlab_tempo_spin_boson(eps, delta, alpha, w_c, beta, dt,
                                       (size_t)steps, (size_t)memory_steps, rho0, rho_out);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = creal(rho_out[0]);
-    g_res_f64[1] = creal(rho_out[3]);
-    g_res_f64[2] = creal(rho_out[0]) - creal(rho_out[3]);
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = creal(rho_out[0]);
+    ml_esk_internal_res_f64[1] = creal(rho_out[3]);
+    ml_esk_internal_res_f64[2] = creal(rho_out[0]) - creal(rho_out[3]);
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 
@@ -105,11 +105,11 @@ int32_t ml_esk_grape_1q_x_gate(int32_t n_slices, double dt, int32_t max_iters,
                                     (size_t)n_slices, dt, (size_t)max_iters, lr,
                                     target_fidelity, u, &res);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = res.final_fidelity;
-    g_res_f64[1] = res.grad_norm;
-    g_res_i64[0] = (int64_t)res.iterations_used;
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = res.final_fidelity;
+    ml_esk_internal_res_f64[1] = res.grad_norm;
+    ml_esk_internal_res_i64[0] = (int64_t)res.iterations_used;
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 
@@ -126,10 +126,10 @@ int32_t ml_esk_qfi_qubit_z(double theta) {
     double qfi = 0.0, qcrb = 0.0;
     int rc = moonlab_qfi_density_matrix(2, rho, G, &qfi, &qcrb);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = qfi;
-    g_res_f64[1] = qcrb;
-    g_res_count = 2;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = qfi;
+    ml_esk_internal_res_f64[1] = qcrb;
+    ml_esk_internal_res_count = 2;
     return 0;
 }
 
@@ -141,12 +141,12 @@ int32_t ml_esk_nv_magnetometry(double t2_star_s, double t2_echo_s, double contra
     int rc = moonlab_nv_magnetometry_ramsey(t2_star_s, t2_echo_s, contrast,
                                             photons_per_shot, overhead_s, (size_t)num_nv, &out);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = out.dc_ramsey_t_per_rt_hz;
-    g_res_f64[1] = out.ac_cpmg_t_per_rt_hz;
-    g_res_f64[2] = out.optimal_tau_dc_s;
-    g_res_f64[3] = out.optimal_tau_ac_s;
-    g_res_count = 4;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = out.dc_ramsey_t_per_rt_hz;
+    ml_esk_internal_res_f64[1] = out.ac_cpmg_t_per_rt_hz;
+    ml_esk_internal_res_f64[2] = out.optimal_tau_dc_s;
+    ml_esk_internal_res_f64[3] = out.optimal_tau_ac_s;
+    ml_esk_internal_res_count = 4;
     return 0;
 }
 
@@ -158,31 +158,31 @@ int64_t ml_esk_clifford_create(int32_t num_qubits) {
     if (num_qubits <= 0) return -1;
     clifford_tableau_t* t = clifford_tableau_create((size_t)num_qubits);
     if (!t) return -1;
-    int64_t h = alloc_clifford(t);
+    int64_t h = ml_esk_internal_alloc_clifford(t);
     if (h < 0) { clifford_tableau_free(t); return -1; }
-    if (g_scope_depth > 0) (void)ml_esk_arena_register_clifford(h);
+    if (ml_esk_internal_scope_depth > 0) (void)ml_esk_arena_register_clifford(h);
     return h;
 }
 
 void ml_esk_clifford_destroy(int64_t h) {
     if (h < 1 || h >= ML_ESK_TABLE_CAP) return;
-    if (g_cliffords[h]) { clifford_tableau_free(g_cliffords[h]); g_cliffords[h] = NULL; }
+    if (ml_esk_internal_cliffords[h]) { clifford_tableau_free(ml_esk_internal_cliffords[h]); ml_esk_internal_cliffords[h] = NULL; }
 }
 
 int32_t ml_esk_clifford_h(int64_t h, int32_t q) {
-    clifford_tableau_t* t = get_clifford(h); return t ? (int32_t)clifford_h(t, (size_t)q) : -1;
+    clifford_tableau_t* t = ml_esk_internal_get_clifford(h); return t ? (int32_t)clifford_h(t, (size_t)q) : -1;
 }
 int32_t ml_esk_clifford_s(int64_t h, int32_t q) {
-    clifford_tableau_t* t = get_clifford(h); return t ? (int32_t)clifford_s(t, (size_t)q) : -1;
+    clifford_tableau_t* t = ml_esk_internal_get_clifford(h); return t ? (int32_t)clifford_s(t, (size_t)q) : -1;
 }
 int32_t ml_esk_clifford_cnot(int64_t h, int32_t c, int32_t targ) {
-    clifford_tableau_t* t = get_clifford(h); return t ? (int32_t)clifford_cnot(t, (size_t)c, (size_t)targ) : -1;
+    clifford_tableau_t* t = ml_esk_internal_get_clifford(h); return t ? (int32_t)clifford_cnot(t, (size_t)c, (size_t)targ) : -1;
 }
 int32_t ml_esk_clifford_cz(int64_t h, int32_t a, int32_t b) {
-    clifford_tableau_t* t = get_clifford(h); return t ? (int32_t)clifford_cz(t, (size_t)a, (size_t)b) : -1;
+    clifford_tableau_t* t = ml_esk_internal_get_clifford(h); return t ? (int32_t)clifford_cz(t, (size_t)a, (size_t)b) : -1;
 }
 int32_t ml_esk_clifford_measure(int64_t h, int32_t q, int64_t seed) {
-    clifford_tableau_t* t = get_clifford(h);
+    clifford_tableau_t* t = ml_esk_internal_get_clifford(h);
     if (!t) return -1;
     uint64_t rng = (seed != 0) ? (uint64_t)seed : UINT64_C(0x9E3779B97F4A7C15);
     int outcome = 0, kind = 0;
@@ -232,13 +232,13 @@ int32_t ml_esk_qldpc_decode_code(int32_t code_id, int32_t decoder_kind,
     free(err); free(syn); free(corr); free(priors); moonlab_parity_free(H);
     if (rc != 0) return rc;
 
-    clear_results();
-    g_res_i64[0] = res.converged ? 1 : 0;
-    g_res_i64[1] = (int64_t)res.weight;
-    g_res_i64[2] = (int64_t)res.bp_iters_used;
-    g_res_i64[3] = exact_match;
-    g_res_f64[0] = res.log_likelihood_cost;
-    g_res_count = 5;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_i64[0] = res.converged ? 1 : 0;
+    ml_esk_internal_res_i64[1] = (int64_t)res.weight;
+    ml_esk_internal_res_i64[2] = (int64_t)res.bp_iters_used;
+    ml_esk_internal_res_i64[3] = exact_match;
+    ml_esk_internal_res_f64[0] = res.log_likelihood_cost;
+    ml_esk_internal_res_count = 5;
     return 0;
 }
 
@@ -258,11 +258,11 @@ int32_t ml_esk_qldpc_decode_erasure_steane(int32_t error_mask, int32_t erasure_m
     for (int i = 0; i < 7; ++i) if ((corr[i] & 1u) != err[i]) exact = 0;
     moonlab_parity_free(H);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_i64[0] = res.converged ? 1 : 0;
-    g_res_i64[1] = (int64_t)res.weight;
-    g_res_i64[2] = exact;
-    g_res_count = 3;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_i64[0] = res.converged ? 1 : 0;
+    ml_esk_internal_res_i64[1] = (int64_t)res.weight;
+    ml_esk_internal_res_i64[2] = exact;
+    ml_esk_internal_res_count = 3;
     return 0;
 }
 
@@ -273,13 +273,13 @@ int32_t ml_esk_magic_state_cultivation(int32_t d_cultivate, double physical_p,
     int rc = moonlab_magic_state_cultivation_estimate(
         (size_t)d_cultivate, physical_p, (size_t)mc_trials, (uint64_t)seed, &res);
     if (rc != 0) return rc;
-    clear_results();
-    g_res_f64[0] = res.survival_probability;
-    g_res_f64[1] = res.logical_t_infidelity;
-    g_res_f64[2] = res.qubit_cycles_per_t_state;
-    g_res_f64[3] = res.factory_15to1_qubit_cycles;
-    g_res_f64[4] = res.spacetime_speedup;
-    g_res_count = 5;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_f64[0] = res.survival_probability;
+    ml_esk_internal_res_f64[1] = res.logical_t_infidelity;
+    ml_esk_internal_res_f64[2] = res.qubit_cycles_per_t_state;
+    ml_esk_internal_res_f64[3] = res.factory_15to1_qubit_cycles;
+    ml_esk_internal_res_f64[4] = res.spacetime_speedup;
+    ml_esk_internal_res_count = 5;
     return 0;
 }
 
@@ -320,10 +320,10 @@ int32_t ml_esk_mwpm_decode_rep_chain(int32_t distance, int32_t defect_a, int32_t
     long rc = moonlab_mwpm_decode_batch_weights(dec, det, 1, 1, &obs_out, &weight_out);
     moonlab_mwpm_decoder_free(dec);
     if (rc < 0) return -1;
-    clear_results();
-    g_res_i64[0] = (int64_t)obs_out;
-    g_res_f64[0] = weight_out;
-    g_res_count = 2;
+    ml_esk_internal_clear_results();
+    ml_esk_internal_res_i64[0] = (int64_t)obs_out;
+    ml_esk_internal_res_f64[0] = weight_out;
+    ml_esk_internal_res_count = 2;
     return 0;
 }
 

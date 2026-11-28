@@ -30,7 +30,9 @@
 #include <stdint.h>
 
 #if defined(_WIN32) || defined(__CYGWIN__)
-  #if defined(MOONLAB_ESHKOL_BUILDING_SHARED)
+  #if defined(MOONLAB_ESHKOL_STATIC)
+    #define ML_ESK_API
+  #elif defined(MOONLAB_ESHKOL_BUILDING_SHARED)
     #define ML_ESK_API __declspec(dllexport)
   #else
     #define ML_ESK_API __declspec(dllimport)
