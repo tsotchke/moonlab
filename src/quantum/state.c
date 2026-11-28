@@ -656,16 +656,10 @@ void quantum_state_destroy(quantum_state_t* state) {
     free(state);
 }
 
-/* ---------- GPU-backed state, weak fallbacks ----------
- *
- * When libquantumsim is built with QSIM_HAS_CUDA, state_gpu.cu
- * defines strong versions of these two functions.  When CUDA
- * isn't compiled in, callers get these weak stubs which return
- * a clear "not supported" status instead of an undefined symbol
- * at link time.
- */
-
-__attribute__((weak))
+/* CUDA builds provide these public entry points in state_gpu.cu. Other
+ * profiles export ordinary definitions so locally loaded clients can bind
+ * them through libquantumsim without a process-global weak definition. */
+#if !defined(QSIM_HAS_CUDA) || !QSIM_HAS_CUDA
 qs_error_t quantum_state_create_gpu(size_t num_qubits, quantum_state_t **out_state)
 {
     (void)num_qubits;
@@ -673,7 +667,6 @@ qs_error_t quantum_state_create_gpu(size_t num_qubits, quantum_state_t **out_sta
     return QS_ERROR_NOT_SUPPORTED;
 }
 
-__attribute__((weak))
 qs_error_t quantum_state_sync_to_host(quantum_state_t *state)
 {
     if (!state) return QS_ERROR_INVALID_PARAM;
@@ -684,10 +677,10 @@ qs_error_t quantum_state_sync_to_host(quantum_state_t *state)
     return QS_ERROR_NOT_SUPPORTED;
 }
 
-__attribute__((weak))
 qs_error_t quantum_state_sync_from_host(quantum_state_t *state)
 {
     if (!state) return QS_ERROR_INVALID_PARAM;
     if (!state->gpu_state) return QS_SUCCESS;
     return QS_ERROR_NOT_SUPPORTED;
 }
+#endif

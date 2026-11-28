@@ -175,6 +175,15 @@ if(MOONLAB_ESHKOL_BUILD_TESTS)
         PASS_REGULAR_EXPRESSION "PASS: test_moonlab_eshkol_shim"
     )
 
+    if(APPLE AND MOONLAB_ESHKOL_BUILD_SHARED AND QSIM_BUILD_SHARED AND TARGET quantumsim)
+        add_executable(test_moonlab_local_load tests/test_local_load.c)
+        target_link_libraries(test_moonlab_local_load PRIVATE ${CMAKE_DL_LIBS})
+        add_test(NAME moonlab_eshkol_local_core_first
+            COMMAND test_moonlab_local_load "$<TARGET_FILE:moonlab_eshkol>" "$<TARGET_FILE:quantumsim>")
+        add_test(NAME moonlab_eshkol_local_shim_first
+            COMMAND test_moonlab_local_load "$<TARGET_FILE:moonlab_eshkol>")
+    endif()
+
     # Optional Eshkol interpreter/compiler tests when eshkol-run is present
     find_program(ESHKOL_RUN_EXECUTABLE
         NAMES eshkol-run
