@@ -1,7 +1,9 @@
 /**
  * WASM Module Loader
  *
- * Handles loading the Moonlab WASM module in both browser and Node.js environments.
+ * Handles loading the Moonlab WASM module (standard Asyncify+SIMD128 or
+ * multi-threaded pthreads+SharedArrayBuffer+SIMD128) in both browser and
+ * Node.js/Deno environments.
  */
 
 import type { MoonlabModule } from './memory';
@@ -11,15 +13,30 @@ import type { MoonlabModule } from './memory';
  * from being emitted into the CommonJS runtime. */
 declare const __MOONLAB_MODULE_URL__: string | undefined;
 
-// Singleton module instance
-let modulePromise: Promise<MoonlabModule> | null = null;
-let moduleInstance: MoonlabModule | null = null;
+type ModuleFlavor = 'standard' | 'threaded';
+
+// Flavor-separated module caches
+const modulePromises: Record<ModuleFlavor, Promise<MoonlabModule> | null> = {
+  standard: null,
+  threaded: null,
+};
+const moduleInstances: Record<ModuleFlavor, MoonlabModule | null> = {
+  standard: null,
+  threaded: null,
+};
+
 const globalScope =
   typeof globalThis !== 'undefined'
     ? (globalThis as Record<string, unknown>)
     : typeof window !== 'undefined'
-      ? ((window as unknown as Record<string, unknown>))
+      ? (window as unknown as Record<string, unknown>)
       : {};
+
+function globalKeys(flavor: ModuleFlavor): { instance: string; promise: string } {
+  return flavor === 'threaded'
+    ? { instance: '__moonlabModuleInstanceMt', promise: '__moonlabModulePromiseMt' }
+    : { instance: '__moonlabModuleInstance', promise: '__moonlabModulePromise' };
+}
 
 /**
  * Load options for the WASM module
@@ -42,55 +59,91 @@ export interface LoadOptions {
    * Default: true
    */
   streaming?: boolean;
+
+  /**
+   * Load the multi-threaded Emscripten pthreads + SharedArrayBuffer build
+   * (`moonlab-mt.js` / `moonlab-mt.wasm`) instead of the default Asyncify build.
+   * Default: false
+   */
+  threaded?: boolean;
 }
 
 /**
  * Get the WASM module, loading it if necessary
  */
 export async function getModule(options?: LoadOptions): Promise<MoonlabModule> {
-  if (globalScope.__moonlabModuleInstance && typeof globalScope.__moonlabModuleInstance === 'object') {
-    return globalScope.__moonlabModuleInstance as MoonlabModule;
+  const flavor: ModuleFlavor = options?.threaded ? 'threaded' : 'standard';
+  const keys = globalKeys(flavor);
+
+  if (globalScope[keys.instance] && typeof globalScope[keys.instance] === 'object') {
+    const inst = globalScope[keys.instance] as MoonlabModule;
+    moduleInstances[flavor] = inst;
+    return inst;
   }
 
-  if (moduleInstance) {
-    return moduleInstance;
+  if (moduleInstances[flavor]) {
+    return moduleInstances[flavor]!;
   }
 
-  if (globalScope.__moonlabModulePromise instanceof Promise) {
-    modulePromise = globalScope.__moonlabModulePromise as Promise<MoonlabModule>;
+  if (globalScope[keys.promise] instanceof Promise) {
+    modulePromises[flavor] = globalScope[keys.promise] as Promise<MoonlabModule>;
   }
 
-  if (!modulePromise) {
-    modulePromise = loadModule(options);
-    globalScope.__moonlabModulePromise = modulePromise;
+  if (!modulePromises[flavor]) {
+    modulePromises[flavor] = loadModule(options, flavor);
+    globalScope[keys.promise] = modulePromises[flavor];
   }
 
-  moduleInstance = await modulePromise;
-  globalScope.__moonlabModuleInstance = moduleInstance;
-  return moduleInstance;
+  try {
+    const instance = await modulePromises[flavor]!;
+    moduleInstances[flavor] = instance;
+    globalScope[keys.instance] = instance;
+    return instance;
+  } catch (err) {
+    modulePromises[flavor] = null;
+    delete globalScope[keys.promise];
+    throw err;
+  }
 }
 
 /**
- * Check if the module is loaded
+ * Check if the module (or specified flavor) is loaded
  */
-export function isLoaded(): boolean {
-  return moduleInstance !== null;
+export function isLoaded(threaded = false): boolean {
+  const flavor: ModuleFlavor = threaded ? 'threaded' : 'standard';
+  const keys = globalKeys(flavor);
+  return moduleInstances[flavor] !== null || Boolean(globalScope[keys.instance]);
 }
 
 /**
- * Reset the module (for testing purposes)
+ * Reset the module caches (for testing purposes).
+ * Terminates Emscripten pthread workers on the threaded flavor if active.
  */
 export function resetModule(): void {
-  moduleInstance = null;
-  modulePromise = null;
+  const mt =
+    moduleInstances.threaded ??
+    (globalScope.__moonlabModuleInstanceMt as MoonlabModule | undefined);
+  try {
+    mt?.PThread?.terminateAllThreads?.();
+  } catch {
+    // Ignore errors during worker teardown
+  }
+
+  moduleInstances.standard = null;
+  moduleInstances.threaded = null;
+  modulePromises.standard = null;
+  modulePromises.threaded = null;
+
   delete globalScope.__moonlabModuleInstance;
   delete globalScope.__moonlabModulePromise;
+  delete globalScope.__moonlabModuleInstanceMt;
+  delete globalScope.__moonlabModulePromiseMt;
 }
 
 /**
  * Load the WASM module
  */
-async function loadModule(options?: LoadOptions): Promise<MoonlabModule> {
+async function loadModule(options: LoadOptions | undefined, flavor: ModuleFlavor): Promise<MoonlabModule> {
   const isNode =
     typeof process !== 'undefined' &&
     process.versions != null &&
@@ -98,31 +151,44 @@ async function loadModule(options?: LoadOptions): Promise<MoonlabModule> {
   const isDeno = isDenoRuntime();
 
   if (isNode || isDeno) {
-    return loadServerModule(options);
+    return loadServerModule(options, flavor);
   } else {
-    return loadBrowserModule(options);
+    return loadBrowserModule(options, flavor);
   }
 }
 
 /**
  * Load module in Node.js/Deno environment
  */
-async function loadServerModule(_options?: LoadOptions): Promise<MoonlabModule> {
+async function loadServerModule(options: LoadOptions | undefined, flavor: ModuleFlavor): Promise<MoonlabModule> {
+  const path = await import('node:path');
+  const url = await import('node:url');
+
+  const filename = flavor === 'threaded' ? 'moonlab-mt.js' : 'moonlab.js';
   const candidates: string[] = [];
-  const metaUrl = typeof __MOONLAB_MODULE_URL__ === 'string'
-    ? __MOONLAB_MODULE_URL__
-    : null;
 
-  if (metaUrl) {
-    candidates.push(new URL('../dist/moonlab.js', metaUrl).href);
-    candidates.push(new URL('../emscripten/build/moonlab.js', metaUrl).href);
-  }
+  if (options?.jsPath) {
+    if (options.jsPath.startsWith('file://') || options.jsPath.startsWith('http://') || options.jsPath.startsWith('https://')) {
+      candidates.push(options.jsPath);
+    } else {
+      candidates.push(url.pathToFileURL(path.resolve(options.jsPath)).href);
+    }
+  } else {
+    const metaUrl = typeof __MOONLAB_MODULE_URL__ === 'string'
+      ? __MOONLAB_MODULE_URL__
+      : null;
 
-  if (typeof __dirname === 'string') {
-    const path = await import('node:path');
-    const url = await import('node:url');
-    candidates.push(url.pathToFileURL(path.resolve(__dirname, 'moonlab.js')).href);
-    candidates.push(url.pathToFileURL(path.resolve(__dirname, '../emscripten/build/moonlab.js')).href);
+    if (metaUrl) {
+      candidates.push(new URL(`../dist/${filename}`, metaUrl).href);
+      candidates.push(new URL(`./${filename}`, metaUrl).href);
+      candidates.push(new URL(`../emscripten/build/${filename}`, metaUrl).href);
+    }
+
+    if (typeof __dirname === 'string') {
+      candidates.push(url.pathToFileURL(path.resolve(__dirname, filename)).href);
+      candidates.push(url.pathToFileURL(path.resolve(__dirname, `../dist/${filename}`)).href);
+      candidates.push(url.pathToFileURL(path.resolve(__dirname, `../emscripten/build/${filename}`)).href);
+    }
   }
 
   let lastError: unknown = null;
@@ -138,7 +204,26 @@ async function loadServerModule(_options?: LoadOptions): Promise<MoonlabModule> 
         throw new Error(`Module factory missing in ${candidate}`);
       }
 
-      const module = await MoonlabModuleFactory();
+      const candidateDir = candidate.startsWith('file://')
+        ? path.dirname(url.fileURLToPath(candidate))
+        : '';
+
+      const moduleConfig: Record<string, unknown> = {
+        locateFile: (file: string, scriptDirectory: string) => {
+          if (file.endsWith('.wasm') && options?.wasmPath) {
+            return options.wasmPath;
+          }
+          if (scriptDirectory) {
+            return scriptDirectory + file;
+          }
+          if (candidateDir) {
+            return path.join(candidateDir, file);
+          }
+          return file;
+        },
+      };
+
+      const module = await MoonlabModuleFactory(moduleConfig);
       await (module as MoonlabModule).ready;
       return module as MoonlabModule;
     } catch (error) {
@@ -148,7 +233,7 @@ async function loadServerModule(_options?: LoadOptions): Promise<MoonlabModule> 
 
   const tried = candidates.join(', ');
   throw new Error(
-    `Failed to load Moonlab WASM module in server runtime. Tried: ${tried}. Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`
+    `Failed to load Moonlab WASM module (${flavor}) in server runtime. Tried: ${tried}. Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`
   );
 }
 
@@ -219,50 +304,43 @@ async function loadDenoCommonJsFactory(candidate: string): Promise<((config?: un
 /**
  * Load module in browser environment
  */
-async function loadBrowserModule(options?: LoadOptions): Promise<MoonlabModule> {
+async function loadBrowserModule(options: LoadOptions | undefined, flavor: ModuleFlavor): Promise<MoonlabModule> {
+  const keys = globalKeys(flavor);
+  const filename = flavor === 'threaded' ? 'moonlab-mt.js' : 'moonlab.js';
+
   try {
-    // If a previous instance exists (e.g., after HMR), reuse it to avoid double init
-    if (globalScope.__moonlabModuleInstance && typeof globalScope.__moonlabModuleInstance === 'object') {
-      return globalScope.__moonlabModuleInstance as MoonlabModule;
+    if (globalScope[keys.instance] && typeof globalScope[keys.instance] === 'object') {
+      return globalScope[keys.instance] as MoonlabModule;
     }
-    if (globalScope.__moonlabModulePromise instanceof Promise) {
-      const cached = await globalScope.__moonlabModulePromise;
-      globalScope.__moonlabModuleInstance = cached;
+    if (globalScope[keys.promise] instanceof Promise) {
+      const cached = await globalScope[keys.promise];
+      globalScope[keys.instance] = cached;
       return cached as MoonlabModule;
     }
 
     let MoonlabModuleFactory: (config?: unknown) => Promise<unknown>;
+    const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null;
+    const loadedFlavor = win?.__moonlabLoadedScriptFlavor as ModuleFlavor | undefined;
 
-    // Check if already loaded globally (e.g., via script tag)
-    if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).MoonlabModule) {
-      MoonlabModuleFactory = (window as unknown as Record<string, unknown>).MoonlabModule as typeof MoonlabModuleFactory;
+    if (win?.MoonlabModule && (!loadedFlavor || loadedFlavor === flavor) && !options?.jsPath) {
+      MoonlabModuleFactory = win.MoonlabModule as typeof MoonlabModuleFactory;
     } else if (options?.jsPath) {
-      // Custom path provided - use dynamic script loading
-      MoonlabModuleFactory = await loadScript(options.jsPath);
+      MoonlabModuleFactory = await loadScript(options.jsPath, flavor);
     } else {
-      // In browser, use script loading from public path (avoids Vite transform issues)
       const baseUrl = getBaseUrl();
-      const jsUrl = `${baseUrl}/moonlab.js`;
-      MoonlabModuleFactory = await loadScript(jsUrl);
+      const jsUrl = `${baseUrl}/${filename}`;
+      MoonlabModuleFactory = await loadScript(jsUrl, flavor);
     }
 
-    // Initialize the module with configuration
     const moduleConfig: Record<string, unknown> = {};
-
-    // Configure WASM file location
     moduleConfig.locateFile = (file: string, scriptDirectory: string) => {
-      if (file.endsWith('.wasm')) {
-        if (options?.wasmPath) {
-          return options.wasmPath;
-        }
-        // Try relative to script directory first
-        if (scriptDirectory) {
-          return scriptDirectory + file;
-        }
-        // Fallback to base URL
-        return getBaseUrl() + '/' + file;
+      if (file.endsWith('.wasm') && options?.wasmPath) {
+        return options.wasmPath;
       }
-      return scriptDirectory + file;
+      if (scriptDirectory) {
+        return scriptDirectory + file;
+      }
+      return getBaseUrl() + '/' + file;
     };
 
     if (typeof MoonlabModuleFactory !== 'function') {
@@ -270,17 +348,16 @@ async function loadBrowserModule(options?: LoadOptions): Promise<MoonlabModule> 
     }
 
     const loadingPromise = MoonlabModuleFactory(moduleConfig) as Promise<MoonlabModule>;
-    globalScope.__moonlabModulePromise = loadingPromise;
+    globalScope[keys.promise] = loadingPromise;
 
     const module = await loadingPromise;
     await (module as MoonlabModule).ready;
 
-    globalScope.__moonlabModuleInstance = module;
-
+    globalScope[keys.instance] = module;
     return module as MoonlabModule;
   } catch (error) {
     throw new Error(
-      `Failed to load Moonlab WASM module in browser: ${error instanceof Error ? error.message : String(error)}`
+      `Failed to load Moonlab WASM module (${flavor}) in browser: ${error instanceof Error ? error.message : String(error)}`
     );
   }
 }
@@ -289,7 +366,6 @@ async function loadBrowserModule(options?: LoadOptions): Promise<MoonlabModule> 
  * Get the base URL for loading module files
  */
 function getBaseUrl(): string {
-  // Try to determine the base URL from the current script
   if (typeof document !== 'undefined') {
     const scripts = document.getElementsByTagName('script');
     for (let i = scripts.length - 1; i >= 0; i--) {
@@ -300,7 +376,6 @@ function getBaseUrl(): string {
     }
   }
 
-  // Fallback to current origin
   if (typeof window !== 'undefined') {
     return window.location.origin;
   }
@@ -311,10 +386,10 @@ function getBaseUrl(): string {
 /**
  * Load a script dynamically and return its default export
  */
-async function loadScript(url: string): Promise<(config?: unknown) => Promise<unknown>> {
-  // Check if MoonlabModule is already defined globally
-  if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>).MoonlabModule) {
-    return (window as unknown as Record<string, unknown>).MoonlabModule as (config?: unknown) => Promise<unknown>;
+async function loadScript(url: string, flavor: ModuleFlavor): Promise<(config?: unknown) => Promise<unknown>> {
+  const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null;
+  if (win?.MoonlabModule && win.__moonlabLoadedScriptFlavor === flavor) {
+    return win.MoonlabModule as (config?: unknown) => Promise<unknown>;
   }
 
   return new Promise((resolve, reject) => {
@@ -323,8 +398,9 @@ async function loadScript(url: string): Promise<(config?: unknown) => Promise<un
     script.async = true;
 
     script.onload = () => {
-      if ((window as unknown as Record<string, unknown>).MoonlabModule) {
-        resolve((window as unknown as Record<string, unknown>).MoonlabModule as (config?: unknown) => Promise<unknown>);
+      if (win?.MoonlabModule) {
+        win.__moonlabLoadedScriptFlavor = flavor;
+        resolve(win.MoonlabModule as (config?: unknown) => Promise<unknown>);
       } else {
         reject(new Error('MoonlabModule not found after script load'));
       }

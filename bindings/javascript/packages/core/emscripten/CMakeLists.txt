@@ -6,6 +6,7 @@ set(CMAKE_C_STANDARD 11)
 # Root of quantum simulator source
 set(QSIM_ROOT "${CMAKE_SOURCE_DIR}/../../../../../")
 option(MOONLAB_WASM_ENABLE_WEBGPU "Enable WebGPU backend scaffolding for WASM" ON)
+option(MOONLAB_WASM_BUILD_MT "Build multi-threaded pthreads WASM module (moonlab-mt)" ON)
 
 # Source files - Core quantum operations
 set(QUANTUM_SOURCES
@@ -137,7 +138,7 @@ set(UTILS_SOURCES
 )
 
 # Source files - Optimization (SIMD operations with scalar fallbacks for WASM)
-set(OPTIMIZATION_SOURCES
+set(OPTIMIZATION_BASE_SOURCES
     ${QSIM_ROOT}/src/optimization/memory_align.c
     ${QSIM_ROOT}/src/optimization/simd_ops.c
     # Single-qubit gate-fusion DAG (since 0.2.0; JS binding from 0.4.7).
@@ -149,14 +150,61 @@ set(OPTIMIZATION_SOURCES
     # MOONLAB_ESHKOL_NOT_BUILT.  Runtime code falls back to CPU.
     ${QSIM_ROOT}/src/optimization/gpu/backends/gpu_eshkol_stub.c
 )
-if(MOONLAB_WASM_ENABLE_WEBGPU)
-    list(APPEND OPTIMIZATION_SOURCES
-        ${QSIM_ROOT}/src/optimization/gpu/backends/gpu_webgpu.c
-    )
-endif()
 
-# Combine all sources
-set(ALL_SOURCES
+# K0-K6, D2-D10, and D11/extra frontier modules (excluding mbl.c which depends on Accelerate/LAPACK)
+set(FRONTIER_SOURCES
+    # K0 Non-dense state backends
+    ${QSIM_ROOT}/src/backends/nondense/sparse_bitstring.c
+    ${QSIM_ROOT}/src/backends/nondense/symmetry_sector.c
+    ${QSIM_ROOT}/src/backends/nondense/limdd.c
+    ${QSIM_ROOT}/src/backends/nondense/compressed_ooc.c
+    ${QSIM_ROOT}/src/backends/nondense/adaptive_router.c
+    # K1 Sparse Pauli, Fermion Maps, Primitive Mitigation & ZNE
+    ${QSIM_ROOT}/src/core/pauli_sparse.c
+    ${QSIM_ROOT}/src/algorithms/chemistry/fermion_maps.c
+    ${QSIM_ROOT}/src/mitigation/primitive_mitigation.c
+    ${QSIM_ROOT}/src/mitigation/zne.c
+    # K2 Tensor-network frontier
+    ${QSIM_ROOT}/src/algorithms/tensor_network/tn_frontier.c
+    # K3 Open systems, control & metrology
+    ${QSIM_ROOT}/src/algorithms/dynamics/open_systems.c
+    # K4 qLDPC, MWPM, Sparse Blossom & Stim circuit/DEM
+    ${QSIM_ROOT}/src/qec/qldpc_decoders.c
+    ${QSIM_ROOT}/src/qec/dem_graph.c
+    ${QSIM_ROOT}/src/qec/sparse_blossom.c
+    ${QSIM_ROOT}/src/qec/mwpm_decoder.c
+    ${QSIM_ROOT}/src/qec/stim_circuit.c
+    ${QSIM_ROOT}/src/qec/stim_dem.c
+    # K5 Circuit IR & D1 Cryptanalysis
+    ${QSIM_ROOT}/src/ir/circuit_ir.c
+    # K6 PQC Suite, ML-KEM, SHA-3, AES, CTR-DRBG & DI-QRNG
+    ${QSIM_ROOT}/src/crypto/sha3/sha3.c
+    ${QSIM_ROOT}/src/crypto/aes/aes.c
+    ${QSIM_ROOT}/src/crypto/drbg/ctr_drbg.c
+    ${QSIM_ROOT}/src/crypto/mlkem/poly.c
+    ${QSIM_ROOT}/src/crypto/mlkem/mlkem.c
+    ${QSIM_ROOT}/src/crypto/pqc_suite.c
+    ${QSIM_ROOT}/src/applications/qrng_di.c
+    # D2-D10 Domain Frontier
+    ${QSIM_ROOT}/src/applications/chip_fab_tcad.c
+    ${QSIM_ROOT}/src/algorithms/materials/materials_frontier.c
+    ${QSIM_ROOT}/src/algorithms/chemistry/chemistry_frontier.c
+    ${QSIM_ROOT}/src/algorithms/sciml/qsp_pde_verify.c
+    ${QSIM_ROOT}/src/applications/network_hep_bio.c
+    # D11 + Extra WASM-safe native modules
+    ${QSIM_ROOT}/src/algorithms/ml/quantum_ml_substrate.c
+    ${QSIM_ROOT}/src/algorithms/shor_ecdlp/shor_ecdlp.c
+    ${QSIM_ROOT}/src/algorithms/qpe.c
+    ${QSIM_ROOT}/src/algorithms/chemistry/chemistry.c
+    ${QSIM_ROOT}/src/algorithms/topology_realspace/chern_marker.c
+    ${QSIM_ROOT}/src/algorithms/topology_realspace/chern_kpm.c
+    ${QSIM_ROOT}/src/algorithms/topology_realspace/chern_fhs.c
+    ${QSIM_ROOT}/src/algorithms/topology_realspace/mpo_kpm.c
+    ${QSIM_ROOT}/src/applications/nist_sp800_22.c
+    ${QSIM_ROOT}/src/applications/quantum_volume.c
+)
+
+set(CORE_WASM_SOURCES
     ${QUANTUM_SOURCES}
     ${ALGORITHM_SOURCES}
     ${TENSOR_NETWORK_SOURCES}
@@ -164,11 +212,43 @@ set(ALL_SOURCES
     ${TOPOLOGICAL_SOURCES}
     ${APPLICATION_SOURCES}
     ${UTILS_SOURCES}
-    ${OPTIMIZATION_SOURCES}
+    ${OPTIMIZATION_BASE_SOURCES}
+    ${FRONTIER_SOURCES}
     ${CMAKE_SOURCE_DIR}/f2c_stub.c
+    ${CMAKE_SOURCE_DIR}/wasm_abi_shim.c
 )
 
-# Create the WASM executable
+set(ALL_SOURCES ${CORE_WASM_SOURCES})
+if(MOONLAB_WASM_ENABLE_WEBGPU)
+    list(APPEND ALL_SOURCES
+        ${QSIM_ROOT}/src/optimization/gpu/backends/gpu_webgpu.c
+    )
+endif()
+
+set(MOONLAB_INCLUDE_DIRS
+    ${QSIM_ROOT}/src
+    ${QSIM_ROOT}/src/core
+    ${QSIM_ROOT}/src/quantum
+    ${QSIM_ROOT}/src/backends/nondense
+    ${QSIM_ROOT}/src/mitigation
+    ${QSIM_ROOT}/src/qec
+    ${QSIM_ROOT}/src/ir
+    ${QSIM_ROOT}/src/crypto
+    ${QSIM_ROOT}/src/applications
+    ${QSIM_ROOT}/src/algorithms
+    ${QSIM_ROOT}/src/algorithms/tensor_network
+    ${QSIM_ROOT}/src/algorithms/chemistry
+    ${QSIM_ROOT}/src/algorithms/dynamics
+    ${QSIM_ROOT}/src/algorithms/materials
+    ${QSIM_ROOT}/src/algorithms/sciml
+    ${QSIM_ROOT}/src/algorithms/ml
+    ${QSIM_ROOT}/src/algorithms/shor_ecdlp
+    ${QSIM_ROOT}/src/algorithms/topology_realspace
+    ${QSIM_ROOT}/src/utils
+    ${QSIM_ROOT}/src/optimization
+)
+
+# Create the primary WASM executable (Asyncify + WebGPU + SIMD128)
 add_executable(moonlab ${ALL_SOURCES})
 
 # Keep generated JavaScript reproducible: Emscripten records the --pre-js and
@@ -211,21 +291,16 @@ else()
 endif()
 
 # Include paths
-target_include_directories(moonlab PRIVATE
-    ${QSIM_ROOT}/src
-    ${QSIM_ROOT}/src/quantum
-    ${QSIM_ROOT}/src/algorithms
-    ${QSIM_ROOT}/src/algorithms/tensor_network
-    ${QSIM_ROOT}/src/utils
-    ${QSIM_ROOT}/src/optimization
-)
+target_include_directories(moonlab PRIVATE ${MOONLAB_INCLUDE_DIRS})
 
-# Compiler flags
+# Compiler flags (with WASM SIMD128)
 target_compile_options(moonlab PRIVATE
     -O3
+    -msimd128
     -fno-math-errno
     -ffp-contract=fast
     -DWASM_BUILD
+    -DMOONLAB_WASM_QRNG_SHIM=1
     -Wno-unused-function
 )
 
@@ -239,7 +314,7 @@ endif()
 # Emscripten expects EXPORTED_FUNCTIONS='["_func1","_func2",...]'
 file(READ "${CMAKE_SOURCE_DIR}/exports.txt" EXPORTED_FUNCTIONS)
 # Remove comment lines (lines starting with #)
-string(REGEX REPLACE "#[^\n]*\n" "" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
+string(REGEX REPLACE "#[^\n]*(\n|$)" "" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
 # Remove empty lines and normalize whitespace
 string(REGEX REPLACE "[ \t]*\n[ \t]*" "\n" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
 string(REGEX REPLACE "\n+" "\n" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
@@ -250,6 +325,10 @@ string(REGEX REPLACE "\n" "\",\"" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
 # Add quotes around the whole thing
 set(EXPORTED_FUNCTIONS "\"${EXPORTED_FUNCTIONS}\"")
 
+set(MOONLAB_EXPORTED_RUNTIME_METHODS
+    "[\"ccall\",\"cwrap\",\"getValue\",\"setValue\",\"UTF8ToString\",\"stringToUTF8\",\"lengthBytesUTF8\",\"HEAP8\",\"HEAPU8\",\"HEAP32\",\"HEAPU32\",\"HEAPF32\",\"HEAPF64\",\"HEAP64\",\"HEAPU64\",\"addFunction\",\"removeFunction\",\"PThread\"]"
+)
+
 # Emscripten link flags
 set_target_properties(moonlab PROPERTIES
     SUFFIX ".js"
@@ -259,7 +338,7 @@ set_target_properties(moonlab PROPERTIES
         -s MODULARIZE=1 \
         -s EXPORT_NAME='MoonlabModule' \
         -s EXPORTED_FUNCTIONS='[${EXPORTED_FUNCTIONS}]' \
-        -s EXPORTED_RUNTIME_METHODS='[\"ccall\",\"cwrap\",\"getValue\",\"setValue\",\"UTF8ToString\",\"stringToUTF8\",\"HEAP8\",\"HEAPU8\",\"HEAP32\",\"HEAPU32\",\"HEAPF64\",\"addFunction\",\"removeFunction\"]' \
+        -s EXPORTED_RUNTIME_METHODS='${MOONLAB_EXPORTED_RUNTIME_METHODS}' \
         -s ALLOW_TABLE_GROWTH=1 \
         -s ALLOW_MEMORY_GROWTH=1 \
         -s MAXIMUM_MEMORY=2GB \
@@ -281,3 +360,77 @@ add_custom_command(TARGET moonlab POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/moonlab.wasm ${CMAKE_SOURCE_DIR}/../dist/
     COMMENT "Copying WASM files to dist/"
 )
+
+# Optional multi-threaded pthreads + SharedArrayBuffer WASM target (no WebGPU / no Asyncify)
+if(MOONLAB_WASM_BUILD_MT)
+    add_executable(moonlab-mt ${CORE_WASM_SOURCES})
+
+    set(CLAPACK_WASM_MT_ROOT "$ENV{CLAPACK_WASM_MT_ROOT}")
+    if(NOT CLAPACK_WASM_MT_ROOT)
+        set(CLAPACK_WASM_MT_ROOT "${CMAKE_SOURCE_DIR}/build/deps/clapack-wasm-mt")
+    endif()
+
+    if(EXISTS "${CLAPACK_WASM_MT_ROOT}/lib/liblapack.a")
+        message(STATUS "Using MT CLAPACK from ${CLAPACK_WASM_MT_ROOT}")
+        target_include_directories(moonlab-mt PRIVATE "${CLAPACK_WASM_MT_ROOT}/include")
+        target_link_libraries(moonlab-mt PRIVATE
+            "${CLAPACK_WASM_MT_ROOT}/lib/liblapack.a"
+            "${CLAPACK_WASM_MT_ROOT}/lib/libblas.a"
+            "${CLAPACK_WASM_MT_ROOT}/lib/libf2c.a"
+        )
+        target_compile_definitions(moonlab-mt PRIVATE QSIM_HAS_CLAPACK=1)
+    else()
+        message(STATUS "MT CLAPACK not found at ${CLAPACK_WASM_MT_ROOT}; building moonlab-mt with built-in QR/SVD fallbacks")
+        target_compile_definitions(moonlab-mt PRIVATE
+            QSIM_FORCE_QR_FALLBACK=1
+            QSIM_FORCE_SVD_FALLBACK=1
+        )
+    endif()
+
+    target_include_directories(moonlab-mt PRIVATE ${MOONLAB_INCLUDE_DIRS})
+
+    target_compile_options(moonlab-mt PRIVATE
+        -O3
+        -msimd128
+        -pthread
+        -fno-math-errno
+        -ffp-contract=fast
+        -DWASM_BUILD
+        -DMOONLAB_WASM_QRNG_SHIM=1
+        -Wno-unused-function
+    )
+
+    set_target_properties(moonlab-mt PROPERTIES
+        SUFFIX ".js"
+        LINK_FLAGS "\
+            -pthread \
+            -s USE_PTHREADS=1 \
+            -s PTHREAD_POOL_SIZE=4 \
+            -s PTHREAD_POOL_SIZE_STRICT=0 \
+            -s WASM=1 \
+            -s WASM_BIGINT=1 \
+            -s MODULARIZE=1 \
+            -s EXPORT_NAME='MoonlabModule' \
+            -s EXPORTED_FUNCTIONS='[${EXPORTED_FUNCTIONS}]' \
+            -s EXPORTED_RUNTIME_METHODS='${MOONLAB_EXPORTED_RUNTIME_METHODS}' \
+            -s ALLOW_TABLE_GROWTH=1 \
+            -s ALLOW_MEMORY_GROWTH=1 \
+            -s MAXIMUM_MEMORY=2GB \
+            -s INITIAL_MEMORY=67108864 \
+            -s STACK_SIZE=5242880 \
+            -s NO_EXIT_RUNTIME=1 \
+            -s FILESYSTEM=0 \
+            -s ENVIRONMENT='web,worker,node' \
+            -s SINGLE_FILE=0 \
+            --pre-js pre.js \
+            --post-js post.js \
+        "
+    )
+
+    add_custom_command(TARGET moonlab-mt POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/../dist
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:moonlab-mt> ${CMAKE_SOURCE_DIR}/../dist/
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_BINARY_DIR}/moonlab-mt.wasm ${CMAKE_SOURCE_DIR}/../dist/
+        COMMENT "Copying MT WASM files to dist/"
+    )
+endif()

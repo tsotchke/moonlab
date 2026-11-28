@@ -210,6 +210,85 @@ export class WasmMemory {
     const arr = new Uint8Array(this.module.HEAP8.buffer, ptr, bytes);
     arr.fill(0);
   }
+
+  /**
+   * Allocate memory for Uint8 array
+   */
+  allocUint8Array(length: number): number {
+    const bytes = Math.max(1, length);
+    const ptr = this.alloc(bytes);
+    this.allocations.set(ptr, { size: bytes, type: 'u8[]' });
+    return ptr;
+  }
+
+  /**
+   * Allocate memory for Uint32 array
+   */
+  allocUint32Array(length: number): number {
+    const bytes = Math.max(4, length * 4);
+    const ptr = this.alloc(bytes);
+    this.allocations.set(ptr, { size: bytes, type: 'u32[]' });
+    return ptr;
+  }
+
+  /**
+   * Allocate memory for BigUint64 array (8 bytes per element)
+   */
+  allocBigUint64Array(length: number): number {
+    const bytes = Math.max(8, length * 8);
+    const ptr = this.alloc(bytes);
+    this.allocations.set(ptr, { size: bytes, type: 'u64[]' });
+    return ptr;
+  }
+
+  /**
+   * Write a NUL-terminated UTF-8 C string to WASM memory (caller frees ptr)
+   */
+  writeCString(str: string): number {
+    const encoded = new TextEncoder().encode(str);
+    const ptr = this.alloc(encoded.length + 1);
+    this.allocations.set(ptr, { size: encoded.length + 1, type: 'cstr' });
+    this.module.HEAPU8.set(encoded, ptr);
+    this.module.HEAPU8[ptr + encoded.length] = 0;
+    return ptr;
+  }
+
+  /**
+   * Read a NUL-terminated UTF-8 C string from WASM memory
+   */
+  readCString(ptr: number, maxBytes?: number): string {
+    if (ptr === 0) return '';
+    if (typeof this.module.UTF8ToString === 'function') {
+      return this.module.UTF8ToString(ptr, maxBytes);
+    }
+    const heap = this.module.HEAPU8;
+    let end = ptr;
+    const limit = maxBytes !== undefined ? ptr + maxBytes : heap.length;
+    while (end < limit && heap[end] !== 0) end++;
+    return new TextDecoder().decode(heap.slice(ptr, end));
+  }
+
+  /**
+   * Read BigUint64Array from WASM memory (returns a copy; safe with SharedArrayBuffer)
+   */
+  readBigUint64Array(ptr: number, length: number): BigUint64Array {
+    const out = new BigUint64Array(length);
+    const view = new DataView(this.module.HEAPU8.buffer);
+    for (let i = 0; i < length; i++) {
+      out[i] = view.getBigUint64(ptr + i * 8, true);
+    }
+    return out;
+  }
+
+  /**
+   * Write BigUint64Array to WASM memory (safe with SharedArrayBuffer)
+   */
+  writeBigUint64Array(ptr: number, data: BigUint64Array | bigint[]): void {
+    const view = new DataView(this.module.HEAPU8.buffer);
+    for (let i = 0; i < data.length; i++) {
+      view.setBigUint64(ptr + i * 8, data[i], true);
+    }
+  }
 }
 
 /**
@@ -225,6 +304,18 @@ export interface MoonlabModule {
   HEAPU32: Uint32Array;
   HEAPF32: Float32Array;
   HEAPF64: Float64Array;
+  HEAP64?: BigInt64Array;
+  HEAPU64?: BigUint64Array;
+
+  // Emscripten runtime helpers
+  lengthBytesUTF8?: (str: string) => number;
+  stringToUTF8?: (str: string, outPtr: number, maxBytesToWrite: number) => void;
+  UTF8ToString?: (ptr: number, maxBytesToRead?: number) => string;
+  addFunction?: (fn: (...args: any[]) => any, sig: string) => number;
+  removeFunction?: (ptr: number) => void;
+  PThread?: {
+    terminateAllThreads?: () => void;
+  };
 
   // Memory management
   _malloc(size: number): number;

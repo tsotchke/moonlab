@@ -338,6 +338,217 @@ export {
 export type { GPUBackendTypeCode } from './gpu-backend';
 
 // ============================================================================
+// Frontier Modules (K0-K6 & D2-D11, since v1.4.0)
+// ============================================================================
+
+export {
+  StateRep,
+  NdStatus,
+  NdPauli,
+  NonDenseError,
+  BITVEC_BYTES,
+  bitvecFromBigInt,
+  bitvecToBigInt,
+  NonDenseState,
+} from './nondense';
+export type { NonDenseConfig, NonDenseTelemetry } from './nondense';
+
+export {
+  PAULI_MAX_QUBITS,
+  PAULI_WORDS,
+  PAULI_STR_BYTES,
+  SparsePauliOp,
+  FermionMap,
+  ZneMethod,
+  PauliSparseError,
+  PauliStr,
+  PauliSum,
+  spdTfim2dQuench,
+  buildFermionHamiltonian,
+  fermionOperator,
+  taperZ2,
+  eriDoubleFactorize,
+  eriThcCompress,
+  pecDecomposeDepolarizing1q,
+  pecDecomposeDepolarizing2q,
+  pecCircuitOverhead,
+  zneRichardson,
+  zneExponential,
+  peaAmplifiedRate,
+  zneExtrapolate,
+  zneMitigate,
+} from './pauli-sparse';
+export type { SpdConfig } from './pauli-sparse';
+
+export {
+  TnFrontierError,
+  planContraction,
+  mpdoTruncatePositive,
+  Ipeps,
+  Qtci,
+} from './tn-frontier';
+export type {
+  TnContractionStep,
+  TnContractionPlan,
+  MpdoTruncateResult,
+} from './tn-frontier';
+
+export {
+  OpenSystemsError,
+  lindbladEvolve,
+  mcwfEvolve,
+  heomEvolve,
+  tempoSpinBoson,
+  grapeOptimize,
+  grapeEvalGrad,
+  krotovOptimize,
+  qfiDensityMatrix,
+  spinSqueezingWineland,
+  nvMagnetometryRamsey,
+} from './open-systems';
+export type {
+  ComplexBufferInput,
+  GrapeResult,
+  NvSensitivity,
+} from './open-systems';
+
+export {
+  MWPM_BOUNDARY,
+  QldpcDecoderKind,
+  MwpmMode,
+  QecFrontierError,
+  StimParseError,
+  ParityMatrix,
+  magicStateCultivationEstimate,
+  MwpmDecoder,
+  StimCircuit,
+  DemUfDecoder,
+  StimDem,
+} from './qec-frontier';
+export type {
+  QldpcDecodeOptions,
+  QldpcDecodeResult,
+  CultivationResult,
+  MwpmEdge,
+  CorrelationLink,
+} from './qec-frontier';
+
+export {
+  IrOpKind,
+  CryptoTarget,
+  IrError,
+  IrCircuit,
+  synthesizeRzCliffordT,
+  estimateCryptanalysis,
+} from './circuit-ir';
+export type {
+  IrOp,
+  OptStats,
+  RzSynthResult,
+  SabreResult,
+  FtqcResourceEst,
+  CryptanalysisReport,
+} from './circuit-ir';
+
+export {
+  MldsaLevel,
+  SlhdsaLevel,
+  FndsaLevel,
+  HqcLevel,
+  MlkemLevel,
+  PqcError,
+  mldsaKeygen,
+  mldsaSign,
+  mldsaVerify,
+  slhdsaKeygen,
+  slhdsaSign,
+  slhdsaVerify,
+  fndsaKeygen,
+  fndsaSign,
+  fndsaVerify,
+  hqcKeygen,
+  hqcEncaps,
+  hqcDecaps,
+  mlkemKeygen,
+  mlkemEncaps,
+  mlkemDecaps,
+  mlkemCheckEk,
+  mlkemCheckDk,
+  eatDiqrngCertify,
+  qrngProbeOsEntropy,
+  qrngBytes,
+  qrngDiMinEntropyFromChsh,
+  qrngDiToeplitzExtract,
+  qrngDiRawBytesForOutput,
+  sha3_256,
+  shake256,
+} from './pqc-suite';
+export type {
+  PqcKeyPair,
+  KemEncapsResult,
+  EatDiqrngReport,
+} from './pqc-suite';
+
+export {
+  DomainError,
+  getRuntimeCapabilities,
+  tcadTransmonSolve,
+  tcadFluxoniumSolve,
+  tcadPyeprExtract,
+  tcadTlsT1Budget,
+  tcadFabYieldMc,
+  tcadSigeValleySplitting,
+  hwRydbergBlockade,
+  hwTrappedIonMsGate,
+  photonicPermanentRyser,
+  photonicGkpLogicalError,
+  dmftHubbardBethe,
+  Wannier90Model,
+  materialsFlatbandSuperfluid,
+  lgtSchwingerExact,
+  lgtSunPlaquette,
+  Fcidump,
+  chemSqdSolve,
+  chemSkqdSolve,
+  chemAimdNuclearForce,
+  chemAdaptSelectOperator,
+  chemVibronicHolstein,
+  qspEvalWx,
+  qsvtApplyHermitian,
+  pdeCarlemanBurgersOde,
+  pdeSchrodingerisationHeat1d,
+  iqaeEstimate,
+  shadowsCollectPauli,
+  shadowsPredictPauli,
+  gstReconstruct1q,
+  netRepeaterChain,
+  netQkdRates,
+  hepNeutrinoOscillations,
+  hepSykOtoc,
+  bioFmo7SiteTransfer,
+  bioQuantumBattery,
+  TrainabilityStatus,
+  mlQnnForwardBackwardBatch,
+  mlQnnHvp,
+  mlTtLoraCompress,
+  mlTtLoraForwardBackward,
+  BornMachine,
+  mlDiagnoseTrainability,
+  mlProjectedQuantumKernel,
+  mlEqnnForward,
+  mlQrcFeatures,
+  mlQbmFreeEnergy,
+  shorEcdlpEstimate,
+  quantumVolumeRun,
+} from './domains';
+export type {
+  RuntimeCapabilities,
+  TransmonSpectrum,
+  Wannier90Term,
+  PauliShadowsData,
+} from './domains';
+
+// ============================================================================
 // Version Info
 // ============================================================================
 

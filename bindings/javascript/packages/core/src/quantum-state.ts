@@ -81,7 +81,7 @@ export class QuantumState {
    * Create a new quantum state
    */
   static async create(options: QuantumStateOptions): Promise<QuantumState> {
-    if (options.numQubits < 1 || options.numQubits > 30) {
+    if (!Number.isInteger(options.numQubits) || options.numQubits < 1 || options.numQubits > 30) {
       throw new Error('numQubits must be between 1 and 30');
     }
 
@@ -102,7 +102,12 @@ export class QuantumState {
 
     // Set initial amplitudes if provided
     if (options.amplitudes) {
-      state.setAmplitudes(options.amplitudes);
+      try {
+        state.setAmplitudes(options.amplitudes);
+      } catch (err) {
+        state.dispose();
+        throw err;
+      }
     }
 
     return state;
@@ -181,7 +186,7 @@ export class QuantumState {
    */
   normalize(): this {
     this.checkDisposed();
-    this.module._quantum_state_normalize(this.statePtr);
+    this.checkGateResult(this.module._quantum_state_normalize(this.statePtr), 'quantum_state_normalize');
     return this;
   }
 
@@ -196,7 +201,7 @@ export class QuantumState {
   h(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_hadamard(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_hadamard(this.statePtr, qubit), 'hadamard');
     return this;
   }
 
@@ -207,7 +212,7 @@ export class QuantumState {
   x(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_pauli_x(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_pauli_x(this.statePtr, qubit), 'pauli_x');
     return this;
   }
 
@@ -218,7 +223,7 @@ export class QuantumState {
   y(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_pauli_y(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_pauli_y(this.statePtr, qubit), 'pauli_y');
     return this;
   }
 
@@ -229,7 +234,7 @@ export class QuantumState {
   z(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_pauli_z(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_pauli_z(this.statePtr, qubit), 'pauli_z');
     return this;
   }
 
@@ -240,7 +245,7 @@ export class QuantumState {
   s(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_s(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_s(this.statePtr, qubit), 's');
     return this;
   }
 
@@ -250,7 +255,7 @@ export class QuantumState {
   sdg(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_s_dagger(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_s_dagger(this.statePtr, qubit), 's_dagger');
     return this;
   }
 
@@ -260,7 +265,7 @@ export class QuantumState {
   t(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_t(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_t(this.statePtr, qubit), 't');
     return this;
   }
 
@@ -270,7 +275,7 @@ export class QuantumState {
   tdg(qubit: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_t_dagger(this.statePtr, qubit);
+    this.checkGateResult(this.module._gate_t_dagger(this.statePtr, qubit), 't_dagger');
     return this;
   }
 
@@ -281,7 +286,8 @@ export class QuantumState {
   rx(qubit: number, angle: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_rx(this.statePtr, qubit, angle);
+    this.checkFiniteAngle('rx', angle);
+    this.checkGateResult(this.module._gate_rx(this.statePtr, qubit, angle), 'rx');
     return this;
   }
 
@@ -292,7 +298,8 @@ export class QuantumState {
   ry(qubit: number, angle: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_ry(this.statePtr, qubit, angle);
+    this.checkFiniteAngle('ry', angle);
+    this.checkGateResult(this.module._gate_ry(this.statePtr, qubit, angle), 'ry');
     return this;
   }
 
@@ -303,7 +310,8 @@ export class QuantumState {
   rz(qubit: number, angle: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_rz(this.statePtr, qubit, angle);
+    this.checkFiniteAngle('rz', angle);
+    this.checkGateResult(this.module._gate_rz(this.statePtr, qubit, angle), 'rz');
     return this;
   }
 
@@ -314,7 +322,8 @@ export class QuantumState {
   phase(qubit: number, angle: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_phase(this.statePtr, qubit, angle);
+    this.checkFiniteAngle('phase', angle);
+    this.checkGateResult(this.module._gate_phase(this.statePtr, qubit, angle), 'phase');
     return this;
   }
 
@@ -324,7 +333,10 @@ export class QuantumState {
   u3(qubit: number, theta: number, phi: number, lambda: number): this {
     this.checkDisposed();
     this.checkQubit(qubit);
-    this.module._gate_u3(this.statePtr, qubit, theta, phi, lambda);
+    this.checkFiniteAngle('u3(theta)', theta);
+    this.checkFiniteAngle('u3(phi)', phi);
+    this.checkFiniteAngle('u3(lambda)', lambda);
+    this.checkGateResult(this.module._gate_u3(this.statePtr, qubit, theta, phi, lambda), 'u3');
     return this;
   }
 
@@ -343,7 +355,7 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_cnot(this.statePtr, control, target);
+    this.checkGateResult(this.module._gate_cnot(this.statePtr, control, target), 'cnot');
     return this;
   }
 
@@ -364,7 +376,7 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_cz(this.statePtr, control, target);
+    this.checkGateResult(this.module._gate_cz(this.statePtr, control, target), 'cz');
     return this;
   }
 
@@ -378,7 +390,7 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_cy(this.statePtr, control, target);
+    this.checkGateResult(this.module._gate_cy(this.statePtr, control, target), 'cy');
     return this;
   }
 
@@ -392,7 +404,7 @@ export class QuantumState {
     if (qubit1 === qubit2) {
       return this; // SWAP(q,q) is identity
     }
-    this.module._gate_swap(this.statePtr, qubit1, qubit2);
+    this.checkGateResult(this.module._gate_swap(this.statePtr, qubit1, qubit2), 'swap');
     return this;
   }
 
@@ -406,7 +418,8 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_cphase(this.statePtr, control, target, angle);
+    this.checkFiniteAngle('cphase', angle);
+    this.checkGateResult(this.module._gate_cphase(this.statePtr, control, target, angle), 'cphase');
     return this;
   }
 
@@ -420,7 +433,8 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_crx(this.statePtr, control, target, angle);
+    this.checkFiniteAngle('crx', angle);
+    this.checkGateResult(this.module._gate_crx(this.statePtr, control, target, angle), 'crx');
     return this;
   }
 
@@ -434,7 +448,8 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_cry(this.statePtr, control, target, angle);
+    this.checkFiniteAngle('cry', angle);
+    this.checkGateResult(this.module._gate_cry(this.statePtr, control, target, angle), 'cry');
     return this;
   }
 
@@ -448,7 +463,8 @@ export class QuantumState {
     if (control === target) {
       throw new Error('Control and target must be different qubits');
     }
-    this.module._gate_crz(this.statePtr, control, target, angle);
+    this.checkFiniteAngle('crz', angle);
+    this.checkGateResult(this.module._gate_crz(this.statePtr, control, target, angle), 'crz');
     return this;
   }
 
@@ -468,7 +484,10 @@ export class QuantumState {
     if (control1 === control2 || control1 === target || control2 === target) {
       throw new Error('All qubits must be different');
     }
-    this.module._gate_toffoli(this.statePtr, control1, control2, target);
+    this.checkGateResult(
+      this.module._gate_toffoli(this.statePtr, control1, control2, target),
+      'toffoli'
+    );
     return this;
   }
 
@@ -491,7 +510,10 @@ export class QuantumState {
     if (control === target1 || control === target2 || target1 === target2) {
       throw new Error('All qubits must be different');
     }
-    this.module._gate_fredkin(this.statePtr, control, target1, target2);
+    this.checkGateResult(
+      this.module._gate_fredkin(this.statePtr, control, target1, target2),
+      'fredkin'
+    );
     return this;
   }
 
@@ -516,10 +538,13 @@ export class QuantumState {
     }
 
     const ptr = this.memory.allocInt32Array(qubits.length);
-    this.memory.writeInt32Array(ptr, qubits);
-    this.module._gate_qft(this.statePtr, ptr, qubits.length);
-    this.memory.free(ptr);
-    return this;
+    try {
+      this.memory.writeInt32Array(ptr, qubits);
+      this.checkGateResult(this.module._gate_qft(this.statePtr, ptr, qubits.length), 'qft');
+      return this;
+    } finally {
+      this.memory.free(ptr);
+    }
   }
 
   /**
@@ -532,10 +557,13 @@ export class QuantumState {
     }
 
     const ptr = this.memory.allocInt32Array(qubits.length);
-    this.memory.writeInt32Array(ptr, qubits);
-    this.module._gate_iqft(this.statePtr, ptr, qubits.length);
-    this.memory.free(ptr);
-    return this;
+    try {
+      this.memory.writeInt32Array(ptr, qubits);
+      this.checkGateResult(this.module._gate_iqft(this.statePtr, ptr, qubits.length), 'iqft');
+      return this;
+    } finally {
+      this.memory.free(ptr);
+    }
   }
 
   // =========================================================================
@@ -576,10 +604,12 @@ export class QuantumState {
   getProbabilities(): Float64Array {
     this.checkDisposed();
     const ptr = this.memory.allocFloat64Array(this.stateDim);
-    this.module._measurement_probability_distribution(this.statePtr, ptr);
-    const probs = this.memory.readFloat64Array(ptr, this.stateDim);
-    this.memory.free(ptr);
-    return probs;
+    try {
+      this.module._measurement_probability_distribution(this.statePtr, ptr);
+      return this.memory.readFloat64Array(ptr, this.stateDim);
+    } finally {
+      this.memory.free(ptr);
+    }
   }
 
   /**
@@ -587,8 +617,8 @@ export class QuantumState {
    */
   probability(basisState: number): number {
     this.checkDisposed();
-    if (basisState < 0 || basisState >= this.stateDim) {
-      throw new Error(`Basis state must be between 0 and ${this.stateDim - 1}`);
+    if (!Number.isInteger(basisState) || basisState < 0 || basisState >= this.stateDim) {
+      throw new Error(`Basis state must be an integer between 0 and ${this.stateDim - 1}`);
     }
     return this.module._quantum_state_get_probability(this.statePtr, basisState);
   }
@@ -753,10 +783,22 @@ export class QuantumState {
   }
 
   private checkQubit(qubit: number): void {
-    if (qubit < 0 || qubit >= this._numQubits) {
+    if (!Number.isInteger(qubit) || qubit < 0 || qubit >= this._numQubits) {
       throw new Error(
         `Qubit index ${qubit} out of range [0, ${this._numQubits - 1}]`
       );
+    }
+  }
+
+  private checkFiniteAngle(gateName: string, angle: number): void {
+    if (!Number.isFinite(angle)) {
+      throw new Error(`Gate ${gateName} angle must be a finite number, got ${angle}`);
+    }
+  }
+
+  private checkGateResult(rc: number, gateName: string): void {
+    if (rc !== 0) {
+      throw new Error(`Gate ${gateName} failed with error ${rc}`);
     }
   }
 

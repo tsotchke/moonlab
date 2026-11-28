@@ -313,6 +313,7 @@ export class Circuit {
    */
   rx(qubit: number, angle: number): this {
     this.validateQubit(qubit);
+    this.validateFiniteAngle('rx', angle);
     this._gates.push({ type: 'rx', qubit, params: [angle] });
     return this;
   }
@@ -322,6 +323,7 @@ export class Circuit {
    */
   ry(qubit: number, angle: number): this {
     this.validateQubit(qubit);
+    this.validateFiniteAngle('ry', angle);
     this._gates.push({ type: 'ry', qubit, params: [angle] });
     return this;
   }
@@ -331,6 +333,7 @@ export class Circuit {
    */
   rz(qubit: number, angle: number): this {
     this.validateQubit(qubit);
+    this.validateFiniteAngle('rz', angle);
     this._gates.push({ type: 'rz', qubit, params: [angle] });
     return this;
   }
@@ -340,6 +343,7 @@ export class Circuit {
    */
   phase(qubit: number, angle: number): this {
     this.validateQubit(qubit);
+    this.validateFiniteAngle('phase', angle);
     this._gates.push({ type: 'phase', qubit, params: [angle] });
     return this;
   }
@@ -349,6 +353,9 @@ export class Circuit {
    */
   u3(qubit: number, theta: number, phi: number, lambda: number): this {
     this.validateQubit(qubit);
+    this.validateFiniteAngle('u3(theta)', theta);
+    this.validateFiniteAngle('u3(phi)', phi);
+    this.validateFiniteAngle('u3(lambda)', lambda);
     this._gates.push({ type: 'u3', qubit, params: [theta, phi, lambda] });
     return this;
   }
@@ -414,6 +421,7 @@ export class Circuit {
     this.validateQubit(control);
     this.validateQubit(target);
     this.validateDifferent(control, target);
+    this.validateFiniteAngle('cphase', angle);
     this._gates.push({ type: 'cphase', control, target, param: angle });
     return this;
   }
@@ -425,6 +433,7 @@ export class Circuit {
     this.validateQubit(control);
     this.validateQubit(target);
     this.validateDifferent(control, target);
+    this.validateFiniteAngle('crx', angle);
     this._gates.push({ type: 'crx', control, target, param: angle });
     return this;
   }
@@ -436,6 +445,7 @@ export class Circuit {
     this.validateQubit(control);
     this.validateQubit(target);
     this.validateDifferent(control, target);
+    this.validateFiniteAngle('cry', angle);
     this._gates.push({ type: 'cry', control, target, param: angle });
     return this;
   }
@@ -447,6 +457,7 @@ export class Circuit {
     this.validateQubit(control);
     this.validateQubit(target);
     this.validateDifferent(control, target);
+    this.validateFiniteAngle('crz', angle);
     this._gates.push({ type: 'crz', control, target, param: angle });
     return this;
   }
@@ -762,6 +773,12 @@ export class Circuit {
     const unique = new Set(qubits);
     if (unique.size !== qubits.length) {
       throw new Error('All qubits must be different');
+    }
+  }
+
+  private validateFiniteAngle(gateName: string, angle: number): void {
+    if (!Number.isFinite(angle)) {
+      throw new RangeError(`Gate ${gateName} angle must be a finite number, got ${angle}`);
     }
   }
 

@@ -8,6 +8,8 @@ export LANG=C
 
 # Build CLAPACK (C LAPACK + CBLAS + f2c) for Emscripten and stage artifacts under:
 #   bindings/javascript/packages/core/emscripten/build/deps/clapack-wasm
+# or (with --mt):
+#   bindings/javascript/packages/core/emscripten/build/deps/clapack-wasm-mt
 #
 # Requirements:
 #   - emcmake/emmake/emcc in PATH (emsdk activated)
@@ -15,13 +17,36 @@ export LANG=C
 #
 # Notes:
 #   - This builds the C-translated LAPACK (no Fortran needed).
-#   - Outputs: lib/libclapack.a, lib/libblas.a, lib/libf2c.a, include/*.h
+#   - Outputs: lib/liblapack.a, lib/libblas.a, lib/libf2c.a, include/*.h
+
+MT_MODE=0
+for arg in "$@"; do
+  case "$arg" in
+    --mt)
+      MT_MODE=1
+      ;;
+    *)
+      echo "Unknown option: $arg (supported: --mt)" >&2
+      exit 2
+      ;;
+  esac
+done
+if [ "${CLAPACK_WASM_MT:-0}" = "1" ]; then
+  MT_MODE=1
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DEPS_DIR="${SCRIPT_DIR}/build/deps/clapack-wasm"
+CACHE_DIR="${SCRIPT_DIR}/build/deps/.cache"
+if [ "${MT_MODE}" = "1" ]; then
+  DEPS_DIR="${SCRIPT_DIR}/build/deps/clapack-wasm-mt"
+  EXTRA_C_FLAGS="-pthread -msimd128"
+else
+  DEPS_DIR="${SCRIPT_DIR}/build/deps/clapack-wasm"
+  EXTRA_C_FLAGS="-msimd128"
+fi
 
 CLAPACK_URL="${CLAPACK_URL:-https://www.netlib.org/clapack/clapack-3.2.1-CMAKE.tgz}"
-CLAPACK_TGZ="${DEPS_DIR}/clapack.tgz"
+CLAPACK_TGZ="${CACHE_DIR}/clapack-3.2.1-CMAKE.tgz"
 
 # Expected sha256 of the netlib clapack-3.2.1-CMAKE.tgz tarball, pinned so
 # a compromised/rewritten netlib download (or a CLAPACK_URL override
@@ -32,12 +57,22 @@ CLAPACK_TGZ="${DEPS_DIR}/clapack.tgz"
 # CLAPACK_SHA256.
 CLAPACK_SHA256="${CLAPACK_SHA256:-0b3f782bc24845d85f36bafbff0f2f1384dc72df730fda4e7924ec1a70baca5a}"
 
-echo "==> Preparing deps dir at ${DEPS_DIR}"
+echo "==> Preparing deps dir at ${DEPS_DIR} (MT_MODE=${MT_MODE}, CFLAGS=${EXTRA_C_FLAGS})"
 rm -rf "${DEPS_DIR}"
-mkdir -p "${DEPS_DIR}"
+mkdir -p "${DEPS_DIR}" "${CACHE_DIR}"
 
-echo "==> Downloading CLAPACK bundle"
-curl -fL --retry 3 "${CLAPACK_URL}" -o "${CLAPACK_TGZ}"
+if [ -f "${CLAPACK_TGZ}" ]; then
+  CACHED_SHA256=$(shasum -a 256 "${CLAPACK_TGZ}" | awk '{print $1}')
+  if [ "${CACHED_SHA256}" != "${CLAPACK_SHA256}" ]; then
+    echo "==> Cached CLAPACK tarball checksum mismatch; re-downloading"
+    rm -f "${CLAPACK_TGZ}"
+  fi
+fi
+
+if [ ! -f "${CLAPACK_TGZ}" ]; then
+  echo "==> Downloading CLAPACK bundle"
+  curl -fL --retry 3 "${CLAPACK_URL}" -o "${CLAPACK_TGZ}"
+fi
 
 echo "==> Verifying sha256"
 ACTUAL_SHA256=$(shasum -a 256 "${CLAPACK_TGZ}" | awk '{print $1}')
@@ -53,7 +88,6 @@ fi
 
 echo "==> Extracting"
 tar -xzf "${CLAPACK_TGZ}" -C "${DEPS_DIR}"
-rm -f "${CLAPACK_TGZ}"
 
 SRC_DIR="$(find "${DEPS_DIR}" -maxdepth 1 -type d ! -path "${DEPS_DIR}" -iname 'clapack-*' | head -n 1)"
 if [ -z "${SRC_DIR}" ]; then
@@ -100,6 +134,7 @@ echo "==> Configuring with emcmake"
 # compatibility behaviour without modifying vendored sources.
 emcmake cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" \
   -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_C_FLAGS="${EXTRA_C_FLAGS}" \
   -DBUILD_SHARED_LIBS=OFF \
   -DBUILD_TESTING=OFF \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5

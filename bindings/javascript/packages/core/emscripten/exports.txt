@@ -332,10 +332,8 @@ _moonlab_kane_mele_z2
 _moonlab_bhz_z2
 _moonlab_hofstadter_chern
 _moonlab_abi_version
-# Note: _moonlab_qrng_bytes is intentionally NOT exported in the WASM
-# build -- it depends on hardware_entropy.c which is host-only.  JS
-# callers needing crypto-grade randomness should use the browser's
-# crypto.getRandomValues() instead.
+# Note: _moonlab_qrng_bytes is provided in WASM via emscripten/wasm_abi_shim.c
+# (getentropy(3) + shake256) and exported below alongside PQC/QRNG symbols.
 
 # =============================================================================
 # Stable ABI: adaptive-bond two-site TDVP (since 0.4.1).
@@ -604,6 +602,531 @@ _pauli_frame_simd_lanes
 # pauli_frame_batch_sample_detectors emits.
 # =============================================================================
 _moonlab_uf_decoder_new
+_moonlab_uf_decoder_new_correlated
 _moonlab_uf_decoder_free
 _moonlab_uf_decode_batch
 _moonlab_uf_decoder_num_edges
+
+# =============================================================================
+# Existing Core / Stable ABI Missing Exports
+# =============================================================================
+_quantum_state_from_amplitudes
+_moonlab_get_runtime_capabilities
+
+# =============================================================================
+# K0: Non-Dense & Adaptive State-Vector Substrate
+# =============================================================================
+_moonlab_nd_config_default
+_moonlab_nd_state_create
+_moonlab_nd_state_create_sector
+_moonlab_nd_state_free
+_moonlab_nd_state_clone
+_moonlab_nd_set_basis
+_moonlab_nd_get_amplitude
+_moonlab_nd_apply_2q
+_moonlab_nd_apply_x
+_moonlab_nd_apply_y
+_moonlab_nd_apply_z
+_moonlab_nd_apply_h
+_moonlab_nd_apply_s
+_moonlab_nd_apply_t
+_moonlab_nd_apply_rx
+_moonlab_nd_apply_ry
+_moonlab_nd_apply_rz
+_moonlab_nd_apply_cnot
+_moonlab_nd_apply_cz
+_moonlab_nd_apply_swap
+_moonlab_nd_apply_givens
+_moonlab_nd_apply_mcx
+_moonlab_nd_flush
+_moonlab_nd_expectation_pauli
+_moonlab_nd_norm_sq
+_moonlab_nd_inner_product
+_moonlab_nd_sample
+_moonlab_nd_convert
+_moonlab_nd_telemetry
+
+# =============================================================================
+# K1: Sparse Pauli Algebra, SPD, Fermion Maps & Error Mitigation
+# =============================================================================
+_moonlab_pauli_identity
+_moonlab_pauli_set
+_moonlab_pauli_get
+_moonlab_pauli_weight
+_moonlab_pauli_is_diagonal
+_moonlab_pauli_commutes
+_moonlab_pauli_mul
+_moonlab_pauli_sum_create
+_moonlab_pauli_sum_free
+_moonlab_pauli_sum_clone
+_moonlab_pauli_sum_mul
+_moonlab_pauli_sum_l1_norm
+_moonlab_pauli_sum_export
+_moonlab_spd_config_default
+_moonlab_spd_apply_h
+_moonlab_spd_apply_s
+_moonlab_spd_apply_sdg
+_moonlab_spd_apply_cnot
+_moonlab_spd_apply_cz
+_moonlab_spd_apply_pauli_rot
+_moonlab_spd_apply_depolarizing
+_moonlab_spd_apply_dephasing
+_moonlab_spd_apply_amplitude_damping
+_moonlab_spd_expect_zero
+_moonlab_spd_tfim_2d_quench
+_moonlab_fermion_build_hamiltonian
+_moonlab_fermion_operator
+_moonlab_fermion_taper_z2
+_moonlab_eri_double_factorize
+_moonlab_eri_df_free
+_moonlab_eri_thc_compress
+_moonlab_eri_thc_free
+_moonlab_pec_decompose_depolarizing_1q
+_moonlab_pec_decompose_depolarizing_2q
+_moonlab_pec_circuit_overhead
+_moonlab_zne_richardson
+_moonlab_zne_exponential
+_moonlab_pea_amplified_rate
+_moonlab_tem_invert_depolarizing_spd
+_zne_extrapolate
+_zne_mitigate
+_pec_one_norm_cost
+_pec_sample_index
+_pec_aggregate
+
+# =============================================================================
+# K2: Tensor-Network Frontier (Contraction Planner, MPDO Trunc, iPEPS, QTCI)
+# =============================================================================
+_moonlab_tn_plan_contraction
+_moonlab_tn_plan_free
+_moonlab_mpdo_truncate_positive
+_moonlab_ipeps_create
+_moonlab_ipeps_free
+_moonlab_ipeps_set_product
+_moonlab_ipeps_simple_update_tfim
+_moonlab_ipeps_ctmrg_expect
+_moonlab_qtci_build
+_moonlab_qtci_free
+_moonlab_qtci_eval_index
+_moonlab_qtci_integrate
+
+# =============================================================================
+# K3: Open Systems, Optimal Control & Quantum Metrology
+# =============================================================================
+_moonlab_lindblad_evolve
+_moonlab_mcwf_evolve
+_moonlab_heom_evolve
+_moonlab_tempo_spin_boson
+_moonlab_grape_optimize
+_moonlab_grape_eval_grad
+_moonlab_krotov_optimize
+_moonlab_qfi_density_matrix
+_moonlab_spin_squeezing_wineland
+_moonlab_nv_magnetometry_ramsey
+
+# =============================================================================
+# K4: qLDPC, MWPM, Sparse Blossom & Stim Circuit / DEM
+# =============================================================================
+_moonlab_parity_from_dense
+_moonlab_parity_free
+_moonlab_parity_steane_7_1_3
+_moonlab_parity_bivariate_bicycle_72_12_6
+_moonlab_parity_syndrome
+_moonlab_qldpc_config_default
+_moonlab_qldpc_decode
+_moonlab_qldpc_decode_erasure
+_moonlab_magic_state_cultivation_estimate
+_moonlab_mwpm_decoder_new
+_moonlab_mwpm_decoder_new_sparse
+_moonlab_mwpm_decoder_new_correlated
+_moonlab_mwpm_decoder_new_sparse_correlated
+_moonlab_mwpm_decoder_set_weight_mode
+_moonlab_mwpm_decoder_weight_mode
+_moonlab_mwpm_decoder_free
+_moonlab_mwpm_decode_batch
+_moonlab_mwpm_decode_batch_weights
+_moonlab_mwpm_decoder_num_edges
+_moonlab_stim_circuit_parse
+_moonlab_stim_circuit_parse_file
+_moonlab_stim_circuit_free
+_moonlab_stim_circuit_to_text
+_moonlab_stim_text_free
+_moonlab_stim_circuit_num_qubits
+_moonlab_stim_circuit_num_measurements
+_moonlab_stim_circuit_num_detectors
+_moonlab_stim_circuit_num_observables
+_moonlab_stim_circuit_num_ticks
+_moonlab_stim_circuit_qubit_coords
+_moonlab_stim_circuit_detector_coords
+_moonlab_stim_circuit_num_ops
+_moonlab_stim_circuit_num_channel_args
+_moonlab_stim_circuit_lower
+_moonlab_stim_circuit_detector_csr
+_moonlab_stim_circuit_observable_csr
+_moonlab_stim_circuit_measurement_inversions
+_moonlab_stim_circuit_sample_measurements
+_moonlab_stim_circuit_sample_detectors
+_moonlab_dem_parse
+_moonlab_dem_parse_file
+_moonlab_dem_free
+_moonlab_dem_to_text
+_moonlab_dem_text_from_edges
+_moonlab_dem_num_detectors
+_moonlab_dem_num_observables
+_moonlab_dem_num_edges
+_moonlab_dem_num_correlations
+_moonlab_dem_num_hyperedges
+_moonlab_dem_num_detectorless
+_moonlab_dem_edges
+_moonlab_dem_correlations
+_moonlab_dem_detector_coords
+_moonlab_dem_make_uf_decoder
+
+# =============================================================================
+# K5 + D1: Circuit IR, QASM3, QIR, ZX, Gridsynth, SABRE, QCEC, FTQC QRE
+# =============================================================================
+_moonlab_ir_create
+_moonlab_ir_free
+_moonlab_ir_clone
+_moonlab_ir_append
+_moonlab_ir_parse_qasm3
+_moonlab_ir_emit_qasm3
+_moonlab_ir_emit_qir
+_moonlab_ir_execute_k0
+_moonlab_ir_optimize_zx
+_moonlab_ir_synthesize_rz_clifford_t
+_moonlab_ir_route_sabre
+_moonlab_ir_check_equivalence
+_moonlab_qre_estimate_circuit
+_moonlab_cryptanalysis_estimate
+
+# =============================================================================
+# K6: PQC Suite, ML-KEM, SHA-3, AES, CTR-DRBG & DI-QRNG
+# =============================================================================
+_moonlab_mldsa_keygen
+_moonlab_mldsa_sign
+_moonlab_mldsa_verify
+_moonlab_slhdsa_keygen
+_moonlab_slhdsa_sign
+_moonlab_slhdsa_verify
+_moonlab_fndsa_keygen
+_moonlab_fndsa_sign
+_moonlab_fndsa_verify
+_moonlab_hqc_keygen
+_moonlab_hqc_encaps
+_moonlab_hqc_decaps
+_moonlab_eat_diqrng_certify
+_moonlab_qrng_bytes
+_moonlab_mlkem512_keygen
+_moonlab_mlkem512_encaps
+_moonlab_mlkem512_decaps
+_moonlab_mlkem512_check_ek
+_moonlab_mlkem512_check_dk
+_moonlab_mlkem512_keygen_qrng
+_moonlab_mlkem512_encaps_qrng
+_moonlab_mlkem768_keygen
+_moonlab_mlkem768_encaps
+_moonlab_mlkem768_decaps
+_moonlab_mlkem768_check_ek
+_moonlab_mlkem768_check_dk
+_moonlab_mlkem768_keygen_qrng
+_moonlab_mlkem768_encaps_qrng
+_moonlab_mlkem1024_keygen
+_moonlab_mlkem1024_encaps
+_moonlab_mlkem1024_decaps
+_moonlab_mlkem1024_check_ek
+_moonlab_mlkem1024_check_dk
+_moonlab_mlkem1024_keygen_qrng
+_moonlab_mlkem1024_encaps_qrng
+_sha3_224
+_sha3_256
+_sha3_384
+_sha3_512
+_sha3_256_init
+_sha3_512_init
+_sha3_update
+_sha3_final
+_shake128_init
+_shake256_init
+_shake_squeeze
+_shake128
+_shake256
+_aes256_init
+_aes256_encrypt_block
+_ctr_drbg_init
+_ctr_drbg_generate
+_qrng_di_min_entropy_from_chsh
+_qrng_di_toeplitz_extract
+_qrng_di_raw_bytes_for_output
+
+# =============================================================================
+# D2: Quantum Chip Fabrication TCAD & Multi-Modality Hardware
+# =============================================================================
+_moonlab_tcad_transmon_solve
+_moonlab_tcad_fluxonium_solve
+_moonlab_tcad_pyepr_extract
+_moonlab_tcad_tls_t1_budget
+_moonlab_tcad_fab_yield_mc
+_moonlab_tcad_sige_valley_splitting
+_moonlab_hw_rydberg_blockade
+_moonlab_hw_trapped_ion_ms_gate
+_moonlab_photonic_gkp_logical_error
+
+# =============================================================================
+# D3: Correlated Materials, Wannier90, Flatband & Lattice Gauge Theory
+# =============================================================================
+_moonlab_dmft_hubbard_bethe
+_moonlab_wannier90_parse_hr_dat
+_moonlab_wannier90_free
+_moonlab_materials_flatband_superfluid
+_moonlab_lgt_schwinger_exact
+_moonlab_lgt_sun_plaquette
+
+# =============================================================================
+# D4: Frontier Quantum Chemistry (FCIDUMP, SQD, SKQD, AIMD, ADAPT, Vibronic)
+# =============================================================================
+_moonlab_fcidump_parse
+_moonlab_fcidump_free
+_moonlab_chem_sqd_solve
+_moonlab_chem_skqd_solve
+_moonlab_chem_aimd_nuclear_force
+_moonlab_chem_adapt_select_operator
+_moonlab_chem_vibronic_holstein
+
+# =============================================================================
+# D8: Scientific Computing (QSP/QSVT, Carleman, Schrodingerisation, IQAE, Shadows, GST)
+# =============================================================================
+_moonlab_qsvt_apply_hermitian
+_moonlab_pde_carleman_burgers_ode
+_moonlab_pde_schrodingerisation_heat_1d
+_moonlab_iqae_estimate
+_moonlab_shadows_collect_pauli
+_moonlab_shadows_predict_pauli
+_moonlab_gst_reconstruct_1q
+
+# =============================================================================
+# D10: Quantum Networking, QKD, HEP & Quantum Biology
+# =============================================================================
+_moonlab_net_repeater_chain
+_moonlab_net_qkd_rates
+_moonlab_hep_neutrino_oscillations
+_moonlab_hep_syk_otoc
+_moonlab_bio_fmo_7site_transfer
+_moonlab_bio_quantum_battery
+
+# =============================================================================
+# D11 + Extra WASM-Safe Native Modules
+# =============================================================================
+_moonlab_ml_qnn_forward_backward_batch
+_moonlab_ml_qnn_hvp
+_moonlab_ml_tt_lora_compress
+_moonlab_ml_tt_lora_forward_backward
+_moonlab_ml_born_create
+_moonlab_ml_born_free
+_moonlab_ml_born_prob
+_moonlab_ml_born_sample
+_moonlab_ml_diagnose_trainability
+_moonlab_ml_projected_quantum_kernel
+_moonlab_ml_eqnn_forward
+_moonlab_ml_qrc_features
+_moonlab_ml_qbm_free_energy
+_shor_ecdlp_estimate
+_shor_ecdlp_ftqc_estimate
+_shor_ecdlp_params_secp256k1
+_shor_ecdlp_params_p256
+_shor_ecdlp_params_curve25519
+_unitary_operator_create
+_unitary_operator_free
+_eigenstate_create
+_eigenstate_free
+_qpe_apply_controlled_unitary_power
+_qpe_bitstring_to_phase
+_qpe_create_phase_gate
+_qpe_create_t_gate
+_qpe_create_rz_gate
+_jw_operator_free
+_pauli_string_free
+_molecular_hamiltonian_create
+_molecular_hamiltonian_add_h1
+_molecular_hamiltonian_add_h2
+_molecular_to_qubit_hamiltonian
+_molecular_hamiltonian_free
+_qubit_hamiltonian_free
+_qubit_hamiltonian_expectation
+_uccsd_config_create
+_uccsd_config_free
+_uccsd_apply
+_uccsd_apply_single
+_uccsd_apply_double
+_hartree_fock_state
+_molecule_create
+_molecule_free
+_molecule_nuclear_repulsion
+_molecule_h2
+_molecule_lih
+_molecule_h2o
+_chern_qwz_create
+_chern_system_free
+_chern_build_projector
+_chern_local_marker
+_chern_bulk_sum
+_chern_kpm_create
+_chern_kpm_free
+_chern_kpm_local_marker
+_chern_kpm_bulk_sum
+_chern_kpm_bulk_map
+_chern_kpm_set_modulation
+_chern_kpm_cn_modulation
+_chern_fhs_two_band
+_chern_fhs_qwz
+_mpo_kpm_jackson_weights
+_mpo_kpm_sign_coefficients
+_mpo_kpm_mpo_to_tn_mpo
+_mpo_kpm_chebyshev_moments
+_mpo_kpm_apply_sign
+_mpo_kpm_apply_projector
+_mpo_kpm_diagonal_sum_mpo
+_mpo_kpm_apply_mpo
+_mpo_kpm_identity_mpo
+_mpo_kpm_mpo_multiply
+_mpo_kpm_sign_mpo
+_mpo_kpm_projector_mpo
+_mpo_kpm_mpo_from_dense
+_sp800_22_monobit
+_sp800_22_block_frequency
+_sp800_22_runs
+_sp800_22_longest_run
+_sp800_22_rank
+_sp800_22_dft
+_sp800_22_non_overlapping_template
+_sp800_22_overlapping_template
+_sp800_22_universal
+_sp800_22_linear_complexity
+_sp800_22_serial
+_sp800_22_approximate_entropy
+_sp800_22_cusum_forward
+_sp800_22_cusum_reverse
+_sp800_22_random_excursions
+_sp800_22_random_excursions_variant
+_sp800_22_run_all
+_quantum_volume_run
+
+# =============================================================================
+# WASM ABI Shims (Complex by-value, aligned alloc, sizeof, struct helpers)
+# =============================================================================
+_moonlab_wasm_qrng_probe_os_entropy
+_moonlab_wasm_aligned_alloc
+_moonlab_wasm_aligned_free
+_moonlab_wasm_is_aligned
+_moonlab_wasm_nd_apply_1q
+_moonlab_wasm_pauli_sum_add
+_moonlab_wasm_pauli_sum_get
+_moonlab_wasm_pauli_sum_scale
+_moonlab_wasm_photonic_permanent_ryser
+_moonlab_wasm_qsp_eval_wx
+_moonlab_wasm_quantum_state_get_amplitude
+_moonlab_wasm_mpo_kpm_mps_combine
+_moonlab_wasm_mpo_kpm_sign_matrix_element
+_moonlab_wasm_mpo_kpm_projector_matrix_element
+_moonlab_wasm_mpo_kpm_mpo_combine
+_moonlab_wasm_mpo_kpm_params_default
+_moonlab_wasm_qpe_estimate_phase
+_moonlab_wasm_jw_transform_single
+_moonlab_wasm_jw_transform_product
+_moonlab_wasm_jw_operator_free
+_moonlab_wasm_sizeof_runtime_capabilities_v1
+_moonlab_wasm_sizeof_bitvec
+_moonlab_wasm_sizeof_nd_config
+_moonlab_wasm_sizeof_nd_telemetry
+_moonlab_wasm_sizeof_pauli_str
+_moonlab_wasm_sizeof_pauli_term
+_moonlab_wasm_sizeof_spd_config
+_moonlab_wasm_sizeof_eri_df
+_moonlab_wasm_sizeof_eri_thc
+_moonlab_wasm_sizeof_pec_1q_qpd
+_moonlab_wasm_sizeof_tn_hypergraph
+_moonlab_wasm_sizeof_tn_pair
+_moonlab_wasm_sizeof_tn_plan
+_moonlab_wasm_sizeof_mpdo_trunc_result
+_moonlab_wasm_sizeof_grape_result
+_moonlab_wasm_sizeof_nv_sensitivity
+_moonlab_wasm_sizeof_qldpc_decode_config
+_moonlab_wasm_sizeof_qldpc_decode_result
+_moonlab_wasm_sizeof_cultivation_result
+_moonlab_wasm_sizeof_stim_error
+_moonlab_wasm_sizeof_ir_op
+_moonlab_wasm_sizeof_opt_stats
+_moonlab_wasm_sizeof_rz_synth_result
+_moonlab_wasm_sizeof_coupling_map
+_moonlab_wasm_sizeof_sabre_result
+_moonlab_wasm_sizeof_ftqc_resource_est
+_moonlab_wasm_sizeof_cryptanalysis_report
+_moonlab_wasm_sizeof_mldsa_pk
+_moonlab_wasm_sizeof_mldsa_sk
+_moonlab_wasm_sizeof_mldsa_sig
+_moonlab_wasm_sizeof_slhdsa_pk
+_moonlab_wasm_sizeof_slhdsa_sk
+_moonlab_wasm_sizeof_slhdsa_sig
+_moonlab_wasm_sizeof_fndsa_pk
+_moonlab_wasm_sizeof_fndsa_sk
+_moonlab_wasm_sizeof_fndsa_sig
+_moonlab_wasm_sizeof_hqc_pk
+_moonlab_wasm_sizeof_hqc_sk
+_moonlab_wasm_sizeof_hqc_ct
+_moonlab_wasm_sizeof_eat_diqrng_report
+_moonlab_wasm_sizeof_transmon_spectrum
+_moonlab_wasm_sizeof_fluxonium_spectrum
+_moonlab_wasm_sizeof_epr_result
+_moonlab_wasm_sizeof_tls_t1_budget
+_moonlab_wasm_sizeof_fab_yield_result
+_moonlab_wasm_sizeof_sige_valley_result
+_moonlab_wasm_sizeof_rydberg_result
+_moonlab_wasm_sizeof_trapped_ion_result
+_moonlab_wasm_sizeof_dmft_result
+_moonlab_wasm_sizeof_flatband_geom_result
+_moonlab_wasm_sizeof_schwinger_result
+_moonlab_wasm_sizeof_fcidump
+_moonlab_wasm_sizeof_sqd_result
+_moonlab_wasm_sizeof_adapt_select
+_moonlab_wasm_sizeof_vibronic_result
+_moonlab_wasm_sizeof_carleman_result
+_moonlab_wasm_sizeof_iqae_result
+_moonlab_wasm_sizeof_pauli_shadow_sample
+_moonlab_wasm_sizeof_gst_result
+_moonlab_wasm_sizeof_repeater_result
+_moonlab_wasm_sizeof_qkd_rates
+_moonlab_wasm_sizeof_neutrino_result
+_moonlab_wasm_sizeof_otoc_result
+_moonlab_wasm_sizeof_fmo_result
+_moonlab_wasm_sizeof_battery_result
+_moonlab_wasm_sizeof_trainability_report
+_moonlab_wasm_sizeof_shor_ecdlp_params
+_moonlab_wasm_sizeof_shor_ecdlp_resources
+_moonlab_wasm_sizeof_shor_ecdlp_ftqc_params
+_moonlab_wasm_sizeof_shor_ecdlp_ftqc_resources
+_moonlab_wasm_sizeof_mpo_kpm_params
+_moonlab_wasm_sizeof_qv_result
+_moonlab_wasm_nd_config_init
+_moonlab_wasm_nd_telemetry_read
+_moonlab_wasm_pauli_sum_info
+_moonlab_wasm_eri_df_read
+_moonlab_wasm_eri_thc_read
+_moonlab_wasm_tn_hypergraph_init
+_moonlab_wasm_tn_hypergraph_set_tensor
+_moonlab_wasm_tn_plan_read
+_moonlab_wasm_qtci_read
+_moonlab_wasm_ipeps_read
+_moonlab_wasm_qldpc_decode_simple
+_moonlab_wasm_qldpc_decode_erasure_simple
+_moonlab_wasm_parity_info
+_moonlab_wasm_ir_circuit_info
+_moonlab_wasm_ir_append_op
+_moonlab_wasm_ir_op_read
+_moonlab_wasm_ir_route_sabre_simple
+_moonlab_wasm_runtime_capabilities_read
+_moonlab_wasm_wannier90_info
+_moonlab_wasm_wannier90_term
+_moonlab_wasm_fcidump_read
+_moonlab_wasm_born_info
+_moonlab_wasm_jw_operator_info
+_moonlab_wasm_jw_operator_term

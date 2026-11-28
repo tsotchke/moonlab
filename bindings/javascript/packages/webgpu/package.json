@@ -1,0 +1,63 @@
+{
+  "name": "@tsotchkecorp/moonlab-webgpu",
+  "version": "1.4.0",
+  "description": "Persistent GPU-resident WebGPU compute backend with df64 precision for Moonlab",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup --config tsup.config.ts",
+    "dev": "tsup --config tsup.config.ts --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "quantum",
+    "computing",
+    "webgpu",
+    "wgsl",
+    "df64",
+    "simulation"
+  ],
+  "author": "Moonlab",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tsotchke/moonlab.git",
+    "directory": "bindings/javascript/packages/webgpu"
+  },
+  "homepage": "https://github.com/tsotchke/moonlab#readme",
+  "bugs": "https://github.com/tsotchke/moonlab/issues",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@webgpu/types": "^0.1.50",
+    "tsup": "^8.0.0",
+    "vitest": "^1.0.0",
+    "webgpu": "^0.6.2",
+    "wgsl_reflect": "^1.6.0"
+  },
+  "peerDependencies": {
+    "webgpu": "^0.6.2"
+  },
+  "peerDependenciesMeta": {
+    "webgpu": {
+      "optional": true
+    }
+  },
+  "sideEffects": false
+}
