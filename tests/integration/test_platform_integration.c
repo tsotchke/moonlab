@@ -30,6 +30,7 @@
 #include "../../src/applications/vendor_noise_backend.h"
 #include "../../src/distributed/scheduler.h"
 #include "../../src/integration/libirrep_bridge.h"
+#include "../../src/integration/tensorcore_bridge.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -216,16 +217,45 @@ static void stage_registry_inventory(void)
     CHECK(have_ionq,      "ionq-forte backend listed");
 }
 
+/* ============================================================ */
+/* Stage 6: TensorCore bridge -- contract honesty                */
+/* ============================================================ */
+
+static void stage_tensorcore_contract(void)
+{
+    fprintf(stdout, "\n=== stage 6: TensorCore bridge contract ===\n");
+    const int avail = moonlab_tensorcore_available();
+    const char *ver = moonlab_tensorcore_version();
+    fprintf(stdout, "    moonlab_tensorcore_available() = %d (version=%s)\n",
+            avail, ver ? ver : "(null)");
+
+    quantum_state_t st = {0};
+    CHECK(quantum_state_init(&st, 2) == QS_SUCCESS, "init 2q state for TensorCore stage");
+    double ent = -1.0;
+    const int rc = moonlab_tensorcore_entanglement_entropy(&st, 0, &ent);
+    if (avail == 0) {
+        CHECK(rc == MOONLAB_TENSORCORE_NOT_BUILT,
+              "entanglement_entropy returns NOT_BUILT (-251) when TensorCore is off (got %d)", rc);
+    } else {
+        CHECK(rc == MOONLAB_TENSORCORE_OK,
+              "entanglement_entropy returns 0 when TensorCore is on (got %d, ent=%.6f)", rc, ent);
+        CHECK(ent >= -1e-4 && ent <= 1e-4,
+              "|00> entanglement entropy is ~0.0 (got %.6f)", ent);
+    }
+    quantum_state_free(&st);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
-    fprintf(stdout, "=== moonlab + QGTL + libirrep + SbNN platform smoke ===\n");
+    fprintf(stdout, "=== moonlab + QGTL + libirrep + SbNN + TensorCore platform smoke ===\n");
 
     stage_qgtl_scheduler_simulator();
     stage_vendor_noise();
     stage_libirrep_contract();
     stage_sbnn_decoder_contract();
     stage_registry_inventory();
+    stage_tensorcore_contract();
 
     fprintf(stdout, "\n=== %d failure%s ===\n",
             failures, failures == 1 ? "" : "s");

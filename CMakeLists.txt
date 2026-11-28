@@ -115,6 +115,9 @@ set(QSIM_LIBIRREP_ROOT "$ENV{LIBIRREP_ROOT}" CACHE PATH
 option(QSIM_ENABLE_SBNN "Link SbNN for the learned QEC-decoder slot (since v0.7.5)" OFF)
 set(QSIM_SBNN_ROOT "$ENV{SBNN_ROOT}" CACHE PATH
     "Root of a SbNN source/build tree.  Expected layout: <root>/include/qec_decoder/qec_decoder.h, <root>/build/libthqcp.{a,dylib,so}.")
+option(QSIM_ENABLE_TENSORCORE "Link TensorCore for shared quantum-gate, density-matrix, entanglement, and quantum-attention substrate" OFF)
+set(QSIM_TENSORCORE_ROOT "$ENV{TENSORCORE_ROOT}" CACHE PATH
+    "Root of a TensorCore source/build tree (fallback when find_package + pkg-config both fail).")
 option(QSIM_ENABLE_LTO "Enable Link-Time Optimization" ON)
 option(QSIM_NATIVE_ARCH "Tune Release builds for the build machine CPU (-march=native). Turn OFF for distributable artifacts so binaries run on any CPU of the target architecture; runtime SIMD dispatch is unaffected." ON)
 option(QSIM_FAST_MATH "Enable non-IEEE fast-math optimizations (may change NaN/Inf semantics)" OFF)
@@ -730,6 +733,82 @@ else()
     set(QSIM_HAS_SBNN OFF)
 endif()
 
+# TensorCore -- shared quantum-gate, density-matrix, entanglement, and
+# quantum-attention substrate.  Detection order matches libirrep:
+#   1. find_package(tensorcore CONFIG)
+#   2. pkg-config (tensorcore.pc)
+#   3. QSIM_TENSORCORE_ROOT / TENSORCORE_ROOT / $HOME/Desktop/tensorcore
+if(QSIM_ENABLE_TENSORCORE)
+    set(QSIM_HAS_TENSORCORE OFF)
+    set(_tc_libdir "")
+
+    find_package(tensorcore 0.1 CONFIG QUIET)
+    if(TARGET tensorcore::tensorcore_shared)
+        message(STATUS "TensorCore: Found via find_package(tensorcore CONFIG) [shared]")
+        set(QSIM_HAS_TENSORCORE ON)
+        set(QSIM_TENSORCORE_TARGET tensorcore::tensorcore_shared)
+    elseif(TARGET tensorcore::tensorcore)
+        message(STATUS "TensorCore: Found via find_package(tensorcore CONFIG)")
+        set(QSIM_HAS_TENSORCORE ON)
+        set(QSIM_TENSORCORE_TARGET tensorcore::tensorcore)
+    endif()
+
+    if(NOT QSIM_HAS_TENSORCORE)
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(TENSORCORE_PC QUIET tensorcore)
+            if(TENSORCORE_PC_FOUND)
+                message(STATUS "TensorCore: Found via pkg-config (${TENSORCORE_PC_VERSION})")
+                add_library(qsim_tensorcore_import INTERFACE)
+                target_include_directories(qsim_tensorcore_import INTERFACE
+                    ${TENSORCORE_PC_INCLUDE_DIRS})
+                target_link_directories(qsim_tensorcore_import INTERFACE
+                    ${TENSORCORE_PC_LIBRARY_DIRS})
+                target_link_libraries(qsim_tensorcore_import INTERFACE
+                    ${TENSORCORE_PC_LIBRARIES})
+                set(QSIM_HAS_TENSORCORE ON)
+                set(QSIM_TENSORCORE_TARGET qsim_tensorcore_import)
+            endif()
+        endif()
+    endif()
+
+    if(NOT QSIM_HAS_TENSORCORE)
+        set(_tc_root "${QSIM_TENSORCORE_ROOT}")
+        if("${_tc_root}" STREQUAL "" AND EXISTS "$ENV{HOME}/Desktop/tensorcore/include/tensorcore/quantum_gates.h")
+            set(_tc_root "$ENV{HOME}/Desktop/tensorcore")
+        endif()
+        if(_tc_root)
+            set(_tc_inc "${_tc_root}/include")
+            find_library(QSIM_TENSORCORE_LIB
+                NAMES tensorcore
+                PATHS
+                    "${_tc_root}/build"
+                    "${_tc_root}/build/lib"
+                    "${_tc_root}/lib"
+                NO_DEFAULT_PATH)
+            if(EXISTS "${_tc_inc}/tensorcore/quantum_gates.h" AND QSIM_TENSORCORE_LIB)
+                get_filename_component(_tc_libdir "${QSIM_TENSORCORE_LIB}" DIRECTORY)
+                message(STATUS "TensorCore: Found at ${_tc_root} (lib: ${QSIM_TENSORCORE_LIB})")
+                add_library(qsim_tensorcore_import INTERFACE)
+                target_include_directories(qsim_tensorcore_import INTERFACE "${_tc_inc}")
+                target_link_libraries(qsim_tensorcore_import INTERFACE "${QSIM_TENSORCORE_LIB}")
+                set(QSIM_HAS_TENSORCORE ON)
+                set(QSIM_TENSORCORE_TARGET qsim_tensorcore_import)
+            endif()
+        endif()
+    endif()
+
+    if(NOT QSIM_HAS_TENSORCORE)
+        message(FATAL_ERROR
+            "QSIM_ENABLE_TENSORCORE=ON but TensorCore could not be located. "
+            "Install tensorcore or pass -DQSIM_TENSORCORE_ROOT=<path> pointing "
+            "at a tree with include/tensorcore/quantum_gates.h and build/libtensorcore.{dylib,so,a}. "
+            "Re-run with -DQSIM_ENABLE_TENSORCORE=OFF to skip this dependency.")
+    endif()
+else()
+    set(QSIM_HAS_TENSORCORE OFF)
+endif()
+
 # ==============================================================================
 # Source Files
 # ==============================================================================
@@ -962,6 +1041,7 @@ set(QSIM_UTILS_SOURCES
 # optional without conditional compilation at every call site.
 set(QSIM_INTEGRATION_SOURCES
     src/integration/libirrep_bridge.c
+    src/integration/tensorcore_bridge.c
 )
 
 set(QSIM_APPLICATIONS_SOURCES
@@ -1198,6 +1278,16 @@ if(QSIM_HAS_LIBIRREP)
         endif()
     endif()
     message(STATUS "libirrep bridge: ON (target=${QSIM_LIBIRREP_TARGET})")
+endif()
+
+if(QSIM_HAS_TENSORCORE)
+    target_compile_definitions(quantumsim PRIVATE MOONLAB_HAS_TENSORCORE=1)
+    target_link_libraries(quantumsim PRIVATE ${QSIM_TENSORCORE_TARGET})
+    if(_tc_libdir AND EXISTS "${_tc_libdir}")
+        set_property(TARGET quantumsim APPEND PROPERTY
+            BUILD_RPATH "${_tc_libdir}")
+    endif()
+    message(STATUS "TensorCore bridge: ON (target=${QSIM_TENSORCORE_TARGET})")
 endif()
 
 # Include directories
@@ -1958,5 +2048,6 @@ message(STATUS "  Vulkan:     ${QSIM_HAS_VULKAN}")
 message(STATUS "  CUDA:       ${QSIM_HAS_CUDA}")
 message(STATUS "  cuQuantum:  ${QSIM_HAS_CUQUANTUM}")
 message(STATUS "  MPI:        ${QSIM_HAS_MPI}")
+message(STATUS "  TensorCore: ${QSIM_HAS_TENSORCORE}")
 message(STATUS "========================================")
 message(STATUS "")

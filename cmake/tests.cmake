@@ -1058,6 +1058,17 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
         SKIP_RETURN_CODE 77
     )
 
+    # TensorCore quantum substrate bridge (quantum gates, density matrices,
+    # partial trace, Kraus channels, entanglement entropy, Born-rule attention).
+    add_executable(test_tensorcore_bridge tests/unit/test_tensorcore_bridge.c)
+    target_link_libraries(test_tensorcore_bridge PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_tensorcore_bridge COMMAND test_tensorcore_bridge)
+    set_tests_properties(unit_tensorcore_bridge PROPERTIES
+        LABELS "tensorcore"
+        TIMEOUT 120
+        SKIP_RETURN_CODE 77
+    )
+
     # QGTL-shaped circuit-ingestion surface (since v0.6.6).  Validates
     # the moonlab_qgtl_* contract QGTL plugs into to route circuits
     # through moonlab's state-vector backend before paying for IBM /
