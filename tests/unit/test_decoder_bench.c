@@ -412,7 +412,7 @@ static void test_decoder_registry_override_builtin(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== decoder-bench dispatcher + registry ===\n");
     test_slot_availability();
     test_greedy_zero_syndrome();

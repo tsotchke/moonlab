@@ -428,7 +428,15 @@ ssize_t entropy_getrandom(uint8_t *buffer, size_t size, unsigned int flags) {
 
 // High-resolution timer for jitter collection
 static inline uint64_t get_timer_cycles(void) {
-#if defined(__x86_64__) && !defined(_WIN32) && !defined(_WIN64)
+#if defined(_WIN32) || defined(_WIN64)
+    LARGE_INTEGER qpc;
+    if (QueryPerformanceCounter(&qpc)) {
+        return (uint64_t)qpc.QuadPart;
+    }
+    struct timespec ts;
+    timespec_get(&ts, TIME_UTC);
+    return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec;
+#elif defined(__x86_64__)
     unsigned int lo, hi;
     __asm__ volatile("rdtsc" : "=a"(lo), "=d"(hi));
     return ((uint64_t)hi << 32) | lo;

@@ -1352,11 +1352,11 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
     }
 
     // One-sided Jacobi: repeatedly apply rotations to orthogonalize columns
-    const int max_sweeps = 30;
+    const int max_sweeps = 60;
     const double tol = 1e-14;
 
     for (int sweep = 0; sweep < max_sweeps; sweep++) {
-        double max_off = 0.0;
+        int rotated = 0;
 
         // Sweep through all column pairs
         for (uint32_t i = 0; i < min_mn; i++) {
@@ -1375,10 +1375,10 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
                 }
 
                 double off = cabs(c);
-                if (off > max_off) max_off = off;
 
                 // Skip if columns are already orthogonal
                 if (off < tol * sqrt(a * b + 1e-300)) continue;
+                rotated = 1;
 
                 // Compute Jacobi rotation to zero out c.
                 //
@@ -1421,13 +1421,14 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
         }
 
         // Check convergence
-        if (max_off < tol) break;
+        if (!rotated) break;
     }
 
     // Extract singular values and the rank-space left singular vectors from the
     // orthogonalized columns of A_work.  A column whose singular value is
     // negligible carries no direction information: defer it (zero-fill) and
     // complete it to a proper orthonormal basis in the null-space pass below.
+    double max_sigma = 0.0;
     for (uint32_t i = 0; i < min_mn; i++) {
         // Compute column norm = singular value
         double sigma = 0.0;
@@ -1436,9 +1437,12 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
             sigma += creal(val) * creal(val) + cimag(val) * cimag(val);
         }
         S_work[i] = sqrt(sigma);
-
+        if (S_work[i] > max_sigma) max_sigma = S_work[i];
+    }
+    double sv_tol = (max_sigma * 1e-13 > 1e-15) ? (max_sigma * 1e-13) : 1e-15;
+    for (uint32_t i = 0; i < min_mn; i++) {
         // Normalize to get U column (rank space); defer zero-sv columns.
-        if (S_work[i] > 1e-15) {
+        if (S_work[i] > sv_tol) {
             for (uint32_t row = 0; row < m; row++) {
                 U_work[row * min_mn + i] = A_work[row * n + i] / S_work[i];
             }
@@ -1477,7 +1481,7 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
             return NULL;
         }
         for (uint32_t i = 0; i < min_mn; i++) {
-            if (S_work[i] > 1e-15) continue;  // rank-space column, already unit
+            if (S_work[i] > sv_tol) continue;  // rank-space column, already unit
 
             int placed = 0;
             for (uint32_t e = 0; e < m && !placed; e++) {
@@ -1490,7 +1494,7 @@ tensor_svd_result_t *tensor_svd(const tensor_t *mat, uint32_t max_rank,
                     for (uint32_t col = 0; col < min_mn; col++) {
                         // Accepted = any rank-space column, or a null column
                         // already completed (index < i in this ordered pass).
-                        int accepted = (S_work[col] > 1e-15) || (col < i);
+                        int accepted = (S_work[col] > sv_tol) || (col < i);
                         if (!accepted) continue;
 
                         double complex dot = 0.0;

@@ -247,7 +247,7 @@ static void stage_tensorcore_contract(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== moonlab + QGTL + libirrep + SbNN + TensorCore platform smoke ===\n");
 
     stage_qgtl_scheduler_simulator();

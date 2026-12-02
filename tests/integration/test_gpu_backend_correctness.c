@@ -38,7 +38,7 @@ static int failures = 0;
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== GPU backend correctness smoke ===\n");
 
     if (!gpu_is_available()) {

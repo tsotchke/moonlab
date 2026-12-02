@@ -72,7 +72,7 @@ int main(void)
     /* Line-buffer stdout so the OK/FAIL records flush as they print
      * (the N = 24 case takes minutes; the default block-buffering
      * hides progress until exit when stdout is piped through grep). */
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== libirrep sector-ED bridge: kagome N = 12 / 18 / 24 ===\n\n");
 
     if (!moonlab_libirrep_available()) {

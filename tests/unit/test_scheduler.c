@@ -437,7 +437,7 @@ static void test_backend_clear_uses_simulator(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== distributed scheduler MVP (v0.7.0) ===\n");
     test_introspection();
     test_single_worker_bell();

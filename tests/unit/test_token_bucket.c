@@ -143,7 +143,7 @@ static void test_thread_safety(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== moonlab_token_bucket_t ===\n");
     test_init_starts_full();
     test_take_drains();

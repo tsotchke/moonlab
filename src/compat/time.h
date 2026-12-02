@@ -34,12 +34,16 @@ static inline int clock_gettime(int clock_id, struct timespec *ts) {
 __declspec(dllimport) void __stdcall Sleep(unsigned long);
 #endif
 
-/* POSIX nanosleep backed by Sleep. The call sites that use it (a brief yield
- * in the audit-buffer concurrency test) tolerate millisecond granularity;
- * sub-millisecond requests round up to a 1 ms yield. */
+/* POSIX nanosleep backed by Sleep. Sub-millisecond requests yield via Sleep(0)
+ * rather than rounding up to Sleep(1), which incurs a ~15.6 ms timer tick on
+ * Windows' default 64 Hz clock. */
 static inline int nanosleep(const struct timespec *req, struct timespec *rem) {
     (void)rem;
     if (!req) return -1;
+    if (req->tv_sec == 0 && req->tv_nsec < 1000000L) {
+        Sleep(0);
+        return 0;
+    }
     unsigned long ms =
         (unsigned long)((unsigned long long)req->tv_sec * 1000ULL +
                         ((unsigned long long)req->tv_nsec + 999999ULL) / 1000000ULL);

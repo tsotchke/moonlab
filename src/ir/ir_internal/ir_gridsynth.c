@@ -22,7 +22,7 @@
  * Portable 128-bit Signed/Unsigned Integer Arithmetic
  * ========================================================================= */
 
-#if defined(__SIZEOF_INT128__)
+#if defined(__SIZEOF_INT128__) && !defined(_MSC_VER)
 typedef __uint128_t gs_u128_t;
 typedef __int128_t  gs_i128_t;
 

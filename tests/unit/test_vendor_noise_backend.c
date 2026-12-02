@@ -235,7 +235,7 @@ static void test_ionq_cleaner_than_rigetti(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== vendor-noise emulator backends ===\n");
 
     test_profile_lookup();

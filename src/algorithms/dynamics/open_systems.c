@@ -261,7 +261,7 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
 
     const double tol = 1e-14;
     for (int sw = 0; sw < 40; ++sw) {
-        double max_off = 0.0;
+        int rotated = 0;
         for (size_t i = 0; i < n; ++i) {
             for (size_t j = i + 1u; j < n; ++j) {
                 double a = 0.0, b = 0.0;
@@ -273,8 +273,8 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
                     c += conj(ai) * aj;
                 }
                 double off = cabs(c);
-                if (off > max_off) max_off = off;
                 if (off < tol * sqrt(a * b + 1e-300)) continue;
+                rotated = 1;
 
                 double zeta = (b - a) / (2.0 * off + 1e-300);
                 double t = -((zeta >= 0.0) ? 1.0 : -1.0) / (fabs(zeta) + sqrt(1.0 + zeta * zeta));
@@ -295,19 +295,23 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
                 }
             }
         }
-        if (max_off < tol) break;
+        if (!rotated) break;
     }
 
+    double max_sig = 0.0;
     for (size_t j = 0; j < n; ++j) {
         double n2 = 0.0;
         for (size_t r = 0; r < m; ++r) {
             double _Complex v = W[r * n + j];
             n2 += creal(v) * creal(v) + cimag(v) * cimag(v);
         }
-        double sig = sqrt(n2);
-        S_out[j] = sig;
-        if (sig > 1e-15) {
-            double inv = 1.0 / sig;
+        S_out[j] = sqrt(n2);
+        if (S_out[j] > max_sig) max_sig = S_out[j];
+    }
+    double sv_tol = (max_sig * 1e-13 > 1e-15) ? (max_sig * 1e-13) : 1e-15;
+    for (size_t j = 0; j < n; ++j) {
+        if (S_out[j] > sv_tol) {
+            double inv = 1.0 / S_out[j];
             for (size_t r = 0; r < m; ++r) U_out[r * n + j] = W[r * n + j] * inv;
         } else {
             for (size_t r = 0; r < m; ++r) U_out[r * n + j] = 0.0;
@@ -317,12 +321,12 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
     double _Complex* cand = (double _Complex*)calloc(m, sizeof(double _Complex));
     if (cand) {
         for (size_t j = 0; j < n; ++j) {
-            if (S_out[j] > 1e-15) continue;
+            if (S_out[j] > sv_tol) continue;
             for (size_t e = 0; e < m; ++e) {
                 for (size_t r = 0; r < m; ++r) cand[r] = (r == e) ? 1.0 : 0.0;
                 for (int pass = 0; pass < 2; ++pass) {
                     for (size_t c = 0; c < n; ++c) {
-                        if (!(S_out[c] > 1e-15 || c < j)) continue;
+                        if (!(S_out[c] > sv_tol || c < j)) continue;
                         double _Complex dot = 0.0;
                         for (size_t r = 0; r < m; ++r) dot += conj(U_out[r * n + c]) * cand[r];
                         for (size_t r = 0; r < m; ++r) cand[r] -= dot * U_out[r * n + c];

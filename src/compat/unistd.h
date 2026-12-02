@@ -28,7 +28,7 @@
 #endif
 
 static inline int usleep(unsigned int usec) {
-    Sleep((usec + 999U) / 1000U);
+    Sleep(usec < 1000U ? 0U : (usec + 999U) / 1000U);
     return 0;
 }
 

@@ -203,7 +203,7 @@ static void test_error_paths(void)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== QGTL-shaped circuit-ingestion surface ===\n");
 
     test_bell_pair();

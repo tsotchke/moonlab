@@ -31,7 +31,7 @@ static int failures = 0;
 
 int main(int argc, char **argv)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
 
     distributed_ctx_t *ctx = mpi_bridge_init(&argc, &argv, NULL);
     if (!ctx) {

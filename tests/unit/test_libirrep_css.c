@@ -107,7 +107,7 @@ static void exercise_surface(int d, int expect_m_X, int expect_m_Z,
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IONBF, 0);
     fprintf(stdout, "=== libirrep CSS-code bridge: QEC zoo ===\n");
 
     if (!moonlab_libirrep_available()) {
