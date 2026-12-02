@@ -125,7 +125,7 @@
       "path": "CMakeLists.txt",
       "status": "build_orchestrator",
       "tracking": "v1.4-modularity-arc",
-      "reason": "Top-level CMake build orchestrator coordinating core library sources, optional GPU/MPI/TensorCore/libirrep backends, bindings, and packaging rules; test registration is already factored into cmake/tests.cmake and compiler flags into cmake/compiler_flags.cmake.",
+      "reason": "Cohesive top-level CMake build registry co-locating core library targets, optional GPU/MPI/TensorCore/libirrep backends, bindings, and install rules for compatibility with single-entry CMake configure; test registration is already factored into cmake/tests.cmake and compiler flags into cmake/compiler_flags.cmake.",
       "mitigation": "v1.5 arc: extract optional backend discovery and packaging install rules into cmake/backends.cmake and cmake/install.cmake."
     }
   ]
