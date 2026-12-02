@@ -1,11 +1,11 @@
-# Performance Profiler — API reference
+# Performance Profiler API Reference
 
 [tools/profiler/profiler.h](../../tools/profiler/profiler.h) (`TOOLS_PROFILER_H`, implemented in [tools/profiler/profiler.c](../../tools/profiler/profiler.c)) provides high-precision region timing, hierarchical call-stack self-time tracking, memory allocation tracking, gate statistics, microbenchmarking, and JSON/CSV export.
 
 ## Build gating and symbol visibility
 
 - **Macro gating via QSIM_ENABLE_PROFILING:** In `tools/profiler/profiler.h`, the instrumentation macros `PROFILER_REGION_START`, `PROFILER_REGION_END`, `PROFILER_FUNCTION`, and `PROFILER_FUNCTION_END` expand to active calls to `profiler_region_start` and `profiler_region_end` only when QSIM_ENABLE_PROFILING is defined at compile time, and compile out to no-op expressions otherwise.
-- **No MOONLAB_API export macros:** `tools/profiler/profiler.h` does not include `src/applications/moonlab_api.h` or annotate any `profiler_init` through `profiler_scope_end` declaration with MOONLAB_API, so symbols remain internal to static builds or default-visibility targets rather than hidden-visibility shared library exports.
+- **No MOONLAB_API export macros:** `tools/profiler/profiler.h` does not include `src/applications/moonlab_api.h` or annotate any `profiler_init` through `profiler_scope_end` declaration with MOONLAB_API, so symbols remain internal to static builds or default-visibility targets and are not exported from hidden-visibility shared libraries.
 
 ## Configuration constants, macros, and types
 

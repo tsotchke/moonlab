@@ -1,19 +1,19 @@
-# MoonLab control plane -- production deployment guide
+# MoonLab control plane production deployment guide
 
-> Audience: operators standing up a MoonLab compute node behind a load
-> balancer, in Kubernetes, or as a long-lived simulator daemon.
-> This document tracks the surface as of Moonlab v1.4.0 (wire protocol v1.2
-> in `src/control/control_plane.h`).
+> **Audience:** Operators deploying a MoonLab compute node behind a load
+> balancer, in Kubernetes, or as a long-lived simulator daemon. Applies to
+> Moonlab v1.4.0 (wire protocol v1.2 in `src/control/control_plane.h`).
 
-## 1. What the control plane is
+## 1. Control plane architecture
 
-A TCP server that accepts moonlab-circuit v1 text payloads and
-returns simulation results (`src/control/control_plane.h`,
-`src/control/control_plane.c`).  It embeds the dense state-vector
-simulator backend (`src/applications/moonlab_qgtl_backend.c`) and the
-conditioned QRNG path (`src/applications/moonlab_export.h`); speaks one
-line-delimited request format with a small RPC vocabulary; and supports
-plain TCP, TLS, and mutual TLS.
+The MoonLab control plane is a TCP server that accepts `moonlab-circuit` v1
+text payloads and returns simulation results (`src/control/control_plane.h`,
+`src/control/control_plane.c`). It embeds the dense state-vector simulator
+backend (`src/applications/moonlab_qgtl_backend.c`) and the conditioned
+quantum random number generator (QRNG) path
+(`src/applications/moonlab_export.h`), uses a single line-delimited request
+format with a compact RPC vocabulary, and supports plain TCP, TLS, and mutual
+TLS (mTLS).
 
 ```
        client app                          moonlab control plane
@@ -38,8 +38,9 @@ plain TCP, TLS, and mutual TLS.
 
 ## 2. Wire protocol
 
-Every connection is a sequence of length-prefixed line-delimited
-messages.  Each verb is one round trip on its own connection.
+Every connection carries a sequence of length-prefixed, line-delimited
+messages, with each verb completing in a single round trip on its own
+connection.
 
 ### 2.1 Common header
 
@@ -127,57 +128,61 @@ trace:
 scripts/icc_traces/moonlab_seeded_shots.jsonl
 ```
 
-Note that the integer field after the verb has different units per
-reply (`src/control/control_plane.h`): OK <n> is a *count of doubles*,
-SAMPLES <n> is a *count of uint64 outcomes*, and METRICS <n> is *byte length*.
+The integer field following the reply verb carries verb-specific units
+(`src/control/control_plane.h`), where `OK <n>` specifies a count of doubles,
+`SAMPLES <n>` specifies a count of `uint64` outcomes, and `METRICS <n>`
+specifies a byte length.
 
-The CIRCUIT_AUTH form is a single-shot variant that bundles auth +
-payload (`src/control/control_plane.c`); both forms compute the digest over
+The `CIRCUIT_AUTH` form is a single-shot variant that bundles authentication
+and payload (`src/control/control_plane.c`); both forms compute the digest over
 the raw body bytes.
 
 ### 2.4 QRNG (wire v1.2)
 
-The QRNG verb hands out conditioned random bytes from the server's release
-QRNG path, `moonlab_qrng_bytes` (`src/applications/moonlab_export.h`):
-hardware/OS entropy, continuous health tests, SHAKE256 conditioning, and a
-simulated-Bell epoch gate before delivery.
+The `QRNG` verb returns conditioned random bytes from the server's release
+QRNG path, `moonlab_qrng_bytes` (`src/applications/moonlab_export.h`),
+combining hardware and OS entropy, continuous health tests, SHAKE256
+conditioning, and a simulated-Bell epoch gate before delivery.
 
-- **Request.** QRNG followed by nbytes and a newline, with nbytes in canonical
-  decimal (no sign, no leading zero, nothing after it), bounded by 1 <= nbytes <=
-  `MOONLAB_CONTROL_MAX_QRNG_BYTES` (4096 in `src/control/control_plane.h`); draw
-  larger amounts in chunks. A malformed count gets ERR -404, an out-of-range
-  one ERR -401 (`src/control/control_plane.c`).
-- **Auth.** Exactly like CIRCUIT: when the server has a secret, precede the
-  verb with the HMAC-SHA3-256 AUTH header computed over the QRNG verb line (or
-  with a tenant prefix, `src/control/control_plane.c`). The token covers the
-  byte count.
-- **Reply.** One header line of space-separated key=value status tokens, then
-  exactly nbytes raw bytes (`src/control/control_plane.c`). caps is the
-  16-hex-digit capability bitset defined by `MOONLAB_QRNG_CAP_HARDWARE_OS_ENTROPY`
-  through `MOONLAB_QRNG_CAP_FIPS140_VALIDATED` in `src/applications/moonlab_export.h`;
-  bell_passed and bell_performed count the Bell epoch gates; min_chsh and
-  avg_chsh are the simulated CHSH statistics; requests counts conditioned draws
-  in the server process. The snapshot is taken after the draw. Clients must
-  ignore keys they do not know.
-- **Fail closed.** If `moonlab_qrng_bytes` or `moonlab_qrng_get_status`
-  (`src/applications/moonlab_export.h`) fails, the reply is ERR -405 qrng
-  unavailable and no bytes are sent; moonlab_control_qrng_failed_total counts
-  these (`src/control/control_plane.c`). There is no fallback generator on the
-  server. Whether to fall back is the client's decision, and a client that does
-  must label it.
-- **Admission.** The admission hook (`moonlab_control_server_set_admission_hook`
-  in `src/control/control_plane.h`) sees verb "QRNG", num_qubits = -1, and the
-  byte count in num_shots.
-- **Confidentiality.** Plain TCP carries the bytes in the clear (`src/control/control_plane.c`).
-  Use TLS or a private link when the draw must stay secret. HMAC authenticates
-  the request, not the reply.
+- **Request:** `QRNG` followed by `nbytes` and a newline, with `nbytes` in
+  canonical decimal (no sign, no leading zero, and no trailing characters),
+  bounded by `1 <= nbytes <= MOONLAB_CONTROL_MAX_QRNG_BYTES` (4096 in
+  `src/control/control_plane.h`); larger draws must be requested in chunks. A
+  malformed count returns `ERR -404`, and an out-of-range count returns
+  `ERR -401` (`src/control/control_plane.c`).
+- **Authentication:** Like `CIRCUIT`, when the server has a configured secret,
+  the client precedes the verb with the HMAC-SHA3-256 `AUTH` header computed
+  over the `QRNG` verb line (or with a tenant prefix,
+  `src/control/control_plane.c`), such that the token covers the byte count.
+- **Reply:** One header line of space-separated `key=value` status tokens,
+  followed by exactly `nbytes` raw bytes (`src/control/control_plane.c`).
+  `caps` is the 16-hex-digit capability bitset defined by
+  `MOONLAB_QRNG_CAP_HARDWARE_OS_ENTROPY` through
+  `MOONLAB_QRNG_CAP_FIPS140_VALIDATED` in `src/applications/moonlab_export.h`;
+  `bell_passed` and `bell_performed` count the Bell epoch gates; `min_chsh`
+  and `avg_chsh` report the simulated CHSH statistics; and `requests` counts
+  conditioned draws in the server process. The snapshot is recorded after the
+  draw, and clients must ignore unrecognized keys.
+- **Fail-closed behavior:** If `moonlab_qrng_bytes` or
+  `moonlab_qrng_get_status` (`src/applications/moonlab_export.h`) fails, the
+  reply is `ERR -405 qrng unavailable` with no bytes transmitted, and
+  `moonlab_control_qrng_failed_total` increments (`src/control/control_plane.c`).
+  The server provides no fallback generator; any client-side fallback must be
+  decided and labeled by the client.
+- **Admission:** The admission hook (`moonlab_control_server_set_admission_hook`
+  in `src/control/control_plane.h`) receives verb `"QRNG"`, `num_qubits = -1`,
+  and the byte count in `num_shots`.
+- **Confidentiality:** Plain TCP transmits the bytes in the clear
+  (`src/control/control_plane.c`), so TLS or a private link is required when
+  the draw must remain confidential. HMAC authenticates only the request.
 
-A client health policy for sampling keys (`src/applications/moonlab_export.h`):
-require caps bits 0..4 (the release protections), bell_passed == bell_performed >= 1,
-and min_chsh > 2.  The release path today reports 0x3f (bits 0..5, including
-`MOONLAB_QRNG_CAP_BELL_EPOCH_CERTIFIED` once the first epoch has passed). Bits 6
-and 7 (`MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE` and
-`MOONLAB_QRNG_CAP_FIPS140_VALIDATED`) are not claimed and must not be required.
+A client health policy for sampling keys (`src/applications/moonlab_export.h`)
+requires `caps` bits 0..4 (the release protections),
+`bell_passed == bell_performed >= 1`, and `min_chsh > 2`. The release path
+reports `0x3f` (bits 0..5, including `MOONLAB_QRNG_CAP_BELL_EPOCH_CERTIFIED`
+once the first epoch has passed). Bits 6 and 7
+(`MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE` and
+`MOONLAB_QRNG_CAP_FIPS140_VALIDATED`) are unclaimed and must not be required.
 
 ```c
 uint8_t key[32];
@@ -191,7 +196,8 @@ from moonlab.control_plane import request_qrng
 data, status = request_qrng("10.77.77.1", 7071, 32, secret=secret)
 ```
 
-An entropy-only daemon (deployment, mTLS, systemd and Helm: `docs/QRNG_SERVICE.md`):
+An entropy-only daemon (see `docs/QRNG_SERVICE.md` for deployment, mTLS,
+systemd, and Helm configuration) is launched as follows:
 
 ```
 moonlab-control-server --host 10.77.77.1 --port 7071 \
@@ -254,41 +260,46 @@ Failing any one short-circuits the request before it reaches a worker thread:
 
 ### 4.1 TLS handshake counter
 
-The moonlab_control_tls_handshake_failed_total counter (`src/control/control_plane.c`)
-tracks every connection that reached SSL_accept but failed -- bad client cert,
-protocol mismatch, plain TCP to a TLS-only port, etc.  A non-zero rate after
-provisioning is a sign of misconfigured clients or a stale CA bundle.
+The `moonlab_control_tls_handshake_failed_total` counter
+(`src/control/control_plane.c`) tracks every connection that reaches
+`SSL_accept` and fails due to conditions such as an invalid client certificate,
+a protocol mismatch, or plain TCP traffic sent to a TLS-only port. A non-zero
+rate after provisioning indicates misconfigured clients or a stale CA bundle.
 
 ### 4.2 Concurrency ceiling
 
-When max_concurrent is positive (`src/control/control_plane.c`), the accept loop
-tracks an atomic active_workers counter.  If a new connection arrives while
-active_workers >= max_concurrent, the server writes ERR -409 server busy to the
-socket, closes it, and bumps moonlab_control_max_concurrent_rejected_total.
+When `max_concurrent` is positive (`src/control/control_plane.c`), the accept
+loop tracks an atomic `active_workers` counter. If a new connection arrives
+while `active_workers >= max_concurrent`, the server writes
+`ERR -409 server busy` to the socket, closes it, and increments
+`moonlab_control_max_concurrent_rejected_total`.
 
-The ceiling is *connections-in-flight*, not *requests-per-second*.
-Pair with `moonlab_control_server_set_request_timeout` (`src/control/control_plane.h`)
-so a single misbehaving client can't hold a slot indefinitely.
+The ceiling bounds concurrent connections in flight rather than requests per
+second, and should be paired with `moonlab_control_server_set_request_timeout`
+(`src/control/control_plane.h`) so that a misbehaving client cannot hold a slot
+indefinitely.
 
 ### 4.3 mTLS peer audit log
 
-When `moonlab_control_server_require_client_cert` (`src/control/control_plane.h`)
-is set and a client connects with a valid cert chain, the audit-log line carries
-the peer Subject CN (`src/control/control_plane.c`):
+When `moonlab_control_server_require_client_cert`
+(`src/control/control_plane.h`) is enabled and a client connects with a valid
+certificate chain, the audit-log line records the peer Subject CN
+(`src/control/control_plane.c`):
 
     [moonlab.control] verb=CIRCUIT n_qubits=2 body=47 shots=0 wall_ms=1.12 rc=0 peer_cn=worker-3.cluster.local
 
-In JSON-format mode (MOONLAB_CONTROL_LOG_FORMAT=json, `src/control/control_plane.c`)
-the field appears as "peer_cn":"worker-3.cluster.local".  Connections that
-arrive without a client cert never reach the worker; the metric
-counters above capture the rejection.
+In JSON-format mode (`MOONLAB_CONTROL_LOG_FORMAT=json`,
+`src/control/control_plane.c`), the field appears as
+`"peer_cn":"worker-3.cluster.local"`. Connections that arrive without a client
+certificate never reach the worker; the metric counters above capture the
+rejection.
 
 ## 5. Metrics endpoint
 
-As a TCP analog of GET /, connect to the control port and send METRICS followed
-by a newline (`src/control/control_plane.c`).  The response is Prometheus 0.0.4
-text exposition.  The per-verb request counter carries a verb label; defensive
-counters are unlabelled:
+As a TCP analog of `GET /`, a client connects to the control port and sends
+`METRICS` followed by a newline (`src/control/control_plane.c`). The response
+is Prometheus 0.0.4 text exposition, where the per-verb request counter carries
+a `verb` label and defensive counters are unlabeled:
 
 ```
 moonlab_control_requests_total{verb="CIRCUIT"}   Successful CIRCUIT requests
@@ -318,10 +329,10 @@ scrape_configs:
         action: keep
 ```
 
-(The MoonLab control plane speaks its own line-protocol rather than HTTP -- if
-your Prometheus build can't drive raw TCP, use the moonlab-control-exporter
-sidecar documented in `tools/exporter/README.md` and implemented in
-`tools/exporter/moonlab_control_exporter.py` to bridge.)
+Because the MoonLab control plane uses a custom line protocol instead of HTTP,
+Prometheus deployments that cannot scrape raw TCP should use the
+`moonlab-control-exporter` sidecar (`tools/exporter/README.md`,
+`tools/exporter/moonlab_control_exporter.py`) as a bridge.
 
 ## 6. Bindings
 
@@ -371,29 +382,30 @@ srv.shutdown();
 
 ### 6.3 JavaScript / WASM
 
-Browser deployments do not host control planes; the JS binding ships
-the client surface only.
+Browser deployments do not host control planes; accordingly, the JavaScript
+binding provides only the client surface.
 
 ## 7. Operational runbook
 
-### 7.1 Tuning the concurrency cap
+### 7.1 Concurrency cap tuning
 
-Start with max_concurrent = number_of_simulator_cores * 2 (`moonlab_control_server_set_max_concurrent`
-in `src/control/control_plane.h`).  Each worker thread spends most of its time
-inside the simulator backend (BLAS / OpenMP); doubling the core count gives the
-I/O path enough room to keep BLAS saturated without thrashing.  Monitor
-moonlab_control_max_concurrent_rejected_total (`src/control/control_plane.c`)
--- a steady non-zero rate means clients are queueing.  Either raise the cap or
-scale out.
+Start with `max_concurrent = number_of_simulator_cores * 2`
+(`moonlab_control_server_set_max_concurrent` in `src/control/control_plane.h`).
+Because each worker thread spends most of its time inside the simulator backend
+(BLAS / OpenMP), doubling the core count gives the I/O path sufficient headroom
+to keep BLAS saturated without thrashing. Monitoring
+`moonlab_control_max_concurrent_rejected_total` (`src/control/control_plane.c`)
+reveals client queueing through a steady non-zero rate, indicating that
+operators should raise the cap or scale out.
 
 ### 7.2 Rate-limit tuning
 
 The rate limiter is per-source-IP (`src/control/control_plane.c`, supporting
-both IPv4 and IPv6 with dual-stack normalization).  In front-of-an-LB
-deployments where every request appears to come from the LB's IP, disable rate
-limiting with `moonlab_control_server_set_rate_limit` called as
-moonlab_control_server_set_rate_limit(server, 0, 0) (`src/control/control_plane.h`)
-and rely on the LB.
+both IPv4 and IPv6 with dual-stack normalization). In deployments behind a load
+balancer (LB) where every request appears to originate from the LB IP address,
+disable rate limiting by calling
+`moonlab_control_server_set_rate_limit(server, 0, 0)`
+(`src/control/control_plane.h`) and enforce rate limits at the LB.
 
 ### 7.3 mTLS rollout
 
@@ -433,10 +445,12 @@ watch -n1 'printf "METRICS\n" | nc 127.0.0.1 7070 \
 
 ## 8. Versioning
 
-The control-plane wire protocol is version 1.2 (`MOONLAB_CONTROL_PROTOCOL_VERSION_MAJOR`
-and `MOONLAB_CONTROL_PROTOCOL_VERSION_MINOR` in `src/control/control_plane.h`,
-shipped since Moonlab 1.3.0; 1.1 shipped in Moonlab 1.2.1).  v1.1 adds the
-optional SHOTS request seed and mandatory effective-seed metadata on the SAMPLES
-response.  v1.2 adds the QRNG verb.  New verbs and status codes are additive.
-Clients that see an unknown OK header with trailing bytes should treat the
-trailing bytes as opaque and pass through (`src/control/control_plane.h`).
+The control-plane wire protocol is version 1.2
+(`MOONLAB_CONTROL_PROTOCOL_VERSION_MAJOR` and
+`MOONLAB_CONTROL_PROTOCOL_VERSION_MINOR` in `src/control/control_plane.h`,
+released in Moonlab 1.3.0 following v1.1 in Moonlab 1.2.1). Version 1.1 adds
+the optional `SHOTS` request seed and mandatory effective-seed metadata on the
+`SAMPLES` response, and version 1.2 adds the `QRNG` verb. New verbs and status
+codes are additive, and clients encountering an unknown `OK` header with
+trailing bytes should treat those bytes as opaque and pass them through
+(`src/control/control_plane.h`).

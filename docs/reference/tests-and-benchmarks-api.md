@@ -1,6 +1,6 @@
 # Tests and Benchmarks Harnesses API
 
-This reference documents the internal C helper headers across Moonlab's verification, adversarial testing, and decoder benchmarking suites: [`tests/fuzz/fuzz_common.h`](../../tests/fuzz/fuzz_common.h), [`tests/oracle/oracle_common.h`](../../tests/oracle/oracle_common.h), [`tests/oracle/corpus/circuit_corpus.h`](../../tests/oracle/corpus/circuit_corpus.h), [`tests/numerical/numerical_common.h`](../../tests/numerical/numerical_common.h), [`tests/statistical/stat_common.h`](../../tests/statistical/stat_common.h), [`tests/integration/test_tls_keygen.h`](../../tests/integration/test_tls_keygen.h), [`tests/unit/mlkem_acvp_vectors.h`](../../tests/unit/mlkem_acvp_vectors.h), and [`benchmarks/decoder_shootout_toric.h`](../../benchmarks/decoder_shootout_toric.h).
+Internal C helper headers support Moonlab's verification, adversarial testing, and decoder benchmarking suites across [`tests/fuzz/fuzz_common.h`](../../tests/fuzz/fuzz_common.h), [`tests/oracle/oracle_common.h`](../../tests/oracle/oracle_common.h), [`tests/oracle/corpus/circuit_corpus.h`](../../tests/oracle/corpus/circuit_corpus.h), [`tests/numerical/numerical_common.h`](../../tests/numerical/numerical_common.h), [`tests/statistical/stat_common.h`](../../tests/statistical/stat_common.h), [`tests/integration/test_tls_keygen.h`](../../tests/integration/test_tls_keygen.h), [`tests/unit/mlkem_acvp_vectors.h`](../../tests/unit/mlkem_acvp_vectors.h), and [`benchmarks/decoder_shootout_toric.h`](../../benchmarks/decoder_shootout_toric.h).
 
 ---
 
@@ -83,7 +83,7 @@ static inline int oracle_finish(oracle_ctx_t *ctx);
 
 Guarded by `MOONLAB_NUMERICAL_COMMON_H` in [`tests/numerical/numerical_common.h`](../../tests/numerical/numerical_common.h), this header provides standalone tolerance checks, NaN/Inf detection, and diagnostic macros for numerical harnesses configured in [`tests/numerical/CMakeLists.txt`](../../tests/numerical/CMakeLists.txt).
 
-- `NC_MISS` increments the global failure counter and prints file, function, and line details, while `NC_INFO` logs diagnostic context.
+- `NC_MISS` increments the global failure counter and prints file, function, and line details, whereas `NC_INFO` logs diagnostic context.
 - `nc_begin` and `nc_end` initialize harness counters and print the machine-readable summary returning the failure count.
 - `nc_is_bad`, `nc_is_bad_c`, `nc_finite`, `nc_close`, `nc_close_c`, and `nc_expect` assert finiteness, real/complex absolute tolerances, and boolean invariants.
 - `nc_splitmix64` and `nc_urand` generate deterministic pseudo-random numbers for reproducible edge-case inputs.
@@ -112,7 +112,7 @@ static inline double nc_urand(uint64_t *s);
 
 ## Statistical Battery (`tests/statistical/stat_common.h`)
 
-Guarded by `MOONLAB_STAT_COMMON_H` in [`tests/statistical/stat_common.h`](../../tests/statistical/stat_common.h), this header implements an independent Cephes-derived incomplete gamma and chi-square evaluator (relying only on libm rather than Moonlab's production SP 800-22 module) for the statistical suites in [`tests/statistical/CMakeLists.txt`](../../tests/statistical/CMakeLists.txt), [`tests/statistical/test_qrng_battery.c`](../../tests/statistical/test_qrng_battery.c), [`tests/statistical/test_mlkem_adversarial.c`](../../tests/statistical/test_mlkem_adversarial.c), [`tests/statistical/test_mlkem_timing.c`](../../tests/statistical/test_mlkem_timing.c), and [`tests/statistical/test_entropy_health_adversarial.c`](../../tests/statistical/test_entropy_health_adversarial.c).
+Guarded by `MOONLAB_STAT_COMMON_H` in [`tests/statistical/stat_common.h`](../../tests/statistical/stat_common.h), this header implements an independent Cephes-derived incomplete gamma and chi-square evaluator (relying solely on libm and independent of Moonlab's production SP 800-22 module) for the statistical suites in [`tests/statistical/CMakeLists.txt`](../../tests/statistical/CMakeLists.txt), [`tests/statistical/test_qrng_battery.c`](../../tests/statistical/test_qrng_battery.c), [`tests/statistical/test_mlkem_adversarial.c`](../../tests/statistical/test_mlkem_adversarial.c), [`tests/statistical/test_mlkem_timing.c`](../../tests/statistical/test_mlkem_timing.c), and [`tests/statistical/test_entropy_health_adversarial.c`](../../tests/statistical/test_entropy_health_adversarial.c).
 
 - `STAT_MACHEP`, `STAT_MAXLOG`, `STAT_BIG`, and `STAT_BIGINV` define double-precision convergence and rescaling constants for incomplete gamma evaluation.
 - `stat_igam` and `stat_igamc` compute regularized lower and upper incomplete gamma functions via power series and continued fractions.

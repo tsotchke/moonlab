@@ -1,6 +1,6 @@
 # Circuit IR, Error Mitigation, and Distributed Simulation API
 
-This reference documents Moonlab's K5 circuit intermediate representation and D1 resource estimation in [`src/ir/circuit_ir.h`](../../src/ir/circuit_ir.h), K1/NISQ error mitigation in [`src/mitigation/zne.h`](../../src/mitigation/zne.h) and [`src/mitigation/primitive_mitigation.h`](../../src/mitigation/primitive_mitigation.h), and MPI-distributed state-vector primitives in [`src/distributed/distributed_gates.h`](../../src/distributed/distributed_gates.h) and [`src/distributed/state_partition.h`](../../src/distributed/state_partition.h).
+Moonlab provides its K5 circuit intermediate representation and D1 resource estimation in [`src/ir/circuit_ir.h`](../../src/ir/circuit_ir.h), K1/NISQ error mitigation in [`src/mitigation/zne.h`](../../src/mitigation/zne.h) and [`src/mitigation/primitive_mitigation.h`](../../src/mitigation/primitive_mitigation.h), and MPI-distributed state-vector primitives in [`src/distributed/distributed_gates.h`](../../src/distributed/distributed_gates.h) and [`src/distributed/state_partition.h`](../../src/distributed/state_partition.h).
 
 ## Engineering Tiers and Known Limitations
 
@@ -9,7 +9,7 @@ This reference documents Moonlab's K5 circuit intermediate representation and D1
 | Circuit IR, compiler, QRE | Tier 2 | No `MOONLAB_API` exports; line-based `strpbrk` QASM3 parser; QIR omits declarations and control flow; 8-pass peephole ZX; formula Gridsynth; 64-qubit SABRE omits CCX; dense O(4^n) n <= 10 QCEC | [`src/ir/circuit_ir.c`](../../src/ir/circuit_ir.c) |
 | ZNE and PEC core | Tier 1 | Exported with `MOONLAB_API`; production Richardson, linear, exponential ZNE and PEC aggregation | [`src/mitigation/zne.c`](../../src/mitigation/zne.c) |
 | Primitive K1 mitigation | Tier 2 | No `MOONLAB_API` exports; `moonlab_tem_invert_depolarizing_spd` operates on `moonlab_pauli_sum` from [`src/core/pauli_sparse.h`](../../src/core/pauli_sparse.h) | [`src/mitigation/primitive_mitigation.c`](../../src/mitigation/primitive_mitigation.c) |
-| MPI distributed simulation | Tier 1 | Exported with `MOONLAB_API` under MPI builds; P0 defects in `distributed_gates.c`: `apply_local_2q` swaps q1 > q2 without permuting the 4x4 matrix, and `apply_remote_2q_single_partition` runs a redundant second exchange | [`src/distributed/distributed_gates.c`](../../src/distributed/distributed_gates.c) |
+| MPI distributed simulation | Tier 1 | Exported with `MOONLAB_API` under MPI builds; P0 defects in `distributed_gates.c`, where `apply_local_2q` swaps q1 > q2 without permuting the 4x4 matrix and `apply_remote_2q_single_partition` runs a redundant second exchange | [`src/distributed/distributed_gates.c`](../../src/distributed/distributed_gates.c) |
 
 In [`src/ir/circuit_ir.h`](../../src/ir/circuit_ir.h), none of the declarations carry `MOONLAB_API`, so builds configured with hidden symbol visibility do not export the K5 IR or D1 cryptanalysis functions. In [`src/ir/circuit_ir.c`](../../src/ir/circuit_ir.c), `moonlab_ir_parse_qasm3` splits lines with standard C token scanning rather than a full OpenQASM 3 AST parser, `moonlab_ir_emit_qir` omits external LLVM function declarations and conditional classical branches, `moonlab_ir_optimize_zx` runs up to 8 local commutation and cancellation passes, `moonlab_ir_synthesize_rz_clifford_t` returns an asymptotic T-count formula for non-Clifford angles, `moonlab_ir_route_sabre` skips three-qubit CCX operations and caps physical qubits at 64, and `moonlab_ir_check_equivalence` evaluates dense state vectors up to 10 qubits.
 
@@ -127,7 +127,7 @@ int moonlab_cryptanalysis_estimate(moonlab_crypto_target_t target,
 
 ## Error Mitigation: ZNE, PEC, PEA, and TEM
 
-Moonlab splits error mitigation across two headers: Tier-1 [`src/mitigation/zne.h`](../../src/mitigation/zne.h) (guarded by `MOONLAB_MITIGATION_ZNE_H` and tested in [`tests/unit/test_zne.c`](../../tests/unit/test_zne.c)) and Tier-2 [`src/mitigation/primitive_mitigation.h`](../../src/mitigation/primitive_mitigation.h) (guarded by `MOONLAB_PRIMITIVE_MITIGATION_H` and tested in [`tests/unit/test_k1_pauli_spd_mitigation.c`](../../tests/unit/test_k1_pauli_spd_mitigation.c)).
+Moonlab divides error mitigation between Tier-1 [`src/mitigation/zne.h`](../../src/mitigation/zne.h) (guarded by `MOONLAB_MITIGATION_ZNE_H` and tested in [`tests/unit/test_zne.c`](../../tests/unit/test_zne.c)) and Tier-2 [`src/mitigation/primitive_mitigation.h`](../../src/mitigation/primitive_mitigation.h) (guarded by `MOONLAB_PRIMITIVE_MITIGATION_H` and tested in [`tests/unit/test_k1_pauli_spd_mitigation.c`](../../tests/unit/test_k1_pauli_spd_mitigation.c)).
 
 ### Tier-1 ZNE and PEC Surface
 
@@ -212,7 +212,7 @@ In [`src/distributed/state_partition.h`](../../src/distributed/state_partition.h
 In [`src/distributed/distributed_gates.h`](../../src/distributed/distributed_gates.h) and [`src/distributed/distributed_gates.c`](../../src/distributed/distributed_gates.c), every gate classifies target qubits as local or partition qubits:
 
 - `dist_gate_1q`, `dist_hadamard`, `dist_hadamard_all`, `dist_pauli_x`, `dist_pauli_y`, `dist_pauli_z`, `dist_rz`, `dist_rx`, `dist_ry`, `dist_phase`, `dist_s_gate`, and `dist_t_gate` apply single-qubit operations across local and partition qubits.
-- `dist_gate_2q`, `dist_cnot`, `dist_cz`, `dist_cphase`, `dist_swap`, `dist_iswap`, and `dist_sqrt_swap` apply two-qubit gates; note the P0 defect in `dist_gate_2q` when the first qubit index exceeds the second qubit index on local pairs.
+- `dist_gate_2q`, `dist_cnot`, `dist_cz`, `dist_cphase`, `dist_swap`, `dist_iswap`, and `dist_sqrt_swap` apply two-qubit gates, subject to the P0 defect in `dist_gate_2q` when the first qubit index exceeds the second qubit index on local pairs.
 - `dist_toffoli`, `dist_fredkin`, `dist_mcz`, and `dist_mcx` implement three-qubit and multi-controlled operations across ranks.
 - `dist_oracle_single`, `dist_oracle_multi`, `dist_grover_diffusion`, `dist_grover_iteration`, `dist_grover_search`, `dist_grover_optimal_iterations`, `dist_qft`, and `dist_iqft` implement distributed Grover search and Quantum Fourier Transform circuits.
 - `dist_build_rx_matrix`, `dist_build_ry_matrix`, `dist_build_rz_matrix`, `dist_build_phase_matrix`, `dist_build_cphase_matrix`, and `dist_gate_error_string` construct gate matrices and format error codes.

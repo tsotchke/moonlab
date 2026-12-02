@@ -9,7 +9,7 @@ that language surface, so native Windows builds must use the Visual Studio
 ClangCL toolset. The official CI and release jobs ([CI/CD pipelines](CI_CD.md), `scripts/build_windows_artifact.ps1`) enforce this contract on both
 x64 and ARM64.
 
-## Use a release ZIP
+## Release archive consumption
 
 Download the archive matching the machine architecture (built via `scripts/build_windows_artifact.ps1` and [CI/CD pipelines](CI_CD.md)):
 
@@ -53,7 +53,7 @@ $env:PATH = "C:\sdk\moonlab\bin;$env:PATH"
 Use -A ARM64 on native Windows ARM64 (`scripts/build_windows_artifact.ps1`). Keep the package bin directory on
 PATH while running a dynamically linked consumer.
 
-## Build from source
+## Source builds
 
 Install Visual Studio 2022 or newer with C++ build tools, CMake, and the
 ClangCL component (`scripts/build_windows_artifact.ps1`). From a PowerShell prompt at the repository root:
@@ -70,8 +70,8 @@ For ARM64, pass -Arch arm64. The driver (`scripts/build_windows_artifact.ps1`):
 1. selects a supported Visual Studio CMake generator (`scripts/build_windows_artifact.ps1`);
 2. configures a portable shared-library build with ClangCL;
 3. builds the native library and test targets;
-4. runs state, gate, measurement, memory, manifest, and stable-ABI smokes;
-5. stages the CMake install tree into a ZIP (`scripts/package_release_artifact.ps1`); and
+4. runs state, gate, measurement, memory, manifest, and stable-ABI smoke tests;
+5. stages the CMake installation tree into a ZIP (`scripts/package_release_artifact.ps1`); and
 6. builds and runs a separate consumer against the extracted package (`scripts/verify_release_package.ps1`).
 
 The equivalent configure command is:

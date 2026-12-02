@@ -1,6 +1,6 @@
 # Non-Dense, Clifford, and Pauli-Frame Backends API
 
-This reference covers Moonlab's K0 non-dense state-vector substrate in [`src/backends/nondense/state_backend.h`](../../src/backends/nondense/state_backend.h) and the stabilizer and Pauli-frame simulators in [`src/backends/clifford/clifford.h`](../../src/backends/clifford/clifford.h) and [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h). The K0 non-dense backends and [`src/backends/nondense/adaptive_router.c`](../../src/backends/nondense/adaptive_router.c) are Tier-2 prototypes with known scaling and ABI caveats, whereas `clifford_tableau_t` and `pauli_frame_t` are Tier-1 production C modules with documented domain bounds.
+Moonlab's K0 non-dense state-vector substrate is declared in [`src/backends/nondense/state_backend.h`](../../src/backends/nondense/state_backend.h), and the stabilizer and Pauli-frame simulators are declared in [`src/backends/clifford/clifford.h`](../../src/backends/clifford/clifford.h) and [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h). The K0 non-dense backends and [`src/backends/nondense/adaptive_router.c`](../../src/backends/nondense/adaptive_router.c) are Tier-2 prototypes with known scaling and ABI caveats, whereas `clifford_tableau_t` and `pauli_frame_t` are Tier-1 production C modules with documented domain bounds.
 
 ## Engineering Tiers and Known Limitations
 
@@ -24,7 +24,7 @@ In [`src/backends/clifford/clifford.c`](../../src/backends/clifford/clifford.c),
 
 ## K0 Non-Dense State Backend
 
-Guarded by `MOONLAB_NONDENSE_STATE_BACKEND_H` in [`src/backends/nondense/state_backend.h`](../../src/backends/nondense/state_backend.h), the K0 substrate unifies dense, sparse bitstring, symmetry-sector, LIMDD, block-compressed, and adaptive storage behind the opaque `moonlab_nd_state` handle and the `moonlab_nd_vtable` dispatch table.
+Guarded by `MOONLAB_NONDENSE_STATE_BACKEND_H` in [`src/backends/nondense/state_backend.h`](../../src/backends/nondense/state_backend.h), the K0 substrate unifies dense, sparse bitstring, symmetry-sector, local-invertible-map decision diagram (LIMDD), block-compressed, and adaptive storage behind the opaque `moonlab_nd_state` handle and the `moonlab_nd_vtable` dispatch table.
 
 ### Bitstring Capacity, Macros, and Enumerations
 
@@ -224,7 +224,7 @@ Every function declared in [`src/backends/clifford/clifford.h`](../../src/backen
 - `clifford_h`, `clifford_s`, `clifford_s_dag`, `clifford_x`, `clifford_y`, and `clifford_z` apply single-qubit Clifford gates in linear row time.
 - `clifford_cnot`, `clifford_cz`, and `clifford_swap` apply two-qubit Clifford gates across the tableau.
 - `clifford_measure` performs Z-basis stabilizer measurement with deterministic or splitmix64 random collapse, while `clifford_sample_all` samples all qubits into a 64-bit word (safe for fewer than 64 qubits).
-- `clifford_row_pauli`, `clifford_conjugate_pauli`, and `clifford_conjugate_pauli_inverse` inspect stabilizer/destabilizer rows and conjugate Pauli strings for CA-MPS and CA-PEPS hybrid workflows.
+- `clifford_row_pauli`, `clifford_conjugate_pauli`, and `clifford_conjugate_pauli_inverse` inspect stabilizer/destabilizer rows and conjugate Pauli strings for Clifford-augmented MPS (CA-MPS) and Clifford-augmented PEPS (CA-PEPS) hybrid workflows.
 
 ```c
 MOONLAB_API clifford_tableau_t* clifford_tableau_create(size_t num_qubits);
@@ -271,7 +271,7 @@ The single-shot API in [`src/backends/clifford/pauli_frame.h`](../../src/backend
 
 ### Batched-Shot and Circuit-Level Sampler API
 
-Batched execution in [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h) packs shots across 64-bit word planes in `pauli_frame_batch_t`, reporting SIMD ISA status via `pauli_frame_simd_backend` and `pauli_frame_simd_lanes`. Note that `pauli_frame_num_qubits`, `pauli_frame_s_dag`, `pauli_frame_x`, `pauli_frame_y`, `pauli_frame_z`, `pauli_frame_swap`, `pauli_frame_inject_y`, `pauli_frame_measure_z`, `pauli_frame_measure_x`, `pauli_frame_batch_num_shots`, `pauli_frame_batch_num_qubits`, `pauli_frame_batch_h`, `pauli_frame_batch_s`, `pauli_frame_batch_cz`, `pauli_frame_batch_swap`, and `pauli_frame_batch_reset_zero` lack `MOONLAB_API` in [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h), whereas the circuit samplers carry `MOONLAB_API`.
+Batched execution in [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h) packs shots across 64-bit word planes in `pauli_frame_batch_t`, reporting SIMD ISA status via `pauli_frame_simd_backend` and `pauli_frame_simd_lanes`. The functions `pauli_frame_num_qubits`, `pauli_frame_s_dag`, `pauli_frame_x`, `pauli_frame_y`, `pauli_frame_z`, `pauli_frame_swap`, `pauli_frame_inject_y`, `pauli_frame_measure_z`, `pauli_frame_measure_x`, `pauli_frame_batch_num_shots`, `pauli_frame_batch_num_qubits`, `pauli_frame_batch_h`, `pauli_frame_batch_s`, `pauli_frame_batch_cz`, `pauli_frame_batch_swap`, and `pauli_frame_batch_reset_zero` lack `MOONLAB_API` in [`src/backends/clifford/pauli_frame.h`](../../src/backends/clifford/pauli_frame.h), whereas the circuit samplers carry `MOONLAB_API`.
 
 ```c
 typedef enum {
@@ -326,5 +326,5 @@ MOONLAB_API int pauli_frame_simd_lanes(void);
 ```
 
 - `pauli_frame_batch_sample_circuit` and `pauli_frame_batch_sample_circuit_ex` sample measurement-major bit outcomes over independent OpenMP shot blocks.
-- `pauli_frame_batch_sample_detectors` and `pauli_frame_batch_sample_detectors_ex` reduce CSR detector parities inside each shot block without materializing the full measurement matrix.
+- `pauli_frame_batch_sample_detectors` and `pauli_frame_batch_sample_detectors_ex` reduce compressed sparse row (CSR) detector parities inside each shot block without materializing the full measurement matrix.
 - `pauli_frame_circuit_num_measurements` counts measurement instructions to size caller buffers before sampling.

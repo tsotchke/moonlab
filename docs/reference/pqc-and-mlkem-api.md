@@ -2,14 +2,14 @@
 
 Moonlab separates its cryptographic modules into two distinct engineering tiers across `src/crypto/mlkem/mlkem.h`, `src/crypto/sha3/sha3.h`, `src/crypto/aes/aes.h`, `src/crypto/drbg/ctr_drbg.h`, and `src/crypto/pqc_suite.h`:
 
-- **Tier 1 (Production / KAT-Verified):** `src/crypto/mlkem/mlkem.c` and `src/crypto/mlkem/poly.c` (FIPS 203 ML-KEM verified against official NIST ACVP vectors in `tests/unit/test_mlkem_acvp.c`), `src/crypto/sha3/sha3.c` (FIPS 202 SHA-3 and SHAKE), `src/crypto/aes/aes.c` (FIPS 197 AES-256 ECB matched to Appendix C.3 vectors), and `src/crypto/drbg/ctr_drbg.c` (NIST SP 800-90A AES-256 CTR_DRBG).
-- **Tier 2 (NON-FIPS / QUARANTINED PROTOTYPE):** `src/crypto/pqc_suite.h` and `src/crypto/pqc_suite.c` (prototype signature, KEM, and DI-QRNG certifier implementations that are NOT NIST KAT-verified and NOT standards-compliant).
+- **Tier 1 (Production / KAT-Verified):** `src/crypto/mlkem/mlkem.c` and `src/crypto/mlkem/poly.c` (FIPS 203 ML-KEM verified against official NIST Automated Cryptographic Validation Protocol (ACVP) Known Answer Test (KAT) vectors in `tests/unit/test_mlkem_acvp.c`), `src/crypto/sha3/sha3.c` (FIPS 202 SHA-3 and SHAKE), `src/crypto/aes/aes.c` (FIPS 197 AES-256 ECB matched to Appendix C.3 vectors), and `src/crypto/drbg/ctr_drbg.c` (NIST SP 800-90A AES-256 CTR_DRBG).
+- **Tier 2 (NON-FIPS / QUARANTINED PROTOTYPE):** `src/crypto/pqc_suite.h` and `src/crypto/pqc_suite.c` (prototype signature, KEM, and device-independent quantum random number generator (DI-QRNG) certifier implementations that are NOT NIST KAT-verified and NOT standards-compliant).
 
-> **CRITICAL SECURITY WARNING — `src/crypto/pqc_suite.h` IS NON-FIPS AND CRYPTOGRAPHICALLY BROKEN:** Do NOT claim FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), FIPS 206 (FN-DSA), or NIST HQC compliance for `src/crypto/pqc_suite.h` or `src/crypto/pqc_suite.c`, and do NOT deploy `moonlab_mldsa_keygen`, `moonlab_slhdsa_keygen`, `moonlab_fndsa_keygen`, or `moonlab_hqc_keygen` for real cryptographic security. Specifically: (1) `moonlab_mldsa_sign` and `moonlab_mldsa_verify` in `src/crypto/pqc_suite.c` omit the NTT, Power2Round, MakeHint, and FIPS 204 bit-packing and leak secret polynomial sparsity through a secret-dependent branch; (2) `moonlab_slhdsa_sign` uses a single 16-leaf XMSS Merkle tree (`MOONLAB_SLHDSA_TREE_H` = 4) without a hypertree or FORS, breaking security after roughly four signatures; (3) `moonlab_fndsa_sign` never solves the NTRU equation fG - gF = q, uses deterministic rounding that leaks the secret lattice basis, and accepts a verification norm bound roughly 47 times looser than Falcon; (4) `moonlab_hqc_encaps` operates in the reducible binary ring GF(2)[X]/(X^1024 - 1) (`MOONLAB_HQC_BITS` = 1024) with a 16x repetition code rather than NIST HQC BCH/RM parameters; and (5) `src/crypto/pqc_suite.h` omits `MOONLAB_API` on every symbol.
+> **CRITICAL SECURITY WARNING (`src/crypto/pqc_suite.h` IS NON-FIPS AND CRYPTOGRAPHICALLY BROKEN):** Do NOT claim FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), FIPS 206 (FN-DSA), or NIST HQC compliance for `src/crypto/pqc_suite.h` or `src/crypto/pqc_suite.c`, and do NOT deploy `moonlab_mldsa_keygen`, `moonlab_slhdsa_keygen`, `moonlab_fndsa_keygen`, or `moonlab_hqc_keygen` for real cryptographic security. Specifically, (1) `moonlab_mldsa_sign` and `moonlab_mldsa_verify` in `src/crypto/pqc_suite.c` omit the NTT, Power2Round, MakeHint, and FIPS 204 bit-packing and leak secret polynomial sparsity through a secret-dependent branch; (2) `moonlab_slhdsa_sign` uses a single 16-leaf XMSS Merkle tree (`MOONLAB_SLHDSA_TREE_H` = 4) without a hypertree or FORS, breaking security after roughly four signatures; (3) `moonlab_fndsa_sign` never solves the NTRU equation fG - gF = q, uses deterministic rounding that leaks the secret lattice basis, and accepts a verification norm bound roughly 47 times looser than Falcon; (4) `moonlab_hqc_encaps` operates in the reducible binary ring GF(2)[X]/(X^1024 - 1) (`MOONLAB_HQC_BITS` = 1024) with a 16x repetition code rather than NIST HQC BCH/RM parameters; and (5) `src/crypto/pqc_suite.h` omits `MOONLAB_API` on every symbol.
 
 ---
 
-## Tier 1: ML-KEM (FIPS 203) — ACVP KAT-Verified
+## Tier 1: ML-KEM (FIPS 203, ACVP KAT-Verified)
 
 `src/crypto/mlkem/mlkem.h`, `src/crypto/mlkem/params.h`, and `src/crypto/mlkem/poly.h` (guarded by `MOONLAB_MLKEM_H`, `MOONLAB_MLKEM_PARAMS_H`, and `MOONLAB_MLKEM_POLY_H`) implement FIPS 203 ML-KEM-512, ML-KEM-768, and ML-KEM-1024 over a shared engine in `src/crypto/mlkem/mlkem.c`. Conformance for KeyGen, Encaps, Decaps, encapsulation-key modulus validation, and decapsulation-key hash validation is verified against official NIST ACVP vectors in `tests/unit/test_mlkem_acvp.c` and `tests/unit/test_mlkem_nist_kat.c`, alongside unit tests in `tests/unit/test_mlkem.c` and `tests/unit/test_mlkem_poly.c`.
 
@@ -277,7 +277,7 @@ MOONLAB_API void ctr_drbg_generate(ctr_drbg_ctx_t *ctx, uint8_t *out, size_t len
 
 ## Tier 2 (QUARANTINED PROTOTYPE): `src/crypto/pqc_suite.h`
 
-`src/crypto/pqc_suite.h` (guarded by `MOONLAB_PQC_SUITE_H`) and `src/crypto/pqc_suite.c` expose prototype APIs for ML-DSA, SLH-DSA, FN-DSA, HQC, and an EAT finite-size DI-QRNG certifier. Unlike `src/crypto/mlkem/mlkem.h`, `src/crypto/pqc_suite.h` applies `MOONLAB_API` to zero symbols, and none of its signature or KEM schemes pass NIST ACVP or KAT vectors.
+`src/crypto/pqc_suite.h` (guarded by `MOONLAB_PQC_SUITE_H`) and `src/crypto/pqc_suite.c` expose prototype APIs for ML-DSA, SLH-DSA, FN-DSA, HQC, and an entropy accumulation theorem (EAT) finite-size DI-QRNG certifier. Unlike `src/crypto/mlkem/mlkem.h`, `src/crypto/pqc_suite.h` applies `MOONLAB_API` to zero symbols, and none of its signature or KEM schemes pass NIST ACVP or KAT vectors.
 
 ### 1. Prototype ML-DSA (`moonlab_mldsa_keygen`, `moonlab_mldsa_sign`, `moonlab_mldsa_verify`)
 
@@ -500,7 +500,7 @@ int moonlab_qrng_probe_os_entropy(uint8_t* buf, size_t len, double* out_shannon_
 
 ## Cluster Coverage Summary
 
-Every `src/crypto/mlkem/mlkem.h`, `src/crypto/mlkem/params.h`, `src/crypto/mlkem/poly.h`, `src/crypto/sha3/sha3.h`, `src/crypto/aes/aes.h`, `src/crypto/drbg/ctr_drbg.h`, and `src/crypto/pqc_suite.h` feature cluster is summarized below.
+Each feature cluster across `src/crypto/mlkem/mlkem.h`, `src/crypto/mlkem/params.h`, `src/crypto/mlkem/poly.h`, `src/crypto/sha3/sha3.h`, `src/crypto/aes/aes.h`, `src/crypto/drbg/ctr_drbg.h`, and `src/crypto/pqc_suite.h` carries the engineering tier and symbol-visibility status listed in the table.
 
 | Cluster | Header(s) | Tier | Visibility Status |
 |---|---|---|---|

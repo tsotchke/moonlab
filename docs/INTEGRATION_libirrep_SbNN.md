@@ -1,30 +1,32 @@
-# libirrep + SbNN integration -- v1.0 commitment
+# libirrep and SbNN integration
 
-Moonlab pairs with two sibling libraries for the hardware-design
-workbench story:
+Moonlab integrates with two sibling libraries for quantum hardware design and
+decoding:
 
-- [**libirrep**](https://github.com/tsotchke/libirrep) -- production-grade
-  QEC + rep-theory substrate.  18-module QEC code zoo, sector ED,
-  Clebsch-Gordan tables for SO(3) / SU(2) / O(3) / SE(3).
-- [**SbNN**](https://github.com/tsotchke/spin-based-neural-network) -- spin-based
-  neural networks, equivariant ML / neural-net decoders for QEC.
+- [**libirrep**](https://github.com/tsotchke/libirrep): quantum error
+  correction (QEC) and representation-theory library providing an 18-module QEC
+  code zoo, sector exact diagonalization (ED), and Clebsch-Gordan tables for
+  SO(3), SU(2), O(3), and SE(3).
+- [**SbNN**](https://github.com/tsotchke/spin-based-neural-network): spin-based
+  neural networks providing equivariant machine-learning and neural-network
+  decoders for QEC.
 
-Moonlab provides the substrate; the siblings consume it via the
-opt-in bridges documented here.
+Moonlab provides the simulation substrate, which these sibling libraries
+consume through opt-in C bridges.
 
-## What v1.0 ships
+## Bridge availability and build flags
 
 | Bridge      | Build flag                 | Default | Without flag                       |
 |-------------|----------------------------|---------|------------------------------------|
 | libirrep    | QSIM_ENABLE_LIBIRREP=ON    | OFF     | every call returns `MOONLAB_LIBIRREP_NOT_BUILT` (-201) |
 | SBNN decoder| QSIM_ENABLE_SBNN=ON        | OFF     | `src/applications/decoder_bench.h` dispatcher returns "not built" for the SBNN slot |
 
-Both bridges are **always linkable** from C, Python, Rust, and JS (`src/integration/libirrep_bridge.h`
-and `src/applications/decoder_bench.h`).  The opt-in flag controls whether the
-bridge actually does work or returns the explicit "not built" status.  This is a
-deliberate design choice: moonlab does not silently degrade.  Callers check for
-`MOONLAB_LIBIRREP_NOT_BUILT` (-201) to detect a build-time opt-out and fall back
-as they choose.
+Both bridges are linkable from C, Python, Rust, and JavaScript
+(`src/integration/libirrep_bridge.h` and `src/applications/decoder_bench.h`)
+regardless of build configuration. The opt-in flags control whether each bridge
+executes or returns an explicit "not built" status without silently degrading;
+callers check for `MOONLAB_LIBIRREP_NOT_BUILT` (-201) to detect a build-time
+opt-out and select a fallback.
 
 ## libirrep coverage
 
@@ -39,10 +41,10 @@ int moonlab_libirrep_heisenberg_sector_e0(
         int N, const int *lattice_topology, ...);
 ```
 
-The 12-site kagome reference energy E0 = -5.44487522 used as ground
-truth in the moonlab CA-MPS validation suite is computed live, not
-hardcoded.  General sector ED runs at N up to 24 (limited by
-libirrep's sparse-LANCZOS budget, not moonlab).
+The 12-site kagome reference energy `E0 = -5.44487522`, used as ground truth in
+the moonlab CA-MPS validation suite, is computed at runtime. General sector ED
+supports system sizes up to `N = 24`, bounded by libirrep's sparse Lanczos
+solver budget.
 
 ### QEC code zoo
 
@@ -59,15 +61,15 @@ libirrep's sparse-LANCZOS budget, not moonlab).
 
 Each opaque handle in `src/integration/libirrep_bridge.h` exposes:
 
-- `moonlab_libirrep_qec_n_qubits` -- physical qubit count
-- `moonlab_libirrep_qec_n_x_stabs`, `moonlab_libirrep_qec_n_z_stabs` -- stabilizer counts
-- `moonlab_libirrep_qec_logical_qubits` -- logical qubit count k
-- `moonlab_libirrep_qec_distance` -- code distance d (cached after the first call)
+- `moonlab_libirrep_qec_n_qubits`: physical qubit count
+- `moonlab_libirrep_qec_n_x_stabs`, `moonlab_libirrep_qec_n_z_stabs`: stabilizer counts
+- `moonlab_libirrep_qec_logical_qubits`: logical qubit count k
+- `moonlab_libirrep_qec_distance`: code distance d (cached after the first call)
 
-The factories validate against the published code parameters via
+The factories validate against published code parameters in
 `tests/unit/test_libirrep_css.c` (with sector ED validated in
-`tests/unit/test_libirrep_sector_ed.c`).  Failure to load libirrep at
-runtime is reported with an explicit error, not a silent fallback.
+`tests/unit/test_libirrep_sector_ed.c`). Failure to load libirrep at runtime
+returns an explicit error without falling back.
 
 ### Cross-language coverage
 
@@ -77,9 +79,9 @@ runtime is reported with an explicit error, not a silent fallback.
 | 8 QEC code factories               | ✅  | `bindings/python/moonlab/libirrep_qec.py` | `bindings/rust/moonlab/src/libirrep_qec.rs` | `bindings/javascript/packages/core/src/libirrep-qec.ts` |
 | Sector ED                          | ✅  | `bindings/python/moonlab/algorithms.py` ¹ | -                                      | -                                                  |
 
-¹ Python wraps the `moonlab_libirrep_kagome12_e0` and Heisenberg
-sector ED calls; Rust / JS do not -- the use case is research-grade,
-not cloud-runtime.
+¹ Python wraps the `moonlab_libirrep_kagome12_e0` and Heisenberg sector ED
+calls, whereas Rust and JavaScript omit them because sector ED targets offline
+research workflows.
 
 ## SBNN coverage
 
@@ -94,14 +96,12 @@ The decoder zoo in `src/applications/decoder_bench.h` and
 | LIBIRREP_SS (single-shot) | `MOONLAB_DECODER_LIBIRREP_SS` | `-DQSIM_ENABLE_LIBIRREP=ON` |
 | PYMATCHING (subprocess) | `MOONLAB_DECODER_PYMATCHING` | yes (no compile-time linkage) |
 
-When QSIM_ENABLE_SBNN=ON (`CMakeLists.txt`), moonlab links against SbNN's
-qec_decoder C API (`src/applications/decoder_bench.c`).  The SBNN slot then
-handles syndrome decoding in the moonlab harness as just-another-decoder.
-
-Without QSIM_ENABLE_SBNN, `moonlab_decoder_decode` (called as
-moonlab_decoder_decode(MOONLAB_DECODER_SBNN, &in) per `src/applications/decoder_bench.h`)
-returns `MOONLAB_DECODER_NOT_BUILT` (-401).  Same explicit-status
-convention as the libirrep bridge.
+When `QSIM_ENABLE_SBNN=ON` (`CMakeLists.txt`), moonlab links against SbNN's
+`qec_decoder` C API (`src/applications/decoder_bench.c`), allowing the SBNN
+slot to perform syndrome decoding through the standard moonlab decoder harness.
+Without `QSIM_ENABLE_SBNN`, `moonlab_decoder_decode(MOONLAB_DECODER_SBNN, &in)`
+(`src/applications/decoder_bench.h`) returns `MOONLAB_DECODER_NOT_BUILT` (-401),
+following the same explicit-status convention as the libirrep bridge.
 
 ## Build matrix
 
@@ -149,23 +149,22 @@ int main(void) {
 The following integration boundaries applied in v1.0 (see `docs/PARITY_MATRIX.md`
 and `docs/release/v1.4.0-release-notes.md` for the current v1.4.0 surface):
 
-- **SBNN training-time bridge.**  v1.0 only consumes a *pre-trained*
-  SBNN model at inference; you cannot train an SBNN network from the
-  moonlab side (you train via SbNN, then load).
-- **libirrep irrep-resolved sector ED beyond N=24.**  Requires a
-  scratch-disk-backed sparse solver inside libirrep that's still on
-  its v2 roadmap.
-- **Hardware-aware QEC code factories.**  The current factories take
-  pure code parameters (d, Lx, Ly, ...); hardware-noise-tailored
-  variants are deferred until QGTL ships its noise-model bridge.
-- **JS topological-LGT.**  `bindings/javascript/packages/core/src/topology.ts` does
-  not yet expose the Z2 1+1D lattice gauge theory routines.  This is
-  not a hard constraint -- the bridge is C-side -- but the use case
-  is research, not browser-runtime.
+- **SBNN training-time bridge:** v1.0 consumes only a pre-trained SBNN model at
+  inference; training is performed in SbNN before loading the resulting model
+  in moonlab.
+- **libirrep irrep-resolved sector ED beyond N=24:** Requires a
+  scratch-disk-backed sparse solver in libirrep that remains on its v2 roadmap.
+- **Hardware-aware QEC code factories:** Current factories accept pure code
+  parameters (`d`, `Lx`, `Ly`); hardware-noise-tailored variants are deferred
+  until QGTL provides its noise-model bridge.
+- **JS topological-LGT:** `bindings/javascript/packages/core/src/topology.ts`
+  does not expose the Z2 1+1D lattice gauge theory routines. Because the bridge
+  resides in C, this omission reflects the offline research focus of lattice
+  gauge theory rather than a technical limitation.
 
 ## See also
 
-- `docs/PARITY_MATRIX.md` -- which capability is wired through which binding
-- `docs/STABLE_ABI.md` -- the v1.0 contract
-- libirrep repo: <https://github.com/tsotchke/libirrep>
-- SbNN repo: <https://github.com/tsotchke/spin-based-neural-network>
+- `docs/PARITY_MATRIX.md`: capability coverage across bindings
+- `docs/STABLE_ABI.md`: v1.0 ABI contract
+- libirrep repository: <https://github.com/tsotchke/libirrep>
+- SbNN repository: <https://github.com/tsotchke/spin-based-neural-network>

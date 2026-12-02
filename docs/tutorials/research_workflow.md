@@ -1,32 +1,31 @@
-# Research workflow: end-to-end across every binding
+# End-to-end research workflow across bindings
 
-A realistic single-thread tutorial that walks the same problem
-through every Moonlab binding the way an actual research project
-would.  Pick whichever language is most ergonomic for each stage;
-the same library underneath produces the same answers.
+This single-thread workflow applies one physics problem across every
+Moonlab language binding. Each stage uses the binding suited to its task,
+while the shared C library underneath produces consistent numerical
+results.
 
-The problem: characterise the antiferromagnetic Heisenberg chain
-ground state on N qubits, then run a noisy device-emulator
+The target problem is to characterize the antiferromagnetic Heisenberg
+chain ground state on N qubits and then run a noisy device-emulator
 verification of the prepared state.
 
 ## Stages
 
-1. **DMRG ground-state energy** (Python) -- get the ground-state
+1. **DMRG ground-state energy (Python):** compute the ground-state
    energy at increasing N.
-2. **Two-site TDVP imaginary-time** (Rust) -- prepare the actual
-   MPS ground state, not just its energy.
-3. **CA-MPS variational-D** (JS in a browser or Node) -- the
+2. **Two-site TDVP imaginary-time (Rust):** prepare and retain the MPS
+   ground state handle.
+3. **CA-MPS variational-D (JS in a browser or Node):** run the
    Clifford-assisted alternative when the state has substantial
    Clifford structure.
-4. **Topology Chern-marker validation** (Python) -- a sanity-check
-   topological invariant on a related QWZ model.
-5. **Vendor-noise pre-flight** (Python via the scheduler binding)
-   -- run a small portion of the circuit through the IBM Falcon
-   stochastic-noise emulator to see how the prepared state would
-   look on real hardware.
-6. **Submit via control plane** (Python) -- the same circuit, but
-   routed through the cloud control plane the way a production
-   user would.
+4. **Topology Chern-marker validation (Python):** evaluate a
+   topological invariant on a related Qi-Wu-Zhang (QWZ) model as a
+   verification check.
+5. **Vendor-noise pre-flight (Python via the scheduler binding):**
+   execute a small portion of the circuit through the IBM Falcon
+   stochastic-noise emulator to estimate behavior on hardware.
+6. **Control-plane submission (Python):** route the same circuit
+   through the cloud control plane for remote execution.
 
 All six stages share the same underlying C library and stable ABI;
 nothing in any stage requires a different library build.
@@ -61,9 +60,10 @@ is around -1.773 for the open chain.
 The N = 20 number is ~2% above that; tightening max_bond_dim to 128 and
 running 40 sweeps closes most of the gap.
 
-## Stage 2: Two-site TDVP imag-time MPS preparation (Rust)
+## Stage 2: Two-site TDVP imaginary-time MPS preparation (Rust)
 
-For when you need the prepared *state*, not just the energy.
+This stage constructs and retains the full MPS ground-state handle for
+downstream measurement and evolution.
 
 ```rust
 use moonlab::tdvp::{TdvpConfig, TdvpEngine, EvolutionType, Mpo, Mps};
@@ -92,7 +92,7 @@ in ~25 imaginary-time steps at dt=0.05.
 ## Stage 3: CA-MPS variational-D (JS, browser or Node)
 
 For circuits with substantial Clifford structure, CA-MPS can run
-with bond-dim that's a fraction of what plain MPS needs.
+with a bond dimension that is a fraction of what standard MPS requires.
 
 ```ts
 import { CaMps, varDRun, Warmstart } from '@tsotchkecorp/moonlab';
@@ -132,10 +132,9 @@ draw shots for downstream verification.
 
 ## Stage 4: Topology Chern-marker sanity check (Python)
 
-A related model -- the QWZ Chern insulator -- has a known
-topological invariant that survives small perturbations.  Useful
-as a sanity check before pushing the same code to the real
-research problem.
+A related model, the QWZ Chern insulator, has a known topological
+invariant that survives small perturbations and serves as a verification
+check before running the primary research problem.
 
 ```python
 from moonlab.topology import ChernKPM
@@ -158,9 +157,9 @@ and `chern_kpm_bulk_map` surface declared in
 
 ## Stage 5: Vendor-noise pre-flight (Python)
 
-Before committing time on a real QPU, run the circuit through one
-of the three pre-baked vendor-noise emulators.  Each profile uses
-public typical calibration data.
+Before committing time on a physical QPU, run the circuit through the
+preconfigured vendor-noise emulators. Each profile uses public typical
+calibration data.
 
 ```python
 from moonlab.scheduler import (
@@ -197,15 +196,16 @@ rigetti-aspen:  pure-GHZ fraction = 0.8765
 ionq-forte:     pure-GHZ fraction = 0.9718
 ```
 
-IonQ produces the highest fidelity because of its cleaner 2q gates
-(p_2q ~ 0.4% vs IBM Falcon's ~1%).  If your workflow demands >95%
-fidelity at this depth, the pre-flight tells you IonQ is the right
-target before you spend the queue time.
+IonQ achieves the highest fidelity because its two-qubit gate error rate
+is lower (p_2q ~ 0.4% compared with ~1% on IBM Falcon). When a workflow
+requires >95% fidelity at this circuit depth, this pre-flight check
+identifies IonQ as the appropriate target prior to hardware queue
+submission.
 
-## Stage 6: Submit via the control plane (Python)
+## Stage 6: Control-plane submission (Python)
 
-When you're ready to share the workflow with collaborators or run
-it at scale, submit through the moonlab control plane.
+When ready to share the workflow with collaborators or run it at scale,
+submit the circuit through the moonlab control plane.
 
 Server (in one terminal):
 
@@ -239,31 +239,30 @@ server side; the control plane's job spec lets you pin a backend
 per submission so cloud clients can sweep IBM / Rigetti / IonQ
 pre-flights without re-uploading their code.
 
-## What you should have at this point
+## Workflow outputs
 
 - Quantitative ground-state energy across N (stage 1).
 - A persistent MPS handle for the prepared state (stage 2).
 - A Clifford-assisted alternative when applicable (stage 3).
 - A topological-invariant sanity check on a related model (stage 4).
-- Realistic device-specific fidelity estimates for the three major
+- Realistic device-specific fidelity estimates for three major
   gate-model vendor families (stage 5).
 - A reproducible cloud submission path for collaborators (stage 6).
 
-Every stage produces JSON-archivable artefacts you can attach to
-a paper draft or commit to the repo per `benchmarks/results/MANIFEST.md`.
+Every stage produces JSON-archivable artifacts that can be attached to
+a paper draft or committed to the repository per `benchmarks/results/MANIFEST.md`.
 
-## Where to next
+## Related documentation
 
-- `docs/research/ca_mps.md` -- the CA-MPS method paper outline.
-- `docs/benchmarks/decoder_shootout.md` -- if your workflow needs
-  QEC, the decoder shoot-out numbers are how moonlab compares
-  greedy / MWPM / pymatching at d = 5 / 7 / 9.
-- `docs/benchmarks/mpi_scaling.md` -- if you're pushing past
-  N = 28, here's the MPI scaling validation table.
-- `docs/INTEGRATION_libirrep_SbNN.md` -- the libirrep + SbNN
+- `docs/research/ca_mps.md`: the CA-MPS method paper outline.
+- `docs/benchmarks/decoder_shootout.md`: QEC decoder comparison
+  numbers for greedy, MWPM, and pymatching at d = 5, 7, and 9.
+- `docs/benchmarks/mpi_scaling.md`: the MPI scaling validation table
+  for simulations beyond N = 28.
+- `docs/INTEGRATION_libirrep_SbNN.md`: the libirrep + SbNN
   bridge contract for QEC code factories and learned-decoder
   routing.
 - `examples/qgtl_hardware_demo/qgtl_bridge_demo.py` (see
-  `examples/qgtl_hardware_demo/README.md`) -- the QGTL hardware-bridge
+  `examples/qgtl_hardware_demo/README.md`): the QGTL hardware-bridge
   template that QGTL sibling-library users adapt for vendor
   SDKs (IBM Qiskit, Rigetti pyquil, etc.).

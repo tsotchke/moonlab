@@ -1,62 +1,12 @@
-# Current limitations (as stated for v1.2.1, 2026-08-22; moved from the README 2026-10-03)
+# Current Limitations (v1.4.0, 2026-12-02)
 
-Status record. Read this before judging the repository against its headline claims. The text below is the
-"Current limitations" section the README carried through v1.2.1, moved here verbatim; the adversarial audit
-that produced the list is [audits/adversarial-review-2026-04-19.md](audits/adversarial-review-2026-04-19.md).
-Benchmark numbers quoted anywhere in this repository are single-host, single-run measurements unless the
-benchmark document says otherwise ([benchmarks/reproducible-benchmarks.md](benchmarks/reproducible-benchmarks.md)).
+This status record tracks the verified boundaries of Moonlab v1.4.0, continuing the limitation ledger introduced from the adversarial audit in [audits/adversarial-review-2026-04-19.md](audits/adversarial-review-2026-04-19.md). Benchmark numbers quoted anywhere in this repository are single-host, single-run measurements unless the benchmark document states otherwise ([benchmarks/reproducible-benchmarks.md](benchmarks/reproducible-benchmarks.md)).
 
-- **Chern mosaic** (`src/algorithms/topology_realspace/mpo_kpm.h`, `src/algorithms/topology_realspace/chern_marker.h`): the full Bianco-Resta local marker
-  C(r) = -4 pi * Im Sum_orb <r, orb| P X Q Y P |r, orb>
-  now runs end-to-end via the MPO pipeline on a real QWZ 2D
-  Chern insulator at L = 4 and reproduces the dense Schulz
-  reference to machine precision (|MPO - dense| = 0.0000 at a
-  bulk site).  Position operators are the quantics-bit-weighted
-  diagonal-sum MPOs.  The sparse-stencil renderer scales to
-  L = 300 single-core.  Adaptive QTCI for non-monomial
-  modulations is still future work; the linear-in-coordinate
-  case (what the Bianco-Resta formula actually uses) is shipped.
-- **CHSH / "Bell-verified" QRNG**: prior to 0.2.0 the
-  `bell_test_chsh` function (`src/algorithms/bell_tests.c`) silently overwrote the input state with
-  |Phi+> before measuring, so every CHSH reading was 2.828 by
-  fiat.  Fixed this release.  The `moonlab_qrng_bytes` (`src/applications/moonlab_export.h`)
-  BELL_VERIFIED mode now runs its health check on a fresh |Phi+>
-  temporary rather than on the QRNG's own evolving scratch state;
-  treat the resulting CHSH number as a plumbing sanity check, not a
-  proof of quantum advantage in the emitted bytes.
-- **MPI**: `tests/unit/test_distributed_gates.c` (`src/distributed/distributed_gates.c`) runs at mpirun -np 4
-  and exercises H, CNOT, SWAP, Toffoli, and a full GHZ chain
-  across the partition boundary (norm preservation + specific
-  amplitude checks to 1e-10).  What is **not** tested yet:
-  multi-node (>1 physical host) scaling, wall-clock comparisons
-  against single-host baselines, and any MPI backend other than
-  OpenMPI.
-- **GPU backends other than Metal, CUDA, and Eshkol**: OpenCL and Vulkan (`src/optimization/gpu/gpu_backend.h`, `CMakeLists.txt`)
-  compile cleanly and pass a local compile + discovery smoke
-  (apt's ocl-icd-loader + PoCL for OpenCL; vulkan-loader + lavapipe for
-  Vulkan), but hosted CI does not currently build with either backend
-  enabled and no CI runner exercises them against a real GPU -- the
-  discovery smoke only verifies backend selection and fallback. The
-  native CUDA state-vector path (`src/backends/cuda_statevec.h`) is validated out-of-band on Jetson and
-  x86-64 NVIDIA fleet nodes at release time; cuQuantum remains an
-  optional, separately provisioned backend.
-- **WebGPU / JS**: the CI wasm-js-tests job (`bindings/javascript/README.md`) builds moonlab.wasm and the
-  TS `@tsotchkecorp/moonlab` package, runs the full vitest unit +
-  integration suites against the fresh module, and runs `webgpu_unified_smoke` (`CMakeLists.txt`).
-  Plain node has no WebGPU runtime, so the smoke
-  verifies backend selection + fallback (backend=none), not real GPU
-  execution.  The default C-only ctest run (`CMakeLists.txt`) on a fresh clone without
-  `-DQSIM_BUILD_JS_DIST=ON` produces no WebGPU coverage -- that is the
-  trade-off for not requiring a JS toolchain just to build the library.
-- **Platforms**: hosted CI (`docs/CI_CD.md`, `docs/WINDOWS.md`) covers Linux x86-64 (plus Linux ARM64 in the
-  Linux-compatibility matrix), macOS ARM64, Windows x64, and Windows
-  ARM64. The Jetson CUDA workflow is manual-dispatch only -- no
-  self-hosted runner is currently enrolled -- so Jetson CUDA coverage
-  happens out-of-band via the release mesh smoke. Tagged releases
-  additionally build Linux ARM64 and macOS Intel archives. Windows uses
-  Visual Studio generators with ClangCL and runs a relocatable-package
-  consumer smoke before upload.
-- **Performance numbers**: every headline multiplier was measured
-  once on one host.  No stddev, no cross-platform reproduction.
-  Use the benches below to measure your own hardware; do not
-  quote the repository's numbers as portable.
+- **Chern mosaic** (`src/algorithms/topology_realspace/mpo_kpm.h`, `src/algorithms/topology_realspace/chern_marker.h`): The full Bianco-Resta local marker `C(r) = -4 pi * Im Sum_orb <r, orb| P X Q Y P |r, orb>` runs end-to-end via the MPO pipeline on a QWZ 2D Chern insulator at L = 4 and reproduces the dense Schulz reference to machine precision (|MPO - dense| = 0.0000 at a bulk site). Position operators use quantics-bit-weighted diagonal-sum MPOs, and the sparse-stencil renderer scales to L = 300 on a single core. Adaptive QTCI for non-monomial modulations remains future work, whereas the linear-in-coordinate case required by the Bianco-Resta formula is included.
+- **CHSH / "Bell-verified" QRNG**: Prior to v0.2.0, `bell_test_chsh` (`src/algorithms/bell_tests.c`) silently overwrote the input state with |Phi+> before measuring, so every CHSH reading was 2.828 by fiat. In v0.2.0 and later, `moonlab_qrng_bytes` (`src/applications/moonlab_export.h`) in `BELL_VERIFIED` mode runs its health check on a fresh |Phi+> temporary rather than on the QRNG's own evolving scratch state; the resulting CHSH value serves as a simulation-integrity check rather than a proof of quantum advantage in the emitted bytes.
+- **MPI**: Single-host `tests/unit/test_distributed_gates.c` (`src/distributed/distributed_gates.c`) exercises H, CNOT, SWAP, Toffoli, and GHZ chains across partition boundaries at `mpirun -np 4` to `1e-10` accuracy. In v1.4.0, multi-host GPU sharding (`scripts/run_mpi_sharded_gpu.sh`) was verified across two physical hosts with four NVIDIA A100-SXM4-40GB GPUs (160 GiB VRAM, OpenMPI 3.1, CUDA 12.9) up to an exact 33-qubit (128 GiB) sharded statevector in 88.82 s (`2^33` amplitudes, 4 ranks, 2 per host). MPI implementations other than OpenMPI remain outside the tested matrix.
+- **GPU backends other than Metal, CUDA, WebGPU Metal Dawn, and Eshkol**: OpenCL and Vulkan (`src/optimization/gpu/gpu_backend.h`, `CMakeLists.txt`) compile cleanly and pass local compile and discovery smoke tests (PoCL for OpenCL, lavapipe for Vulkan), although hosted CI does not build with either backend enabled and no CI runner exercises them against a physical GPU. Native CUDA (`src/backends/cuda_statevec.h`) is validated out-of-band on NVIDIA A100 (`sm_80`), GeForce RTX 3090 (`sm_86`), and Jetson AGX Xavier (`sm_72`) hardware, whereas cuQuantum remains an optional, separately provisioned backend.
+- **WebGPU / JS**: WebGPU double-double (`df64`) WGSL gate kernels are verified on physical macOS ARM64 Metal Dawn (`27 of 27` tests passing across three consecutive runs). In hosted CI, the `wasm-js-tests` job (`bindings/javascript/README.md`) builds `moonlab.wasm` and `@tsotchkecorp/moonlab`, runs the vitest unit and integration suites, and executes `webgpu_unified_smoke` (`CMakeLists.txt`); because plain Node has no physical WebGPU adapter, the CI smoke verifies backend selection and fallback (`backend=none`). Default C-only `ctest` runs without `-DQSIM_BUILD_JS_DIST=ON` omit WebGPU to avoid requiring a JS toolchain.
+- **Tier-2 PQC Prototypes**: `src/crypto/pqc_suite.h` contains experimental, non-KAT-verified Tier-2 prototypes for ML-DSA, SLH-DSA, FN-DSA, and HQC that are not FIPS 204/205/206 compliant and must not be used in security-sensitive paths. Production post-quantum cryptography uses Tier-1 FIPS 203 ML-KEM in `src/crypto/mlkem/mlkem.h`.
+- **Platforms**: Hosted CI (`docs/CI_CD.md`, `docs/WINDOWS.md`) covers Linux x86-64 (plus Linux ARM64 in the Linux-compatibility matrix), macOS ARM64, Windows x64, and Windows ARM64. Because the Jetson CUDA workflow is manual-dispatch only with no self-hosted runner enrolled, Jetson CUDA coverage runs out-of-band via the release mesh smoke. Tagged releases additionally build Linux ARM64 and macOS Intel archives. Windows uses Visual Studio generators with ClangCL and runs a relocatable-package consumer smoke before upload.
+- **Performance numbers**: Unless a benchmark document reports repeated measurements and hardware specifications, headline multipliers were measured once on one host without standard deviation or cross-platform reproduction. Measure performance on target hardware using the repository benchmarks rather than treating these figures as portable.

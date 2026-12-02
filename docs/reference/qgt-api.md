@@ -1,19 +1,19 @@
-# Quantum Geometric Tensor (QGT) — API reference
+# Quantum Geometric Tensor (QGT) API Reference
 
 `src/algorithms/quantum_geometry/qgt.h` (include guard `MOONLAB_QGT_H`)
 and `src/algorithms/quantum_geometry/qgt.c` implement a momentum-space
-topology calculator for parameterised band Hamiltonians.  Functions in
+topology calculator for parameterized band Hamiltonians. Functions in
 `src/algorithms/quantum_geometry/qgt.h` compute Berry curvature [1],
 Chern numbers [2,3], Z_2 invariants [4,5], and the Fubini-Study metric
 [1] on user-supplied 1D and 2D Bloch Hamiltonians.
 
-Status in `src/algorithms/quantum_geometry/qgt.h`: stable core.
-`src/algorithms/quantum_geometry/qgt.h` provides the 2-band core, an
-n-band path (`qgt_create_nband`, `qgt_berry_grid_nband`), 4-band
-topological-insulator models (`qgt_model_kane_mele`, `qgt_model_bhz`,
-`qgt_model_hofstadter`), three gauge-aware 2-band Chern integrators
-(`qgt_berry_grid`, `qgt_berry_grid_pt`, `qgt_berry_grid_proj`), and
-analytic d-vector curvature helpers (`qgt_dsigma_metric_curvature`,
+In `src/algorithms/quantum_geometry/qgt.h`, the module is at stable-core
+status and provides the 2-band core, an n-band path (`qgt_create_nband`,
+`qgt_berry_grid_nband`), 4-band topological-insulator models
+(`qgt_model_kane_mele`, `qgt_model_bhz`, `qgt_model_hofstadter`), three
+gauge-aware 2-band Chern integrators (`qgt_berry_grid`,
+`qgt_berry_grid_pt`, `qgt_berry_grid_proj`), and analytic d-vector
+curvature helpers (`qgt_dsigma_metric_curvature`,
 `qgt_exact_curvature_at`).
 
 For the full bibliography (Provost-Vallee 1980, Berry 1984,
@@ -27,7 +27,7 @@ For a hands-on walkthrough across six canonical models see
 
 ## Concepts
 
-For a parameterised pure state $|u(k)\rangle$, the Provost-Vallee
+For a parameterized pure state $|u(k)\rangle$, the Provost-Vallee
 quantum geometric tensor evaluated by `qgt_metric_at` and
 `qgt_curvature_at` in `src/algorithms/quantum_geometry/qgt.h` is
 
@@ -38,7 +38,7 @@ Q_{mu nu}(k) = <d_mu u | (1 - |u><u|) | d_nu u>
 whose real symmetric part is the Fubini-Study metric $g_{\mu\nu}$ and
 whose imaginary antisymmetric part is $-1/2$ the Berry curvature
 $\Omega_{\mu\nu} = -2\,\mathrm{Im}\,Q_{\mu\nu}$ (`qgt_curvature_at`
-in `src/algorithms/quantum_geometry/qgt.h`).  In 2D, `qgt_berry_grid`
+in `src/algorithms/quantum_geometry/qgt.h`). In 2D, `qgt_berry_grid`
 computes the Chern number:
 
 ```
@@ -46,7 +46,7 @@ C = (1/2 pi) integral_BZ Omega_{xy} d^2 k
 ```
 
 `src/algorithms/quantum_geometry/qgt.h` implements the
-Fukui-Hatsugai-Suzuki (2005) discretised plaquette construction
+Fukui-Hatsugai-Suzuki (FHS, 2005) discretized plaquette construction
 (`qgt_berry_grid`), the parallel-transport gauge variant
 (`qgt_berry_grid_pt`), and the gauge-free projector-trace formulation
 (`qgt_berry_grid_proj`).
@@ -99,19 +99,19 @@ int  qgt_berry_grid_proj(const qgt_system_t* sys, size_t N,
 void qgt_berry_grid_free(qgt_berry_grid_t* g);
 ```
 
-- `qgt_berry_grid` — original eigenvector FHS path; fast, mature,
+- `qgt_berry_grid`: original eigenvector FHS path; fast, mature,
   picks the larger-norm branch of two closed-form formulae for the
   lower-band eigenvector (`src/algorithms/quantum_geometry/qgt.h`).
-- `qgt_berry_grid_pt` — phase-fixes each eigenvector against its
+- `qgt_berry_grid_pt`: phase-fixes each eigenvector against its
   predecessor along a kx-major spanning tree; removes LAPACK-gauge
   randomness (`src/algorithms/quantum_geometry/qgt.h`).
-- `qgt_berry_grid_proj` — uses the rank-1 projector
+- `qgt_berry_grid_proj`: uses the rank-1 projector
   $P = (1 - \hat{h}\cdot\sigma)/2$, gauge-free by construction, and is
   best for problems where gauge sensitivity is suspect
   (`src/algorithms/quantum_geometry/qgt.h`).
 
-Recommended grid size N for `qgt_berry_grid` is 32 for QWZ-like models
-and 48-64 for narrower-gap Haldane or Kane-Mele parameters
+Recommended grid size N for `qgt_berry_grid` is 32 for Qi-Wu-Zhang
+(QWZ) models and 48-64 for narrower-gap Haldane or Kane-Mele parameters
 (`src/algorithms/quantum_geometry/qgt.h`).
 
 ### Other 2-band tools
@@ -191,12 +191,13 @@ systems the total Chern number is zero, so use `qgt_z2_invariant` or
 (`src/algorithms/quantum_geometry/qgt.h`).
 
 `qgt_z2_invariant` requires 4 bands and 2 occupied bands with $S_z$
-conservation (Rashba SOC = 0), extracting the upper-left 2x2 spin-up
-block and returning $|C_{\uparrow}| \bmod 2$
-(`src/algorithms/quantum_geometry/qgt.h`).  For models with non-zero
+conservation (Rashba spin-orbit coupling (SOC) = 0), extracting the
+upper-left 2x2 spin-up block and returning $|C_{\uparrow}| \bmod 2$
+(`src/algorithms/quantum_geometry/qgt.h`). For models with non-zero
 Rashba spin-orbit coupling, `qgt_z2_invariant_pfaffian` in
-`src/algorithms/quantum_geometry/qgt.h` evaluates the Fu-Kane TRIM-product
-Pfaffian formula directly without requiring $S_z$ conservation.
+`src/algorithms/quantum_geometry/qgt.h` evaluates the Fu-Kane
+time-reversal-invariant momentum (TRIM) product Pfaffian formula
+directly without requiring $S_z$ conservation.
 
 ### 4-band TI models
 
@@ -211,17 +212,17 @@ qgt_system_n_t* qgt_model_hofstadter(double t,
 
 `qgt_model_kane_mele` constructs the 4-band honeycomb model in basis
 (A_up, B_up, A_down, B_down) (`src/algorithms/quantum_geometry/qgt.h`).
-Its QSH phase occurs for $|\lambda_v| < 3\sqrt{3}\,|\lambda_{\text{so}}|$
-when Rashba coupling lambda_r is 0; `qgt_model_kane_mele` currently
-returns NULL if lambda_r is non-zero
-(`src/algorithms/quantum_geometry/qgt.h`).
+Its quantum spin Hall (QSH) phase occurs for
+$|\lambda_v| < 3\sqrt{3}\,|\lambda_{\text{so}}|$ when Rashba coupling
+lambda_r is 0; `qgt_model_kane_mele` currently returns NULL if lambda_r
+is non-zero (`src/algorithms/quantum_geometry/qgt.h`).
 
 `qgt_model_bhz` constructs the 4-band square-lattice BHZ model in basis
-(s+, p+, s-, p-) with lattice regularisation
+(s+, p+, s-, p-) with lattice regularization
 $M - 2B(2 - \cos k_x - \cos k_y)$
-(`src/algorithms/quantum_geometry/qgt.h`).  In this regularisation,
+(`src/algorithms/quantum_geometry/qgt.h`). In this regularization,
 `qgt_model_bhz` is in the QSH phase for $0 < M/B < 8$ because the
-X-corner closings cancel and the M-corner closing at $8B$ re-trivialises
+X-corner closings cancel and the M-corner closing at $8B$ re-trivializes
 the system (`src/algorithms/quantum_geometry/qgt.h`).
 
 `qgt_model_hofstadter` builds a q-band magnetic Bloch system with flux
@@ -246,14 +247,15 @@ phase parameter in `src/algorithms/quantum_geometry/qgt.h` and emits a
 ## Related modules
 
 - `src/algorithms/topology_realspace/chern_marker.h` and
-  `src/algorithms/topology_realspace/chern_marker.c` — Bianco-Resta
+  `src/algorithms/topology_realspace/chern_marker.c`: Bianco-Resta
   local Chern marker on dense real-space lattices (currently
   QWZ-specific).
 - `src/algorithms/topology_realspace/chern_kpm.h` and
-  `src/algorithms/topology_realspace/chern_kpm.c` — Chebyshev-KPM local
-  Chern marker via tensor networks (Antão-Sun-Fumega-Lado 2026).
+  `src/algorithms/topology_realspace/chern_kpm.c`: Chebyshev kernel
+  polynomial method (KPM) local Chern marker via tensor networks
+  (Antão-Sun-Fumega-Lado 2026).
 - `src/algorithms/topology_realspace/chern_fhs.h` and
-  `src/algorithms/topology_realspace/chern_fhs.c` — momentum-space FHS
+  `src/algorithms/topology_realspace/chern_fhs.c`: momentum-space FHS
   for direct two-band lattice models (alternative entry point).
 
 ## Language bindings

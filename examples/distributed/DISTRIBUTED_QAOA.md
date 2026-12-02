@@ -6,10 +6,10 @@ weighted ring plus an opposite-vertex matching, cost gates
 gates exchange amplitudes between ranks; all ranks contribute to the expected
 weighted cut through a reduction. This is not a batch of independent circuits.
 
-For a non-bipartite optimization instance, choose `n=28`: 28 vertices,
+For a non-bipartite optimization instance, choose `n=28`, which has 28 vertices,
 42 weighted edges, and odd cycles. The state contains 268,435,456 complex-double
 amplitudes (4 GiB total). With four ranks, each shard is 1 GiB, plus host staging
-and communication buffers. The default `n=26` is smaller but its graph is
+and communication buffers. The default `n=26` is smaller, but its graph is
 bipartite; use explicit `28` for the non-bipartite demonstration below.
 
 ## Build and run
@@ -31,8 +31,9 @@ OMP_NUM_THREADS=1 mpirun -n 4 --host gpu-a:2,gpu-b:2 \
   ./build-qaoa/distributed_qaoa 28 0.4 0.39269908169872414 1
 ```
 
-Arguments are `n gamma beta layers`: even `n` in 8..28, finite angles with
-magnitude at most 1e6, and one or two layers. Small runs (`n<=14`) also emit the
+The command accepts four positional arguments (`n gamma beta layers`), requiring
+an even `n` in 8..28, finite angles with magnitude at most 1e6, and one or two
+layers. Small runs (`n<=14`) also emit the
 complete probability vector. Failures are propagated collectively; successful
 output requires finite, normalized probabilities and a bounded objective.
 `partition_target_gate_calls` counts circuit calls, not measured network packets.

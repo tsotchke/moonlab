@@ -1,6 +1,6 @@
-# Moonlab v1.2.1 production stack (Docker)
+# Moonlab v1.2.1 Production Stack (Docker)
 
-A four-container compose stack that brings up:
+The Docker Compose stack runs the following services:
 
 | Service             | Port | Role                                                |
 |---------------------|------|------------------------------------------------------|
@@ -9,16 +9,16 @@ A four-container compose stack that brings up:
 | `prometheus`        | 9091 | Prometheus UI scraping the exporter                  |
 | `moonlab-websocket-gateway` | 8765 | WebSocket bridge for browser clients       |
 
-## Runtime-verification status (v1.2.1 candidate)
+## Runtime-Verification Status (v1.2.1 Candidate)
 
-The Dockerfiles + compose YAML pass static inspection.  An end-to-end
-boot on a real Linux host has NOT yet been recorded in this repo.
-The `moonlab-control-server` binary the image runs HAS been smoke-
-tested natively (`HEALTH` / `METRICS` round-trip on macOS arm64);
-the same binary runs unchanged in the Debian-slim layer.  Filing
-real-cluster boot logs remain release evidence work -- in the meantime,
-treat the compose stack as "produce-and-test-locally" infra rather
-than a turn-key cloud distribution.
+The Dockerfiles and Compose YAML pass static inspection, although an
+end-to-end boot on a Linux host has not yet been recorded in this
+repository. The `moonlab-control-server` binary packaged in the image
+has been smoke-tested natively (`HEALTH` and `METRICS` round-trip on
+macOS arm64) and runs unchanged in the Debian-slim layer. Recording
+multi-host cluster boot logs remains open release evidence work; until
+that evidence is filed, the Compose stack should be treated as local
+build-and-test infrastructure rather than a turnkey cloud distribution.
 
 ## Quickstart
 
@@ -26,11 +26,11 @@ than a turn-key cloud distribution.
 docker compose -f deploy/docker/docker-compose.yml up --build
 ```
 
-First boot builds three Moonlab images (control-plane in Debian-slim,
-exporter and WebSocket gateway in python-slim) and pulls Prometheus.
-Subsequent boots are fast.
+The initial boot builds three Moonlab images (the control plane in
+Debian-slim, and the exporter and WebSocket gateway in python-slim) and
+pulls Prometheus; subsequent boots reuse the cached images.
 
-Smoke-test once the stack is up:
+Verify the running stack with the following probes:
 
 ```
 # HEALTH probe
@@ -47,9 +47,9 @@ curl -s http://127.0.0.1:9090/metrics | head
 open http://127.0.0.1:9091
 ```
 
-## Submit a circuit
+## Circuit Submission
 
-A 2-qubit Bell pair from Python (uses the `moonlab` Python binding):
+The following Python example submits a 2-qubit Bell pair through the `moonlab` Python binding:
 
 ```python
 from moonlab.qgtl   import QgtlCircuit, GateType
@@ -67,7 +67,7 @@ Equivalent calls exist for the Rust (`moonlab::control_plane::submit_circuit`)
 and Node.js (`@tsotchkecorp/moonlab` `controlPlaneSubmitCircuit`)
 bindings.
 
-## Hardening the deployment
+## Deployment Hardening
 
 The default `CMD` in `Dockerfile.control-plane` already enables:
 
@@ -98,14 +98,14 @@ services:
       - --rate-limit-burst=200
 ```
 
-Bind-mount your PEM bundle + HMAC secret from the host; the
-exporter still sees plain-TCP `moonlab-control:7070` inside the
-private network, which is fine -- the network is bridge-isolated.
-For external TLS scrape, point a separate exporter at the
-host-exposed port instead and pass `--tls-ca`, `--client-cert`,
-`--client-key` to it (see `tools/exporter/README.md`).
+Bind-mount the PEM bundle and HMAC secret from the host. The exporter
+continues to communicate over plain TCP with `moonlab-control:7070`
+inside the private bridge-isolated network. For external TLS scraping,
+point a separate exporter at the host-exposed port and supply
+`--tls-ca`, `--client-cert`, and `--client-key` (see
+`tools/exporter/README.md`).
 
-## Cleaning up
+## Stack Cleanup
 
 ```
 docker compose -f deploy/docker/docker-compose.yml down
@@ -126,7 +126,7 @@ docker rmi moonlab/control-plane:1.2.1 moonlab/control-exporter:1.2.1 \
                                                   prometheus :9091
 ```
 
-The control plane speaks the moonlab line protocol on raw TCP.
-Browsers + Prometheus need HTTP; the exporter sidecar bridges.
-Native Python / Rust / Node clients use the line protocol
-directly, bypassing the exporter.
+The control plane serves the Moonlab line protocol over raw TCP.
+Because browsers and Prometheus require HTTP, the exporter sidecar
+bridges the line protocol to HTTP `/metrics`, whereas native Python,
+Rust, and Node clients connect over the line protocol directly.

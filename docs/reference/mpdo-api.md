@@ -1,24 +1,24 @@
-# Matrix-Product Density Operator (MPDO) — API reference
+# Matrix-Product Density Operator (MPDO) API Reference
 
 `src/quantum/noise_mpdo.h` and `src/quantum/noise_mpdo.c` implement a
 polynomial-cost noisy circuit simulator using the matrix-product
-representation of the density matrix.  The design targets local-noise
+representation of the density matrix. The design targets local-noise
 circuits in quasi-1D layouts up to ~100 qubits at single-qubit error
 rates near 1e-3 (`src/quantum/noise_mpdo.h`).
 
-Status in `src/quantum/noise_mpdo.h`: scaffold (v0.3.0) exposing
-lifecycle functions (`moonlab_mpdo_create`, `moonlab_mpdo_free`,
+In `src/quantum/noise_mpdo.h`, the module is at scaffold status (v0.3.0),
+exposing lifecycle functions (`moonlab_mpdo_create`, `moonlab_mpdo_free`,
 `moonlab_mpdo_clone`), introspection, single-site Pauli expectations
 (`moonlab_mpdo_expect_pauli_1q`), and single-qubit Kraus channels
-(`moonlab_mpdo_apply_kraus_1q`); two-qubit Kraus channels with SVD bond
-truncation are deferred.
+(`moonlab_mpdo_apply_kraus_1q`); two-qubit Kraus channels with singular
+value decomposition (SVD) bond truncation are deferred.
 
 ## Concepts
 
 `moonlab_mpdo_t` in `src/quantum/noise_mpdo.h` stores a noisy n-qubit
-density matrix rho as an MPS of superoperators.  Each site tensor in
-`src/quantum/noise_mpdo.c` has a 4-dimensional physical leg holding the
-vectorised local 2x2 density block:
+density matrix rho as a matrix-product state (MPS) of superoperators.
+Each site tensor in `src/quantum/noise_mpdo.c` has a 4-dimensional
+physical leg holding the vectorized local 2x2 density block:
 
 ```
 vec(rho_i) = (rho_00, rho_01, rho_10, rho_11)
@@ -68,8 +68,9 @@ double   moonlab_mpdo_trace(const moonlab_mpdo_t*);
 ```
 
 `moonlab_mpdo_trace` computes $\mathrm{Tr}(\rho)$, which should equal 1 to
-within roundoff for a CPTP-evolved state; deviations indicate truncation
-error or implementation bugs (`src/quantum/noise_mpdo.h`).
+within roundoff for a completely positive trace-preserving (CPTP) evolved
+state; deviations indicate truncation error or implementation bugs
+(`src/quantum/noise_mpdo.h`).
 
 ## General Kraus channels
 
@@ -107,7 +108,7 @@ mpdo_error_t moonlab_mpdo_apply_bit_phase_flip_1q(moonlab_mpdo_t* state, uint32_
 |---|---|---|
 | depolarizing | `(1-p) I + p/3 (X.X + Y.Y + Z.Z)` | `<Z> -> 1 - 4p/3` on `|0>` |
 | amplitude_damping (T1) | `K_0 = diag(1, sqrt(1-gamma)), K_1 = sqrt(gamma) |0><1|` | gamma=1 resets to `|0>` |
-| phase_damping (T2) | `K_0 = diag(1, sqrt(1-lambda)), K_1 = sqrt(lambda) |1><1|` | preserves `<Z>`, kills `<X>, <Y>` |
+| phase_damping (T2) | `K_0 = diag(1, sqrt(1-lambda)), K_1 = sqrt(lambda) |1><1|` | preserves `<Z>`, damps `<X>` and `<Y>` |
 | bit_flip | `(1-p) I + p X` | `<Z> -> (1-2p) <Z>` |
 | phase_flip | `(1-p) I + p Z` | `<X> -> (1-2p) <X>` |
 | bit_phase_flip | `(1-p) I + p Y` | flips both `<X>` and `<Z>` |
@@ -171,11 +172,11 @@ int main(void) {
 
 ## See also
 
-- `src/quantum/noise.h` — pure-state Kraus channel reference
+- `src/quantum/noise.h`: pure-state Kraus channel reference
   implementation; conventions match `src/quantum/noise_mpdo.h`, enabling
   small-system cross-checks.
-- `tests/unit/test_mpdo_smoke.c` — nine-case smoke test at 1e-12.
-- `docs/tutorials/mpdo_noise.md` — worked tutorial with primary-source
+- `tests/unit/test_mpdo_smoke.c`: nine-case smoke test at 1e-12.
+- `docs/tutorials/mpdo_noise.md`: worked tutorial with primary-source
   citations.
-- `docs/reference/qgt-api.md` — sister v0.3 module (quantum geometric
+- `docs/reference/qgt-api.md`: sister v0.3 module (quantum geometric
   tensor).

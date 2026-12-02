@@ -1,23 +1,24 @@
-# Getting started with Moonlab
+# Getting Started with Moonlab
 
-This is the 15-minute onboarding tutorial for MoonLab v1.4 (`VERSION.txt`). It
-walks you from cloning the repository to a working Bell circuit submitted via
-each of the four bindings (`src/quantum/state.h` for C,
+This onboarding guide for MoonLab v1.4 (`VERSION.txt`) covers cloning and
+building the repository, executing a Bell circuit through each of the four
+language bindings (`src/quantum/state.h` for C,
 `bindings/python/moonlab/core.py` for Python, `bindings/rust/moonlab/src/lib.rs`
 for Rust, and `bindings/javascript/packages/core/src/quantum-state.ts` for
-JavaScript), and then shows how to run the same circuit through the TCP control
-plane (`src/control/control_plane.h`).
+JavaScript), and submitting the same circuit through the TCP control plane
+(`src/control/control_plane.h`).
 
-## 1. What Moonlab is
+## 1. Platform Overview
 
-Moonlab is a distributed quantum compute platform: a C99 state-vector engine
-(`src/quantum/state.h`) plus four first-class language bindings (C, Python,
-Rust, JavaScript/Node), a control-plane line protocol over TCP for submitting
-circuits to remote workers (`src/control/control_plane.h`), a Docker quickstart
-for the full stack (`deploy/docker/docker-compose.yml`), and opt-in bridges to
-the sibling libraries libirrep (`src/integration/libirrep_bridge.h`) and SbNN
-(`src/applications/decoder_bench.h`). One simulation kernel, every language, one
-wire format.
+Moonlab is a distributed quantum simulation platform built around a C99
+state-vector engine (`src/quantum/state.h`) with language bindings for C,
+Python, Rust, and JavaScript/Node. It includes a TCP control-plane line
+protocol for submitting circuits to remote workers
+(`src/control/control_plane.h`), a Docker Compose configuration for the full
+stack (`deploy/docker/docker-compose.yml`), and optional bridges to the sibling
+libraries libirrep (`src/integration/libirrep_bridge.h`) and SbNN
+(`src/applications/decoder_bench.h`). All bindings target the same simulation
+kernel and wire format.
 
 ## 2. Prerequisites
 
@@ -30,7 +31,7 @@ wire format.
 - Release targets: macOS (ARM64, x86-64), Linux (ARM64, x86-64), and Windows
   (ARM64, x64). See [WINDOWS.md](WINDOWS.md) for the native toolchain contract.
 
-## 3. Build from source (5 min)
+## 3. Source Build
 
 On Linux, the Eshkol-style universal driver detects the distribution family,
 installs the native dependency names, and performs a portable release build:
@@ -41,7 +42,7 @@ cd moonlab
 scripts/build-linux.sh --ctest --verify-package
 ```
 
-It supports Debian-family distributions (Debian, Ubuntu, Mint, Pop!_OS and
+It supports Debian-family distributions (Debian, Ubuntu, Linux Mint, and
 derivatives), Fedora/RHEL-family distributions (Fedora, RHEL, Rocky, Alma and
 CentOS Stream), Arch-family distributions, openSUSE/SLES, Alpine/musl, and
 NixOS through an ephemeral nix-shell in `scripts/build-linux.sh`.
@@ -66,13 +67,13 @@ ctest --test-dir build --output-on-failure -LE "long|memory_heavy" -j 4
 
 Common optional flags in `CMakeLists.txt`:
 
-- `-DQSIM_ENABLE_MPI=ON` -- distributed state vector across MPI ranks
-- `-DQSIM_ENABLE_LIBIRREP=ON` -- link the sibling QEC + symmetry library
+- `-DQSIM_ENABLE_MPI=ON`: distributed state vector across MPI ranks
+- `-DQSIM_ENABLE_LIBIRREP=ON`: link the sibling QEC and symmetry library
   (`src/integration/libirrep_bridge.h`; requires LIBIRREP_ROOT to point at a
   built libirrep tree)
-- `-DQSIM_ENABLE_METAL=ON` -- Metal GPU backend (macOS, on by default)
-- `-DQSIM_ENABLE_CUDA=ON` -- native CUDA state-vector backend (since MoonLab 1.1)
-- `-DQSIM_ENABLE_OPENMP=ON` -- OpenMP parallel gate kernels (on by default)
+- `-DQSIM_ENABLE_METAL=ON`: Metal GPU backend (macOS, on by default)
+- `-DQSIM_ENABLE_CUDA=ON`: native CUDA state-vector backend (since MoonLab 1.1)
+- `-DQSIM_ENABLE_OPENMP=ON`: OpenMP parallel gate kernels (on by default)
 
 The CMake build (`CMakeLists.txt`) produces the shared library
 libquantumsim.dylib on macOS, libquantumsim.so on Linux, or Release/quantumsim.dll
@@ -91,7 +92,7 @@ On Windows, use the end-to-end package driver instead of the Unix command:
   -Output .\dist\moonlab-local-windows-x64.zip
 ```
 
-## 4. Bell circuit from C
+## 4. Bell Circuit in C
 
 Save this as bell.c (using `src/quantum/state.h` and `src/quantum/gates.h`):
 
@@ -138,7 +139,7 @@ That is the Bell state $(|00\rangle + |11\rangle) / \sqrt{2}$, verified with
 `quantum_state_get_probability` (`src/quantum/state.h`; see also
 `examples/applications/bell_chsh_aggregate.c`).
 
-## 5. Same circuit from Python
+## 5. Bell Circuit in Python
 
 ```sh
 pip install -e bindings/python    # editable install against the local build
@@ -153,12 +154,12 @@ print(state.probabilities())   # [0.5, 0.0, 0.0, 0.5]
 ```
 
 The Python `QuantumState` (`bindings/python/moonlab/core.py`) mirrors the C API
-one-to-one: every gate method (`h`, `x`, `y`, `z`, `s`, `t`, `cnot`, `cz`,
+one-to-one; every gate method (`h`, `x`, `y`, `z`, `s`, `t`, `cnot`, `cz`,
 `swap`, `toffoli`, ...) returns the instance for fluent chaining and raises
 `QuantumError` (`bindings/python/moonlab/core.py`) on a non-zero status from the
 underlying C call.
 
-## 6. Same circuit from Rust
+## 6. Bell Circuit in Rust
 
 In your consumer Cargo.toml (see `bindings/rust/moonlab/Cargo.toml`):
 
@@ -180,10 +181,11 @@ fn main() {
 }
 ```
 
-Note that the Rust gate methods (`h`, `cnot`, `cx`, `rz`, ...) take &mut self
-and return &mut Self for chaining (`bindings/rust/moonlab/src/lib.rs`); argument validation happens inside, and
-out-of-range qubits become a no-op rather than panicking. Constructors and
-queries (`new`, `prob_zero`, `entanglement_entropy`, ...) return `Result`.
+The Rust gate methods (`h`, `cnot`, `cx`, `rz`, ...) take `&mut self`
+and return `&mut Self` for chaining (`bindings/rust/moonlab/src/lib.rs`).
+Argument validation occurs internally, and out-of-range qubit indices are
+treated as no-ops without panicking, whereas constructors and queries (`new`,
+`prob_zero`, `entanglement_entropy`, ...) return `Result`.
 
 The crate discovers a Homebrew/native SDK through pkg-config quantumsim
 (`bindings/rust/moonlab-sys/build.rs`). For a custom SDK, set both
@@ -191,7 +193,7 @@ MOONLAB_LIB_DIR and MOONLAB_INCLUDE_DIR (`bindings/rust/moonlab-sys/build.rs`);
 when working in this source tree those can point to build and src under the
 repository root, respectively.
 
-## 7. Same circuit from JS (Node)
+## 7. Bell Circuit in JavaScript (Node)
 
 ```sh
 cd bindings/javascript/packages/core
@@ -214,17 +216,17 @@ The async create factory instantiates the WASM module on
 first use; subsequent creates are synchronous against the cached module.
 Always call `dispose` to free WASM-side memory.
 
-## 8. The cloud platform in one command
+## 8. Control-Plane Deployment
 
 The control plane (`tools/moonlab-control-server.c`, built as
-moonlab-control-server in `CMakeLists.txt`) accepts serialized circuits over
+`moonlab-control-server` in `CMakeLists.txt`) accepts serialized circuits over
 TCP (`src/control/control_plane.h`), dispatches them to worker simulators, and
-ships metrics to Prometheus. It is built from `-DQSIM_ENABLE_CONTROL_PLANE=ON`
-(`CMakeLists.txt`), the default for a from-source or Homebrew build on
-non-Windows platforms. The published Python wheels build with
-QSIM_ENABLE_CONTROL_PLANE=OFF (see `bindings/python/pyproject.toml`) to keep the
-wheel dependency-free, so the walkthrough below needs a repo build (or the
-Homebrew formula), not a PyPI wheel install. The whole stack ships in
+exports metrics to Prometheus. It is enabled by `-DQSIM_ENABLE_CONTROL_PLANE=ON`
+(`CMakeLists.txt`), which is the default for from-source and Homebrew builds on
+non-Windows platforms. Because published Python wheels are compiled with
+`QSIM_ENABLE_CONTROL_PLANE=OFF` (see `bindings/python/pyproject.toml`) to remain
+dependency-free, the control-plane workflow below requires a repository build or
+a Homebrew installation. The complete stack is defined in
 `deploy/docker/docker-compose.yml`:
 
 ```sh
@@ -233,9 +235,9 @@ docker compose -f deploy/docker/docker-compose.yml up --build
 
 This brings up (`deploy/docker/docker-compose.yml`):
 
-- moonlab-control -- circuit dispatcher on 127.0.0.1:7070 (`tools/moonlab-control-server.c`)
-- moonlab-exporter -- Prometheus exporter on 127.0.0.1:9090 (`tools/exporter/moonlab_control_exporter.py`)
-- prometheus -- scraper and UI on http://127.0.0.1:9091 (`deploy/docker/docker-compose.yml`)
+- `moonlab-control`: circuit dispatcher on 127.0.0.1:7070 (`tools/moonlab-control-server.c`)
+- `moonlab-exporter`: Prometheus exporter on 127.0.0.1:9090 (`tools/exporter/moonlab_control_exporter.py`)
+- `prometheus`: scraper and UI on http://127.0.0.1:9091 (`deploy/docker/docker-compose.yml`)
 
 Submit the same Bell circuit from Python:
 
@@ -260,15 +262,15 @@ identical across all bindings (`src/applications/moonlab_qgtl_backend.h`).
 Open http://127.0.0.1:9091 in a browser to watch shot rate, gate latency, and
 worker queue depth update in real time as you submit more jobs.
 
-## 9. Where to go next
+## 9. Additional Resources
 
-- `docs/CONTROL_PLANE.md` -- deployment guide for the control plane, including
+- `docs/CONTROL_PLANE.md`: deployment guide for the control plane, including
   TLS, HMAC auth, and multi-worker scheduling
-- `docs/PARITY_MATRIX.md` -- which subsystems are exposed in which binding
-- `docs/STABLE_ABI.md` -- the v1.0 stability contract for the C ABI
-- `docs/INTEGRATION_libirrep_SbNN.md` -- bridges to the sibling libraries
+- `docs/PARITY_MATRIX.md`: which subsystems are exposed in which binding
+- `docs/STABLE_ABI.md`: the v1.0 stability contract for the C ABI
+- `docs/INTEGRATION_libirrep_SbNN.md`: bridges to the sibling libraries
 - 55 runnable demos across all bindings under examples (start with
   `examples/applications/bell_chsh_aggregate.c` for an extended Bell-state demo
   with entropy and CHSH analysis)
 - `bindings/python/README.md`, `bindings/rust/moonlab/README.md`,
-  `bindings/javascript/README.md` -- language-specific deep dives
+  `bindings/javascript/README.md`: language-specific reference guides

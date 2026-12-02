@@ -1,10 +1,10 @@
 # Moonlab tutorials
 
-A curated set of self-contained walkthroughs covering the principal
-subsystems of the Moonlab quantum simulator.  Each tutorial states
-its prerequisites explicitly and pins every numerical claim to a
-unit test or benchmark registered in the CMake test configuration (`CMakeLists.txt`;
-for example, `tests/unit/test_mpdo_smoke.c`, `tests/unit/test_qgt_vs_chern_marker.c`,
+These self-contained walkthroughs cover the principal subsystems of the
+Moonlab quantum simulator. Each tutorial states its prerequisites
+explicitly and pins every numerical claim to a unit test or benchmark
+registered in the CMake test configuration (`CMakeLists.txt`; for example,
+`tests/unit/test_mpdo_smoke.c`, `tests/unit/test_qgt_vs_chern_marker.c`,
 and `tests/unit/test_tdvp_adaptive_tfim_ground.c`).
 
 ## Index
@@ -34,10 +34,10 @@ and `tests/unit/test_tdvp_adaptive_tfim_ground.c`).
   output to a stated tolerance.  Local deviations beyond that
   tolerance should be reported as issues.
 
-## See also
+## Related documentation
 
 - [`../reference/README.md`](../reference/README.md): function-level API
-  reference, organised one file per module (gates, error codes,
+  reference, organized one file per module (gates, error codes,
   configuration, QGT, MPDO, TDVP, and others).
 - [`../research/README.md`](../research/README.md): design notes and
   method derivations covering CA-MPS variational-D, the quantum

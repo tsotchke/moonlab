@@ -1,17 +1,17 @@
-# Stable ABI contract -- v1.x
+# Stable ABI contract (v1.x)
 
 **Current released package:** 1.4.0
 **Current stable ABI:** 1.0.0
 
 ## Scope
 
-This document defines what MoonLab 1.x guarantees to consumers of
-the C library (the FFI surface) and to consumers of the four binding
-languages (Python / Rust / JS / wire protocol).
+MoonLab 1.x guarantees binary and source compatibility to consumers of the C
+library (the FFI surface) and the four binding interfaces (Python, Rust,
+JavaScript, and the wire protocol).
 
-**The contract**: every C symbol tagged `MOONLAB_API` in a public
-header under `src/` is part of the v1.0 surface.  Within the 1.x
-release series moonlab MAY:
+**Contract terms:** Every C symbol tagged `MOONLAB_API` in a public header
+under `src/` is part of the v1.0 surface. Within the 1.x release series,
+moonlab MAY:
 
 - add new `MOONLAB_API` symbols
 - add new fields to opaque types (caller never sees the layout)
@@ -30,13 +30,13 @@ The same guarantees apply transitively to the Python / Rust / JS
 binding surfaces, modulo idiomatic adaptation (e.g. Rust's
 `Result<T, Error>` vs C's `int` return code).
 
-### Header install namespaces
+### Header installation namespaces
 
 The full source-shaped header tree installs into
-`<prefix>/include/quantumsim/`, a residue from the project's pre-rename name
-when the C library was called `libquantumsim`. MoonLab 1.x keeps this path so
-existing consumers do not break. The stable downstream ABI headers also
-install under `<prefix>/include/moonlab/` for new consumers.
+`<prefix>/include/quantumsim/`, retained from the project's former library name
+`libquantumsim` so that existing consumers remain compatible. The stable
+downstream ABI headers also install under `<prefix>/include/moonlab/` for new
+consumers.
 
 Application code includes headers as:
 
@@ -50,14 +50,12 @@ Neither installed namespace may move incompatibly inside the 1.x line.
 
 ## Symbol catalog by module
 
-The table below counts the `MOONLAB_API` declarations in each public header.
-`scripts/check_stable_abi_counts.sh` verifies it against the source and fails
-the release smoke on any mismatch, which is new in v1.2.1 and was overdue: ten
-of these rows had drifted, some badly (`grover.h` read 5 against 14 real
-declarations, `quantum/state.h` 10 against 25, `quantum/gates.h` 17 against 34)
-because nothing tied the prose to the headers. A wrong count is not cosmetic --
-this table is what a downstream consumer reads to size the surface they are
-binding against.
+The following table lists the count of `MOONLAB_API` declarations in each
+public header, which `scripts/check_stable_abi_counts.sh` verifies against the
+source during release smoke testing (introduced in v1.2.1 after ten rows had
+drifted, including `grover.h`, `quantum/state.h`, and `quantum/gates.h`).
+Accurate counts are maintained because downstream consumers use this table to
+size the binding surface.
 
 As of ABI 0.6.0 the second-tier binding surface (the `moonlab_diff_*` autograd
 API, the dense state/gate/measurement calls, and the distributed headers) is
@@ -133,14 +131,14 @@ ABI 0.6.0 (this release):
 | `src/applications/network_hep_bio.h`         |      6  |
 | (others: `quantum_entropy.h`, `entanglement.h`, `mwpm_exact.h`) | 4 |
 
-The authoritative list is the source.  This doc is not the
-catalogue -- treat the `MOONLAB_API` annotation as the contract.
+The source headers are authoritative, and the `MOONLAB_API` annotation defines
+the contract.
 
 ### Stability tiers
 
-`MOONLAB_API` is the ABI contract; the `@stability` tag in a symbol's
-doc comment says how settled its *semantics* are. Three tiers are in
-use, and no others:
+`MOONLAB_API` defines the ABI contract, whereas the `@stability` tag in a
+symbol's doc comment specifies how settled its semantics are. Three tiers are
+defined:
 
 | Tier        | Meaning                                                        |
 |-------------|----------------------------------------------------------------|
@@ -148,92 +146,89 @@ use, and no others:
 | `evolving`  | Signature is stable within the minor series; semantics may extend compatibly. |
 | `beta`      | May change in any release. No compatibility promise. Promotion to `evolving` requires no signature change at the time of promotion. |
 
-The tiers are normative, not descriptive: they state what a consumer may
-rely on, and the release process is bound by them.
+The tiers are normative, stating what consumers may rely on and binding the
+release process.
 
-How the tier is assigned:
+Tier assignment rules:
 
-- **`stable`** -- every symbol declared in
-  `src/applications/moonlab_export.h`. That header is the committed
-  downstream ABI, versioned by `MOONLAB_ABI_VERSION_*` and pinned by
-  `tests/abi/test_moonlab_export_abi.c`, which dlopens and smokes the
-  surface exactly as a consumer does. A symbol declared both there and in
-  its module header carries `stable` at both declaration sites; the two
-  must not disagree.
-- **`evolving`** -- every other `MOONLAB_API` symbol that has shipped in a
-  tagged release. These are covered by the v1.x no-break policy above.
-- **`beta`** -- `MOONLAB_API` symbols added since the last tagged release
-  and not yet shipped. This is the only tier whose signature may still
-  move, and it is where a symbol lives during the release cycle that
-  introduces it.
+- **`stable`:** Every symbol declared in `src/applications/moonlab_export.h`.
+  That header is the committed downstream ABI, versioned by
+  `MOONLAB_ABI_VERSION_*` and pinned by `tests/abi/test_moonlab_export_abi.c`,
+  which dynamically loads and exercises the surface as a consumer does. A
+  symbol declared both there and in its module header carries `stable` at both
+  declaration sites, and the two must agree.
+- **`evolving`:** Every other `MOONLAB_API` symbol included in a tagged
+  release. These symbols are covered by the v1.x compatibility policy above.
+- **`beta`:** `MOONLAB_API` symbols added since the last tagged release and not
+  yet released. This is the only tier whose signature may still change, holding
+  symbols during the release cycle that introduces them.
 
-An `evolving` or `stable` symbol that has shipped cannot be removed,
-renamed, or re-signatured before v2.0. A `beta` symbol carries no such
-promise until it ships, which is exactly why the tier exists: the
-alternative is to freeze a signature before anyone has used it.
+An `evolving` or `stable` symbol that has been released cannot be removed,
+renamed, or re-signatured before v2.0. A `beta` symbol carries no such promise
+until its initial release, avoiding premature freezing of signatures before
+field use.
 
 ### Stim ecosystem interop additions
 
-Thirty-seven new symbols across three headers, all additive. No existing
-signature changed, and `moonlab_export.h` is untouched, so the
-`MOONLAB_ABI_VERSION_*` triple of the stable downstream export surface is
-unchanged.
+Thirty-seven additive symbols span three headers. Because no existing signature
+changed and `moonlab_export.h` is untouched, the `MOONLAB_ABI_VERSION_*` triple
+of the stable downstream export surface remains unchanged.
 
-`src/qec/stim_circuit.h` -- 20 symbols. Import and export of Stim's `.stim`
-circuit format, plus lowering onto the Pauli-frame sampler:
+`src/qec/stim_circuit.h` (20 symbols) provides import and export of Stim's
+`.stim` circuit format and lowering onto the Pauli-frame sampler:
 
   - `moonlab_stim_circuit_parse`, `..._parse_file`, `..._free`,
-    `moonlab_stim_circuit_to_text`, `moonlab_stim_text_free` -- the format
-    round trip. Serialisation takes a `flatten` flag selecting whether
-    `REPEAT` blocks are preserved or expanded; both forms re-parse to a
-    semantically identical circuit.
+    `moonlab_stim_circuit_to_text`, `moonlab_stim_text_free`: format round
+    trip. Serialization accepts a `flatten` flag selecting whether `REPEAT`
+    blocks are preserved or expanded; both forms re-parse to a semantically
+    identical circuit.
   - `moonlab_stim_circuit_num_qubits`, `..._num_measurements`,
     `..._num_detectors`, `..._num_observables`, `..._num_ticks`,
-    `..._qubit_coords`, `..._detector_coords` -- introspection, with
-    `SHIFT_COORDS` offsets already folded into the reported coordinates.
+    `..._qubit_coords`, `..._detector_coords`: introspection, with
+    `SHIFT_COORDS` offsets folded into the reported coordinates.
   - `moonlab_stim_circuit_num_ops`, `..._num_channel_args`, `..._lower`,
     `..._detector_csr`, `..._observable_csr`,
-    `..._measurement_inversions` -- lowering to `pf_circuit_op_t` plus the
-    CSR parity sets the detector sampler and the decoders consume.
-  - `moonlab_stim_circuit_sample_measurements`,
-    `..._sample_detectors` -- one-call sampling, mirroring Stim's
-    `compile_sampler()` and `compile_detector_sampler()` layouts.
-  - `moonlab_stim_status_t` and `moonlab_stim_error_t` carry the failure
-    code, 1-based source line, and a message naming the offending token.
-    Unsupported input is always rejected, never skipped.
+    `..._measurement_inversions`: lowering to `pf_circuit_op_t` plus the CSR
+    parity sets consumed by the detector sampler and decoders.
+  - `moonlab_stim_circuit_sample_measurements`, `..._sample_detectors`:
+    one-call sampling, mirroring Stim's `compile_sampler()` and
+    `compile_detector_sampler()` layouts.
+  - `moonlab_stim_status_t` and `moonlab_stim_error_t`: carry the failure code,
+    1-based source line, and a message naming the offending token. Unsupported
+    input is always rejected.
 
-`src/qec/stim_dem.h` -- 15 symbols. Import and export of Stim's detector
+`src/qec/stim_dem.h` (15 symbols) provides import and export of Stim's detector
 error model format against moonlab's edge-list decoders:
 
   - `moonlab_dem_parse`, `..._parse_file`, `..._free`, `moonlab_dem_to_text`,
-    `moonlab_dem_text_from_edges` -- the DEM round trip. Export is the exact
-    inverse of the import merge, so an edge list survives a trip through DEM
-    text, and the emitted text loads directly into PyMatching.
+    `moonlab_dem_text_from_edges`: DEM round trip. Export is the exact inverse
+    of the import merge, so an edge list survives a trip through DEM text and
+    the emitted text loads directly into PyMatching.
   - `moonlab_dem_num_detectors`, `..._num_observables`, `..._num_edges`,
     `..._num_correlations`, `..._num_hyperedges`, `..._num_detectorless`,
-    `..._edges`, `..._correlations`, `..._detector_coords` -- the edge-list
-    view in `moonlab_uf_decoder_new()` layout. Components that are not
-    graphlike are counted and reported rather than dropped.
-  - `moonlab_dem_make_uf_decoder` -- builds a plain or correlated decoder
-    straight from a parsed model, so Stim's `^` decompositions reach the
+    `..._edges`, `..._correlations`, `..._detector_coords`: edge-list view in
+    `moonlab_uf_decoder_new()` layout. Non-graphlike components are counted and
+    reported.
+  - `moonlab_dem_make_uf_decoder`: builds a plain or correlated decoder
+    directly from a parsed model, so Stim's `^` decompositions reach the
     two-pass correlated decoder as correlation links.
 
-`src/backends/clifford/pauli_frame.h` -- 2 symbols, plus two additive
-`pf_op_kind_t` enumerators:
+`src/backends/clifford/pauli_frame.h` (2 symbols, plus two additive
+`pf_op_kind_t` enumerators):
 
   - `pauli_frame_batch_sample_circuit_ex`,
-    `pauli_frame_batch_sample_detectors_ex` -- the existing samplers plus a
+    `pauli_frame_batch_sample_detectors_ex`: existing samplers extended with a
     channel-argument table. The original entry points delegate to these and
-    are unchanged.
-  - `PF_OP_PAULI_CHANNEL_1 = 17` and `PF_OP_PAULI_CHANNEL_2 = 18` extend
+    remain unchanged.
+  - `PF_OP_PAULI_CHANNEL_1 = 17` and `PF_OP_PAULI_CHANNEL_2 = 18`: extend
     `pf_op_kind_t` additively; values 0..16 keep their numbers, and
-    `pf_circuit_op_t` keeps its layout, so the JS binding's mirrored
-    `PfOpKind` and every existing op array stay valid. The channel ops carry
-    the base index of their probabilities in the table in
-    `pf_circuit_op_t::p`, which is why no struct field was added.
+    `pf_circuit_op_t` keeps its layout, so the JS binding's mirrored `PfOpKind`
+    and existing op arrays remain valid. The channel ops store the base index
+    of their probabilities in `pf_circuit_op_t::p`, avoiding any struct field
+    addition.
 
-@stability beta for all thirty-seven: the signatures are frozen by the ABI
-policy above, and the tier will move once the format coverage has had a
+All thirty-seven symbols carry `@stability beta`; their signatures are frozen
+under the ABI policy above, and their tier will advance after an initial
 release in the field.
 
 ### ABI 0.9.0 and 1.0.0 (v1.4.0) additions
@@ -285,81 +280,83 @@ server-side `QRNG` verb draws from the stable `moonlab_qrng_bytes` release
 path and fails closed; no existing signature or wire format changed.
 
 `src/algorithms/vqe.h` (quantum-geometry verbs and the custom-ansatz
-constructor; all additive, no existing signature changed):
+constructor; all additive, with no existing signature changed):
 
-  - `vqe_compute_berry_curvature(solver, parameters, berry_out)` --
-    the antisymmetric imaginary half of the quantum geometric tensor,
-    `F_ij = -2 Im[<d_i psi|d_j psi> - <d_i psi|psi><psi|d_j psi>]`,
-    sharing the exact analytic derivatives of `vqe_compute_qgt`.
-  - `vqe_create_custom_ansatz(num_qubits, num_parameters, apply,
-    user_data)` + the `vqe_custom_ansatz_fn` callback typedef --
-    constructs a `VQE_ANSATZ_CUSTOM` ansatz from a caller-supplied
-    circuit. `vqe_apply_ansatz` routes to it, so the whole ideal-state
-    surface (`vqe_compute_energy`, `vqe_compute_gradient`, `vqe_solve`,
-    `vqe_compute_qgt`, `vqe_compute_berry_curvature`) accepts it. The
-    geometric verbs differentiate a custom circuit by central
-    differences, since its gate structure is opaque to the library.
-    `vqe_apply_ansatz_noisy` routes to the callback too, handing it the
-    noise model and entropy source: the callback owns its gate sequence,
-    so it is the only place the per-gate error channels can be
-    interleaved correctly.
+  - `vqe_compute_berry_curvature(solver, parameters, berry_out)`: the
+    antisymmetric imaginary half of the quantum geometric tensor,
+    `F_ij = -2 Im[<d_i psi|d_j psi> - <d_i psi|psi><psi|d_j psi>]`, sharing the
+    exact analytic derivatives of `vqe_compute_qgt`.
+  - `vqe_create_custom_ansatz(num_qubits, num_parameters, apply, user_data)`
+    and the `vqe_custom_ansatz_fn` callback typedef: constructs a
+    `VQE_ANSATZ_CUSTOM` ansatz from a caller-supplied circuit.
+    `vqe_apply_ansatz` routes to it, so the full ideal-state surface
+    (`vqe_compute_energy`, `vqe_compute_gradient`, `vqe_solve`,
+    `vqe_compute_qgt`, `vqe_compute_berry_curvature`) accepts it. The geometric
+    verbs differentiate a custom circuit by central differences because its
+    gate structure is opaque to the library. `vqe_apply_ansatz_noisy` also
+    routes to the callback, passing the noise model and entropy source because
+    the callback owns its gate sequence and is the only location where per-gate
+    error channels can be interleaved.
   - `vqe_apply_single_qubit_noise(state, qubit, noise, entropy)` and
-    `vqe_apply_two_qubit_noise(state, q1, q2, noise, entropy)` -- the
-    exact channel composition the built-in noisy ansaetze apply after
-    each gate, exposed so a custom circuit reproduces built-in noise
-    semantics rather than approximating them. No-ops when `noise` is
-    NULL, so one circuit body serves the ideal and the noisy path.
+    `vqe_apply_two_qubit_noise(state, q1, q2, noise, entropy)`: the exact
+    channel composition that the built-in noisy ansaetze apply after each gate,
+    exposed so a custom circuit reproduces built-in noise semantics. Both are
+    no-ops when `noise` is NULL, allowing a single circuit body to serve both
+    the ideal and noisy paths.
 
-`src/algorithms/quantum_geometry/qgt.h` (pointwise two-band geometry;
-all additive, no existing signature changed):
+`src/algorithms/quantum_geometry/qgt.h` (pointwise two-band geometry; all
+additive, with no existing signature changed):
 
-  - `qgt_dsigma_metric_curvature(d, dx, dy, g, omega_xy)` -- closed-form,
+  - `qgt_dsigma_metric_curvature(d, dx, dy, g, omega_xy)`: closed-form,
     gauge-free lower-band Fubini-Study metric and Berry curvature of
     `H(k) = d(k).sigma` from the analytic `d` and its momentum gradients.
-    Machine-precision: no eigenvector, no finite difference.
-  - `qgt_curvature_at(sys, k, dk, g, omega_xy)` -- the same tensor for any
+    Machine-precision evaluation requires neither eigenvector decomposition nor
+    finite differences.
+  - `qgt_curvature_at(sys, k, dk, g, omega_xy)`: the same tensor for any
     2-band Bloch callback via the projector trace
-    `Q = Tr[P- dH_mu P+ dH_nu]/(DeltaE)^2`, with `dH` from a central
-    difference of the Hamiltonian. Gauge-free, `O(dk^2)`-accurate.
+    `Q = Tr[P- dH_mu P+ dH_nu]/(DeltaE)^2`, with `dH` from a central difference
+    of the Hamiltonian (gauge-free and `O(dk^2)`-accurate).
   - `qgt_set_dsigma(sys, f)`, `qgt_dsigma_at(sys, k, d, dx, dy)`,
-    `qgt_exact_curvature_at(sys, k, g, omega_xy)` + the `qgt_dsigma_fn`
-    callback typedef -- the analytic d-vector a system may carry, and the
-    routed exact path. `qgt_model_qwz` and `qgt_model_haldane` populate it
-    at construction, so the closed form is reachable from a model handle
-    without the caller re-deriving `d(k)`. A system with no analytic
-    d-vector returns `-3` from both accessors.
-  - `qgt_create_dsigma(bloch, dsigma, user)` -- `qgt_create` plus
-    `qgt_set_dsigma` in one call, so an FFI consumer does not hold the
-    handle across two calls and unwind the first on the second's failure.
+    `qgt_exact_curvature_at(sys, k, g, omega_xy)`, and the `qgt_dsigma_fn`
+    callback typedef: the analytic d-vector a system may carry and its routed
+    exact path. `qgt_model_qwz` and `qgt_model_haldane` populate it at
+    construction so that the closed form is reachable from a model handle
+    without re-deriving `d(k)`. A system without an analytic d-vector returns
+    `-3` from both accessors.
+  - `qgt_create_dsigma(bloch, dsigma, user)`: combines `qgt_create` and
+    `qgt_set_dsigma` in one call, avoiding multi-step handle unwinding in FFI
+    consumers.
 
-Both entry points return `-2` at a band touching, tested relative to the
-scale of their inputs (`1e-12` times the Hamiltonian trace scale, matching
-the module's existing `lower_eigvec_2x2` threshold, or `1e-12` times the L1
-scale of `d` and its gradients).
+Both entry points return `-2` at a band touching, tested relative to the scale
+of their inputs (`1e-12` times the Hamiltonian trace scale, matching the
+module's existing `lower_eigvec_2x2` threshold, or `1e-12` times the L1 scale
+of `d` and its gradients).
 
 `src/applications/moonlab_export.h` (ABI 0.7.0) promotes six of these to the
-committed downstream surface, so QGTL, libirrep, and SbNN reach the quantum
-geometry over FFI without marshalling an opaque handle:
+committed downstream surface, enabling QGTL, libirrep, and SbNN to call the
+quantum-geometry routines over FFI without marshaling an opaque handle:
 
-  - `moonlab_vqe_qgt(solver, parameters, qgt_out, num_parameters)` --
-    the Fubini-Study metric, written **row-major**: element (i, j) at index
-    `i * num_parameters + j`. The matrix is symmetric so the layout is its
-    own transpose, but the index formula is the committed contract. This is
-    the entry the Eshkol custom-VJP tape node binds against.
-  - `moonlab_vqe_berry_curvature(...)` -- same shape, the curvature half.
-  - `moonlab_vqe_natural_gradient(solver, parameters, gradient,
-    regularization, direction_out, num_parameters)`.
+  - `moonlab_vqe_qgt(solver, parameters, qgt_out, num_parameters)`: the
+    Fubini-Study metric, written in **row-major** order with element (i, j) at
+    index `i * num_parameters + j`. Although the matrix is symmetric and equals
+    its own transpose, this index formula is the committed contract bound by
+    the Eshkol custom-VJP tape node.
+  - `moonlab_vqe_berry_curvature(...)`: same layout, computing the curvature
+    half.
+  - `moonlab_vqe_natural_gradient(solver, parameters, gradient, regularization,
+    direction_out, num_parameters)`.
   - `moonlab_dsigma_metric_curvature(d, dx, dy, g_out, omega_out)`.
   - `moonlab_qwz_curvature_at(m, k, g_out, omega_out)` and
     `moonlab_haldane_curvature_at(t1, t2, phi, m_stagger, k, g_out,
-    omega_out)` -- model parameters in, arrays out, following the ABI 0.6.0
-    topology one-shot convention exactly.
+    omega_out)`: model parameters in and arrays out, following the ABI 0.6.0
+    topology one-shot convention.
 
 All three VQE entries validate the caller's `num_parameters` against the
-solver's ansatz and return -1 / -2 / -3 for NULL argument / count mismatch /
+solver's ansatz and return -1, -2, or -3 for NULL argument, count mismatch, or
 internal failure, matching `moonlab_vqe_gradient`. The band-geometry entries
-pass through the module status codes: 0, -1 on a bad argument, -2 at a band
-touching. `tests/abi/test_moonlab_export_abi.c` dlopens and exercises all six.
+pass through the module status codes (0 on success, -1 on a bad argument, and
+-2 at a band touching). `tests/abi/test_moonlab_export_abi.c` dynamically loads
+and exercises all six.
 
 Everything else added in this cycle lands in `src/algorithms/vqe.h` and
 `src/algorithms/quantum_geometry/qgt.h`, which are version-pinned rather than
@@ -367,9 +364,9 @@ frozen.
 
 ### v1.0.3 additions
 
-Three modules grew runtime registries; eleven new public symbols.
-All are frozen by the v1.0 ABI policy below: new names and meanings
-are stable across the v1.x line.
+Three modules added runtime registries totaling eleven new public symbols, all
+frozen under the v1.0 ABI policy so that their names and meanings remain stable
+across the v1.x line.
 
 `scheduler.h`:
   - `moonlab_scheduler_set_completion_hook(fn, ctx)` + the
@@ -426,16 +423,15 @@ arc, all frozen under the same v1.x ABI policy:
   - `moonlab_audit_buffer_len(buf)`
   - `moonlab_audit_buffer_drops(buf)`
   - `moonlab_audit_buffer_reset_drops(buf)`
-    + the `moonlab_audit_buffer_t` struct (caller-owned storage +
-      caller-owned slots block; capacity does NOT need to be a
-      power of two -- mutex-guarded ring uses `% capacity`).
-    + struct layout includes a `pthread_mutex_t lock` and an
-      `_Atomic int state` field added in v1.0.5; do NOT rely on
-      the layout being identical across patch versions, since the
-      mutex/state are implementation details.  Treat the struct
-      as caller-allocated opaque storage and access it ONLY via
-      the public API.  Caller MUST zero-initialise the struct
-      before the first `init()` (e.g. `audit_buffer_t b = {0};`).
+    + the `moonlab_audit_buffer_t` struct (caller-owned storage and
+      caller-owned slots block; capacity does not need to be a power of two
+      because the mutex-guarded ring uses `% capacity`).
+    + struct layout includes a `pthread_mutex_t lock` and an `_Atomic int
+      state` field added in v1.0.5; callers must not rely on layout identity
+      across patch versions because the mutex and state fields are
+      implementation details. Treat the struct as caller-allocated opaque
+      storage accessed only via the public API, and zero-initialize the struct
+      before the first `init()` (for example, `audit_buffer_t b = {0};`).
 
 See `docs/EXTENSION_SURFACES.md` for the integration guide that
 shows each surface with C / Python / Rust / JavaScript snippets.
@@ -469,10 +465,10 @@ v1.1 SHOTS attribution extension and the additive v1.2 QRNG verb:
 Adding a new verb is a minor-version change.  Removing or renaming a
 verb is a major-version change.
 
-## Status code catalogues
+## Status code catalogs
 
-Each module defines an enum of return codes.  At v1.0 the following
-ranges are frozen:
+Each module defines an enum of return codes. At v1.0, the following ranges are
+frozen:
 
 | Range          | Module                        | Header                           |
 |----------------|-------------------------------|----------------------------------|
@@ -485,31 +481,30 @@ ranges are frozen:
 | `-501` ... `-507` | scheduler                  | `src/distributed/scheduler.h`    |
 | `-401` ... `-404` | decoder bench              | `src/applications/decoder_bench.h` |
 
-The full mapping is in `docs/reference/error-codes.md`.  Within 1.x,
-adding a new code in an existing range is additive; changing the
-meaning of an existing code is a v2.0-only operation.
+The full mapping is in `docs/reference/error-codes.md`. Within 1.x, adding a
+new code in an existing range is additive, whereas changing the meaning of an
+existing code is a v2.0-only operation.
 
-## What's NOT covered
+## Scope exclusions
 
-The contract intentionally does NOT cover:
+The contract excludes the following items:
 
-- **Internal struct layouts**.  Every opaque pointer
-  (`moonlab_ca_mps_t`, `moonlab_control_server_t`, etc.) is opaque
-  even within 1.x.  Inspecting via sizeof or pointer arithmetic is
-  undefined.
-- **Performance characteristics**.  Algorithmic complexity bounds
-  documented in the header @brief blocks are guidance, not promises;
-  moonlab may choose a slower-asymptotic-better-constant
-  implementation if it gives faster wall-clock on the realistic
-  workload.
-- **Behaviour under undocumented inputs**.  Passing a NULL where the
-  doc says "must be non-NULL" is undefined.
-- **Opt-in build flags**.  `QSIM_ENABLE_LIBIRREP`, `QSIM_ENABLE_MPI`,
+- **Internal struct layouts:** Every opaque pointer (`moonlab_ca_mps_t`,
+  `moonlab_control_server_t`, and similar handles) remains opaque within 1.x;
+  inspecting via `sizeof` or pointer arithmetic is undefined.
+- **Performance characteristics:** Algorithmic complexity bounds documented in
+  header `@brief` blocks are guidance rather than guarantees; moonlab may
+  select an implementation with better constant factors when it yields lower
+  wall-clock latency on realistic workloads.
+- **Behavior under undocumented inputs:** Passing `NULL` where documentation
+  requires a non-NULL pointer is undefined.
+- **Opt-in build flags:** `QSIM_ENABLE_LIBIRREP`, `QSIM_ENABLE_MPI`,
   `QSIM_ENABLE_TLS`, `QSIM_ENABLE_CUDA`, `QSIM_ENABLE_OPENCL`,
-  `QSIM_ENABLE_VULKAN`, `QSIM_ENABLE_CUQUANTUM`, `QSIM_ENABLE_ESHKOL`,
-  `QSIM_WERROR` may change default value or be renamed across 1.x.
-- **Environment variables**.  `MOONLAB_CONTROL_LOG`,
-  `MOONLAB_CONTROL_LOG_FORMAT` are guidance; values may be widened.
+  `QSIM_ENABLE_VULKAN`, `QSIM_ENABLE_CUQUANTUM`, `QSIM_ENABLE_ESHKOL`, and
+  `QSIM_WERROR` may change default values or be renamed across 1.x.
+- **Environment variables:** `MOONLAB_CONTROL_LOG` and
+  `MOONLAB_CONTROL_LOG_FORMAT` are guidance, and their accepted values may be
+  widened.
 
 ## Deprecation policy
 
@@ -538,18 +533,17 @@ mechanism (Python `DeprecationWarning`, Rust `#[deprecated]`, JS
 | Rust     | `moonlab` + `moonlab-sys` crates  | follows the package version (1.4.0) |
 | JS       | `@tsotchkecorp/moonlab`           | follows the package version (1.4.0) |
 
-Each binding crate/package revs alongside the C library's package version
-(currently 1.4.0) and stays within the same 1.x compatibility line as the
-stable C ABI (currently 1.0.0). Breaking changes in the language idiom of a
-single binding (e.g. switching Rust's `Vec<f64>` to `Box<[f64]>`) are
-allowed but rare; each binding's CHANGELOG records them with semver
-discipline.
+Each binding crate or package advances alongside the C library's package
+version (currently 1.4.0) and stays within the same 1.x compatibility line as
+the stable C ABI (currently 1.0.0). Breaking changes in the language idiom of a
+single binding (for example, switching Rust's `Vec<f64>` to `Box<[f64]>`) are
+allowed but rare, and each binding's CHANGELOG records them under semantic
+versioning discipline.
 
 ## See also
 
-- `docs/PARITY_MATRIX.md` -- which capability is wired through which
-  binding
-- `docs/CONTROL_PLANE.md` -- wire protocol reference + ops runbook
-- `docs/reference/error-codes.md` -- per-module status code listing
-- `docs/INTEGRATION_libirrep_SbNN.md` -- v1.0 commitment for the two
-  optional sibling-library bridges
+- `docs/PARITY_MATRIX.md`: capability coverage across bindings
+- `docs/CONTROL_PLANE.md`: wire protocol reference and operations runbook
+- `docs/reference/error-codes.md`: per-module status code listing
+- `docs/INTEGRATION_libirrep_SbNN.md`: v1.0 commitment for the two optional
+  sibling-library bridges

@@ -1,11 +1,10 @@
 # Gate reference
 
-Quick reference for Moonlab's state-vector gate API.  Every entry
-pins the C symbol to the declaration in
-[`src/quantum/gates.h`](../../src/quantum/gates.h); every signature
-takes a quantum_state_t pointer and returns a qs_error_t status code
-(see [error-codes.md](error-codes.md) for the return-code convention).
-Mathematical conventions match
+Moonlab's state-vector gate API is declared in
+[`src/quantum/gates.h`](../../src/quantum/gates.h), where every gate
+function accepts a `quantum_state_t` pointer and returns a `qs_error_t`
+status code (see [error-codes.md](error-codes.md) for the return-code
+convention). Mathematical conventions match
 [Quantum gates (concepts)](../../documents/concepts/quantum-gates.md).
 
 ## Single-qubit gates
@@ -87,7 +86,7 @@ gate_cy(state, control, target);
 $$\text{CZ} = \begin{pmatrix} 1 & 0 & 0 & 0 \\ 0 & 1 & 0 & 0 \\ 0 & 0 & 1 & 0 \\ 0 & 0 & 0 & -1 \end{pmatrix}$$
 
 `gate_cz` in `src/quantum/gates.h` is symmetric between its two qubit
-arguments: $\mathrm{CZ}(a, b) = \mathrm{CZ}(b, a)$.
+arguments, satisfying $\mathrm{CZ}(a, b) = \mathrm{CZ}(b, a)$.
 
 ```c
 gate_cz(state, control, target);
@@ -102,7 +101,7 @@ gate_swap(state, qubit1, qubit2);
 ```
 
 `gate_swap` in `src/quantum/gates.h` decomposes into three alternating
-`gate_cnot` applications: $\text{SWAP} = \text{CNOT}(a,b) \cdot \text{CNOT}(b,a) \cdot \text{CNOT}(a,b)$.
+`gate_cnot` applications, namely $\text{SWAP} = \text{CNOT}(a,b) \cdot \text{CNOT}(b,a) \cdot \text{CNOT}(a,b)$.
 
 ### Controlled rotations
 
@@ -144,8 +143,6 @@ int controls[] = {0, 1, 2, 3};
 gate_mcx(state, controls, 4 /* num_controls */, 5 /* target */);
 gate_mcz(state, controls, 4, 5);
 ```
-
-Declared in `src/quantum/gates.h` as `gate_mcx` and `gate_mcz`.
 
 ## Quantum Fourier transform
 
@@ -221,11 +218,11 @@ QuantumState.
 
 ## See also
 
-- [Quantum gates (concepts)](../../documents/concepts/quantum-gates.md) -- full
+- [Quantum gates (concepts)](../../documents/concepts/quantum-gates.md): full
   mathematical treatment.
-- [C API: gates header](../../src/quantum/gates.h) -- canonical
+- [C API: gates header](../../src/quantum/gates.h): canonical
   signatures.
-- [Python API: core](../../documents/api/python/core.md) -- Python wrapper
+- [Python API: core](../../documents/api/python/core.md): Python wrapper
   surface.
-- [Error codes](error-codes.md) -- meaning of the error values defined
+- [Error codes](error-codes.md): meaning of the error values defined
   in `src/quantum/state.h`.

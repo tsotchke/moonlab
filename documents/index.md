@@ -1,16 +1,16 @@
 # Moonlab Quantum Simulator
 
-A high-performance quantum computing simulation library designed for researchers, developers, and educators in quantum information science. Moonlab provides dense state-vector simulation up to ~32 qubits on a single node with hardware-accelerated performance on Apple Silicon, distributed CUDA/MPI state-vector sharding to go beyond the single-node ceiling, comprehensive algorithm implementations, and bindings for Python, Rust, and JavaScript.
+Moonlab is a quantum computing simulation library designed for researchers, developers, and educators in quantum information science. It provides dense state-vector simulation up to ~32 qubits on a single node with hardware-accelerated execution on Apple Silicon, distributed CUDA/MPI state-vector sharding beyond the single-node ceiling, algorithm implementations, and bindings for Python, Rust, and JavaScript.
 
 ## Key Features
 
 - **High-Fidelity Simulation**: Full state-vector simulation with double-precision complex amplitudes
-- **~32-Qubit Single-Node Capacity, More with Sharding**: Dense single-node simulation up to $2^{32}$ basis states; distributed CUDA/MPI sharding (`P` ranks add $\log_2 P$ qubits) scales beyond 32 qubits
-- **Bell Inequality Verification**: CHSH parameter $S = 2\sqrt{2} \approx 2.828$, demonstrating genuine quantum correlations
-- **Hardware Acceleration**: Metal GPU acceleration for Apple Silicon (M1-M4), SIMD optimizations (AVX-512, NEON)
-- **Comprehensive Algorithms**: Grover's search, VQE, QAOA, QPE, DMRG, and tensor network methods
+- **Single-Node and Sharded Capacity**: Dense single-node simulation up to $2^{32}$ basis states, with distributed CUDA/MPI sharding (`P` ranks add $\log_2 P$ qubits) scaling beyond 32 qubits
+- **Bell Inequality Verification**: CHSH parameter $S = 2\sqrt{2} \approx 2.828$ for maximally entangled states
+- **Hardware Acceleration**: Metal GPU acceleration for Apple Silicon (M1-M4) and SIMD optimizations (AVX-512, NEON)
+- **Quantum Algorithms**: Grover's search, VQE, QAOA, QPE, DMRG, and tensor network methods
 - **Multi-Language Support**: C core with Python, Rust, and JavaScript/WebAssembly bindings
-- **Distributed Computing**: MPI-based distributed simulation for large-scale computations
+- **Distributed Computing**: MPI-based distributed simulation for multi-node workloads
 
 ## Quick Navigation
 
@@ -30,22 +30,22 @@ A high-performance quantum computing simulation library designed for researchers
 <div class="grid-container">
 
 ### C Library
-The core simulation engine. Optimal for performance-critical applications and embedded systems.
+The C library implements the core simulation engine for performance-critical applications and embedded systems.
 - [C API Reference](api/c/index.md)
 - [Building from Source](guides/building-from-source.md)
 
 ### Python
-High-level interface with NumPy integration and PyTorch quantum layers.
+The Python package provides a high-level interface with NumPy integration and PyTorch quantum layers.
 - [Python API Reference](api/python/index.md)
 - [Quantum ML Module](api/python/ml.md)
 
 ### Rust
-Safe, ergonomic bindings with full ownership semantics.
+The Rust crate provides memory-safe bindings with standard ownership semantics.
 - [Rust API Reference](api/rust/index.md)
 - [Terminal UI Application](api/rust/moonlab-tui.md)
 
 ### JavaScript
-WebAssembly-compiled core with React and Vue components.
+The JavaScript packages provide a WebAssembly-compiled core alongside React and Vue components.
 - [JavaScript API Reference](api/javascript/index.md)
 - [Visualization Library](api/javascript/viz.md)
 
@@ -63,10 +63,10 @@ WebAssembly-compiled core with React and Vue components.
 
 ## Performance Highlights
 
-- **State-Vector Operations**: Up to 40× speedup with Metal GPU acceleration
-- **Grover's Algorithm**: Batch processing of 76 parallel searches on M2 Ultra
-- **Tensor Networks**: DMRG sweeps with bond dimension $\chi = 256$ in real-time
-- **Memory Efficiency**: 64-byte aligned allocations for optimal SIMD/AMX performance
+- **State-Vector Operations**: Up to 40× speedup with Metal GPU acceleration relative to CPU execution (actual speedup depends on qubit count and hardware)
+- **Grover's Algorithm**: Batch execution of 76 parallel searches on Apple M2 Ultra
+- **Tensor Networks**: DMRG sweeps with bond dimension $\chi = 256$
+- **Memory Alignment**: 64-byte aligned allocations for SIMD and AMX execution
 
 ## Mathematical Foundations
 

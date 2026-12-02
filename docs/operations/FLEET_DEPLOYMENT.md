@@ -1,22 +1,22 @@
 # Moonlab Fleet Deployment
 
-> **Audience:** SREs rolling Moonlab Community Edition (or a private
-> overlay built on it) onto many hosts.  This document focuses on
-> the multi-replica concerns that the single-node `RUNBOOK.md` does
-> not cover.
+> **Audience:** SREs deploying Moonlab Community Edition (or a private
+> overlay built on it) across multiple hosts. This guide covers the
+> multi-replica operational concerns outside the scope of the single-node
+> `RUNBOOK.md`.
 >
 > **In scope:** N-replica control plane behind a load balancer,
 > secret distribution to a fleet, image registry workflow,
-> per-replica observability, fleet-wide rate-limit semantics,
+> per-replica observability, fleet-wide rate-limit semantics, and
 > rolling upgrades.
 >
-> **Not in scope:** the live-hardware (QGTL) path; live calibration
-> scrapers; per-tenant billing implementation.  Those live in the
+> **Not in scope:** the live-hardware (QGTL) path, live calibration
+> scrapers, and per-tenant billing implementation, which reside in the
 > private overlay that consumes the public hooks documented here.
 
 ## 1. Topology
 
-The standard multi-node Moonlab deployment looks like this:
+A multi-node Moonlab deployment follows the architecture below:
 
 ```
                               +--------------------+
@@ -45,15 +45,11 @@ The standard multi-node Moonlab deployment looks like this:
                    +--------------------+
 ```
 
-Every control-plane replica is **independent** -- they share no
-state beyond what their backing overlay services hold.  This is
-intentional: a control plane is a stateless compute node.  All
-tenant state lives in the overlay layer.
+Every control-plane replica operates independently and shares no state beyond what its backing overlay services hold. Because each control-plane instance is a stateless compute node, all tenant state resides in the overlay layer.
 
-## 2. Building the image
+## 2. Container Image Build and Registry Workflow
 
-The reference Dockerfile builds a self-contained binary against
-Debian 12 slim.  From the repo root:
+The reference Dockerfile builds a self-contained binary against Debian 12 slim. From the repository root:
 
 ```bash
 docker build -f deploy/docker/Dockerfile.control-plane \
@@ -89,9 +85,9 @@ image:
   digest:     "sha256:..."
 ```
 
-## 3. Secret distribution
+## 3. Secret Distribution
 
-Four distinct secrets must reach every replica:
+Every replica requires the following secrets:
 
 | Secret                       | Where it lives in the image           | Rotated by              |
 |------------------------------|---------------------------------------|-------------------------|
@@ -100,7 +96,7 @@ Four distinct secrets must reach every replica:
 | (optional) `clients-ca.crt`  | `/etc/moonlab/clients-ca.crt`         | client-CA rotation      |
 | (optional) overlay creds     | overlay-defined                       | overlay-defined         |
 
-In Kubernetes, two Secrets back this:
+In Kubernetes, these credentials are supplied through Secret objects:
 
 ```bash
 kubectl create secret generic moonlab-hmac \
@@ -137,53 +133,38 @@ kubectl rollout restart deployment/moonlab-control-plane
 kubectl rollout status  deployment/moonlab-control-plane
 ```
 
-The old secret is honored until the last old-image pod terminates (`src/control/control_plane.c`).
-Plan a 30-second overlap window for in-flight requests; clients
-that re-use a stale secret receive `MOONLAB_CONTROL_REJECTED` (ERR -405) and must reconnect.
+The old secret remains valid until the last old-image replica terminates (`src/control/control_plane.c`). Plan a 30-second overlap window for in-flight requests, because clients that reuse a stale secret receive `MOONLAB_CONTROL_REJECTED` (ERR -405) and must reconnect.
 
-## 4. Per-replica state vs shared state
+## 4. Per-Replica and Shared State
 
-Moonlab v1.0.3 has these stateful surfaces in the control plane (`src/control/control_plane.c`):
+Moonlab v1.0.3 exposes the following stateful surfaces in the control plane (`src/control/control_plane.c`):
 
-| Surface                   | Per-replica or shared?            | Implication for fleet     |
+| Surface                   | Scope                             | Implication for fleet     |
 |---------------------------|-----------------------------------|---------------------------|
 | HMAC shared secret        | Per-replica copy of the same blob | Identical via Secret      |
 | TLS server cert           | Per-replica copy                  | Identical via Secret      |
 | Active worker counter     | Per-replica                       | Cap N applies per replica |
-| Per-IP rate limiter       | Per-replica                       | See "rate-limit math"     |
+| Per-IP rate limiter       | Per-replica                       | See "Rate-Limit Scaling"  |
 | Per-tenant admission      | Overlay-defined                   | Must consult shared store |
 | Tenant identity (AUTH)    | Stateless on the moonlab side     | Free                      |
-| Completion hook output    | Overlay-defined                   | Must ship to shared sink  |
+| Completion hook output    | Overlay-defined                   | Must forward to a shared sink |
 
-### Rate-limit math
+### Rate-Limit Scaling
 
-The per-IP token bucket (`src/utils/token_bucket.h`, `src/control/control_plane.c`) lives in process memory.  With N replicas:
+The per-IP token bucket (`src/utils/token_bucket.h`, `src/control/control_plane.c`) lives in process memory. With N replicas:
 
 - Effective per-IP burst capacity = N * burst (`--rate-limit-burst` in `tools/moonlab-control-server.c` / Helm key controlPlane.rateLimitBurst in `deploy/helm/moonlab/values.yaml`).
 - Effective per-IP refill rate = N * rate_rps (`--rate-limit-rps` in `tools/moonlab-control-server.c` / Helm key controlPlane.rateLimitRps in `deploy/helm/moonlab/values.yaml`).
 
-This is intentional: a tenant's burst budget scales with the fleet
-size, which is desirable for legitimate clients hitting the load
-balancer.  If you need a strict fleet-wide cap, install an
-admission hook (`moonlab_control_server_set_admission_hook` in `src/control/control_plane.h`, Section 5) backed by a shared store (Redis,
-etcd, your billing service).
+This design allows a tenant's burst budget to scale with fleet size, which accommodates legitimate clients behind a load balancer. If a strict fleet-wide cap is required, install an admission hook (`moonlab_control_server_set_admission_hook` in `src/control/control_plane.h`, Section 5) backed by a shared store (such as Redis, etcd, or a billing service).
 
-### Concurrent-cap math
+### Concurrency-Cap Scaling
 
-The `--max-concurrent` flag in `tools/moonlab-control-server.c` (configured via Helm key controlPlane.maxConcurrent in `deploy/helm/moonlab/values.yaml` and `moonlab_control_server_set_max_concurrent` in `src/control/control_plane.h`) caps in-flight jobs per replica.
-With three replicas at maxConcurrent=32, the fleet handles
-96 simultaneous jobs.  Memory budget on a single host is bounded
-by the *replica* cap, not the fleet cap; consult
-`docs/operations/RUNBOOK.md` Section 9 for sizing.
+The `--max-concurrent` flag in `tools/moonlab-control-server.c` (configured via Helm key controlPlane.maxConcurrent in `deploy/helm/moonlab/values.yaml` and `moonlab_control_server_set_max_concurrent` in `src/control/control_plane.h`) caps in-flight jobs per replica. With three replicas at `maxConcurrent=32`, the fleet handles 96 simultaneous jobs. Because memory usage on a single host is bounded by the replica cap rather than the fleet cap, consult `docs/operations/RUNBOOK.md` Section 9 for sizing.
 
-## 5. Tenant table + admission hook
+## 5. Tenant Table and Admission Hook
 
-The admission hook (`docs/EXTENSION_SURFACES.md` Section 6 and
-`docs/operations/RUNBOOK.md` Section 5) is the fleet-wide
-enforcement point.  The hook itself lives **per replica** -- the
-overlay installs it via `moonlab_control_server_set_admission_hook`
-when the daemon boots.  Inside the hook, the overlay queries
-fleet-shared state:
+The admission hook (`docs/EXTENSION_SURFACES.md` Section 6 and `docs/operations/RUNBOOK.md` Section 5) serves as the fleet-wide enforcement point. The hook executes per replica, and the overlay installs it via `moonlab_control_server_set_admission_hook` at daemon startup. Inside the hook, the overlay queries fleet-shared state:
 
 ```c
 int my_admission(const char *tenant_id, const char *verb,
@@ -201,14 +182,11 @@ int my_admission(const char *tenant_id, const char *verb,
 }
 ```
 
-Distribute the shared store as a sidecar (Redis on the same node)
-or as a cluster service.  Each replica connects to it
-independently; concurrent decrements are the overlay's problem.
+Distribute the shared store as a sidecar (Redis on the same node) or as a cluster service. Each replica connects to it independently, and the overlay is responsible for synchronizing concurrent decrements.
 
 ## 6. Observability
 
-Every replica's Prometheus exporter emits the metrics enumerated in
-RUNBOOK Section 7.  Federate to a central Prometheus:
+Every replica's Prometheus exporter emits the metrics enumerated in RUNBOOK Section 7. Federate to a central Prometheus instance:
 
 ```yaml
 # central Prometheus prometheus.yml
@@ -222,9 +200,9 @@ scrape_configs:
         - moonlab-control-2.example:9090
 ```
 
-Or use kubernetes_sd for auto-discovery.
+Alternatively, configure `kubernetes_sd` for automatic target discovery.
 
-### Fleet alerts
+### Fleet Alerts
 
 Alerts built on the metrics exported by `tools/exporter/moonlab_control_exporter.py` and `src/control/control_plane.c`:
 
@@ -239,10 +217,9 @@ sum(rate(moonlab_control_rate_limited_total[5m])) > 10
 avg(moonlab_control_active_workers) > 0.8 * max_concurrent
 ```
 
-## 7. Rolling upgrade
+## 7. Rolling Upgrades
 
-The control plane has no on-disk state to migrate (`src/control/control_plane.h`), so a rolling
-upgrade is the standard Kubernetes rollout (`deploy/helm/moonlab/templates/control-plane.yaml`):
+Because the control plane has no on-disk state to migrate (`src/control/control_plane.h`), a rolling upgrade uses the standard Kubernetes rollout (`deploy/helm/moonlab/templates/control-plane.yaml`):
 
 ```bash
 # 1. Push the new image
@@ -257,19 +234,13 @@ helm upgrade moonlab ./deploy/helm/moonlab \
 kubectl rollout status deployment/moonlab-control-plane
 ```
 
-The default rolling strategy keeps `replicas - 1` pods serving while
-one pod restarts (`deploy/helm/moonlab/values.yaml`).  In-flight requests on the restarting pod are
-held until the request timeout fires (`--request-timeout` in `tools/moonlab-control-server.c` / Helm key controlPlane.requestTimeoutSec in `deploy/helm/moonlab/values.yaml`, backed by `moonlab_control_server_set_request_timeout` in `src/control/control_plane.h`)
-and then the connection closes with `MOONLAB_CONTROL_IO_ERROR` (ERR -403).  Tenants typically
-retry; their next connection reaches a healthy replica.
+The default rolling strategy keeps `replicas - 1` instances serving while one instance restarts (`deploy/helm/moonlab/values.yaml`). In-flight requests on the restarting instance are held until the request timeout expires (`--request-timeout` in `tools/moonlab-control-server.c` / Helm key controlPlane.requestTimeoutSec in `deploy/helm/moonlab/values.yaml`, backed by `moonlab_control_server_set_request_timeout` in `src/control/control_plane.h`), after which the connection closes with `MOONLAB_CONTROL_IO_ERROR` (ERR -403). Tenants typically retry, and their next connection reaches a healthy replica.
 
-For zero-cutoff upgrades, use blue/green: bring up a parallel
-deployment of the new version, drain traffic from the old set, then
-delete it.
+For zero-cutoff upgrades, use a blue/green strategy by bringing up a parallel deployment of the new version, draining traffic from the previous deployment, and deleting the previous deployment once drained.
 
-## 8. Validation procedure after a fleet rollout
+## 8. Post-Rollout Validation Procedure
 
-After every rollout, run this from a host that can reach the LB:
+After every rollout, run the following checks from a host that can reach the load balancer:
 
 ```bash
 # 1. HEALTH probe (unauth, hits LB)
@@ -292,10 +263,9 @@ If any check fails, roll back:
 helm rollback moonlab
 ```
 
-## 9. Capacity benchmarks per host
+## 9. Per-Host Capacity Benchmarks
 
-Validated on the moonlab smoke host (Apple M-series, 8-core arm64,
-2 GB free):
+Validated on the moonlab smoke host (Apple M-series, 8-core arm64, 2 GB free):
 
 | Workload                        | Per-replica throughput  | Latency P99 |
 |---------------------------------|-------------------------|-------------|
@@ -304,24 +274,22 @@ Validated on the moonlab smoke host (Apple M-series, 8-core arm64,
 | 28-qubit dense + 64 shots       | ~1 job/sec              | ~1 s        |
 | CA-MPS Heisenberg N=12 chi=64   | ~0.2 jobs/sec           | ~5 s        |
 
-Multiply by replica count for fleet throughput.  These are floor
-numbers under a single workload; mixed workloads bottleneck on
-memory at high qubit counts (see RUNBOOK §9).
+Multiply by replica count to estimate fleet throughput. These are floor numbers under a single workload, whereas mixed workloads bottleneck on memory at high qubit counts (see RUNBOOK §9).
 
-## 10. Failure-mode quick reference
+## 10. Failure-Mode Reference
 
 | Symptom on a replica          | Likely cause                              | First action                                  |
 |------------------------------|-------------------------------------------|-----------------------------------------------|
 | ERR -405 bad token spike     | HMAC drift between replicas               | Re-apply Secret, rolling restart              |
 | ERR -409 server busy spike   | One replica's `--max-concurrent` saturated | Add replica, raise `controlPlane.maxConcurrent`, or shed load |
 | TLS handshake failures        | Cert about to expire / drifted across LB  | Run cert-renew + rolling restart              |
-| Replica missing from metrics  | Pod fell out; LB still routes to it       | `kubectl describe pod ...` + `kubectl logs`   |
+| Replica missing from metrics  | Instance terminated while LB still routes to it | `kubectl describe pod ...` + `kubectl logs`   |
 | Replica accepting but slow    | Worker thread oversubscribed              | Check active_workers metric (`src/control/control_plane.c`) |
 
-## See also
+## Related Documentation
 
-- `docs/operations/RUNBOOK.md` -- single-node operational doc.
-- `docs/CONTROL_PLANE.md` -- wire protocol reference.
-- `docs/EXTENSION_SURFACES.md` -- overlay integration guide.
-- `COMMUNITY_EDITION.md` -- public / commercial product boundary.
-- `deploy/helm/moonlab/values.yaml` -- canonical k8s config knobs.
+- `docs/operations/RUNBOOK.md`: single-node operational runbook.
+- `docs/CONTROL_PLANE.md`: wire protocol reference.
+- `docs/EXTENSION_SURFACES.md`: overlay integration guide.
+- `COMMUNITY_EDITION.md`: public and commercial product boundary.
+- `deploy/helm/moonlab/values.yaml`: canonical Kubernetes configuration parameters.

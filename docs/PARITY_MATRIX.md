@@ -6,7 +6,7 @@ ABI 1.0.0 line.
 | Symbol | Meaning |
 |--------|---------|
 | ✅     | Full parity with the C surface |
-| ◐      | Partial -- see footnote |
+| ◐      | Partial (see footnote) |
 | ✗      | Not exposed in this binding (intentional) |
 
 ## Quantum core
@@ -118,193 +118,174 @@ ABI 1.0.0 line.
 ## Footnotes
 
 ¹ All four bindings expose the v0.10.0 stable-ABI DMRG energy entries
-(`moonlab_dmrg_tfim_energy`, `moonlab_dmrg_heisenberg_energy`).  JS
-additionally exposes `dmrgTFIMGroundState` from `tensor-network.ts`
-which returns the converged MPS handle plus a result struct via the
-internal `_dmrg_tfim_ground_state` entry.  Two-site DMRG with caller-
-supplied MPO is still C-only -- drop to `dmrg_ground_state` via FFI
-for that.
+(`moonlab_dmrg_tfim_energy`, `moonlab_dmrg_heisenberg_energy`). JS
+additionally exposes `dmrgTFIMGroundState` from `tensor-network.ts`, which
+returns the converged MPS handle plus a result struct via the internal
+`_dmrg_tfim_ground_state` entry. Two-site DMRG with a caller-supplied MPO
+remains C-only, requiring direct FFI invocation of `dmrg_ground_state`.
 
-² All four bindings expose the variational-D Clifford search: JS as
-`varDRun` in `ca-mps.ts`, Python as `ca_mps.var_d_run_v2`, Rust as
-`moonlab::ca_mps::var_d_run`.  The TS layer marshals the
-`ca_mps_var_d_alt_config_t` + `ca_mps_var_d_alt_result_t` structs into
-the WASM heap by hand (offsets pinned in the source).
+² All four bindings expose the variational-D Clifford search (`varDRun` in
+`ca-mps.ts`, `ca_mps.var_d_run_v2` in Python, and `moonlab::ca_mps::var_d_run`
+in Rust). The TypeScript layer marshals the `ca_mps_var_d_alt_config_t` and
+`ca_mps_var_d_alt_result_t` structs into the WASM heap manually (with offsets
+pinned in the source).
 
-³ `moonlab_ca_mps_sample_z` reaches all four bindings (C + Python +
-Rust + JS) on the v1.0 line.  JS calls `CaMps.sampleZ(numSamples,
-randomValues)` against the rebuilt WASM blob; integration test in
-`src/__tests__/ca-mps.integration.test.ts` checks Bell + GHZ_4 support.
+³ `moonlab_ca_mps_sample_z` reaches all four bindings (C, Python, Rust, and JS)
+on the v1.0 line. JS calls `CaMps.sampleZ(numSamples, randomValues)` against
+the rebuilt WASM blob, and the integration test in
+`src/__tests__/ca-mps.integration.test.ts` checks Bell and GHZ_4 support.
 
-⁴ JS binds the MPS state through `tensor-network.ts` but the
-adaptive-bond TDVP driver is in the separate `tdvp.ts` module.
+⁴ JS binds the MPS state through `tensor-network.ts`, whereas the adaptive-bond
+TDVP driver resides in the separate `tdvp.ts` module.
 
-⁵ The Bianco-Resta Chern marker (`chern_kpm_*` API) is exposed in both
-C++ and its Python and Rust bindings.  The current ceiling on the
-sparse-stencil backend is L = O(300) (~90 000 sites); the C-side
-`tests/performance/bench_chern_mosaic_hq.c` harness drives this directly
-and ships the canonical PRL-reproduction artefacts.  No Python or Rust
-driver currently re-implements the full PPM-emitting + manifest pipeline
-(hence Rust is marked with this footnote rather than a bare ✅).  JS is
-`✗` because the `chern_kpm_*` symbols are not in the WASM exports list
-(the kernel is heavy and not a browser-target).
+⁵ The Bianco-Resta Chern marker (`chern_kpm_*` API) is exposed in both C++ and
+its Python and Rust bindings. The current ceiling on the sparse-stencil backend
+is L = O(300) (~90 000 sites); the C-side
+`tests/performance/bench_chern_mosaic_hq.c` harness drives this directly and
+produces the canonical PRL-reproduction artifacts. Because no Python or Rust
+driver currently re-implements the full PPM-emitting and manifest pipeline,
+Rust is marked with this footnote. JS is `✗` because the `chern_kpm_*` symbols
+are omitted from the WASM exports list.
 
-⁶ libirrep bridge requires `-DQSIM_ENABLE_LIBIRREP=ON` at build time.
-Without it the bridge entries return `MOONLAB_LIBIRREP_NOT_BUILT = -201`
-deliberately (caller can always call -- not a stub).
+⁶ The libirrep bridge requires `-DQSIM_ENABLE_LIBIRREP=ON` at build time.
+Without it, the bridge entries return `MOONLAB_LIBIRREP_NOT_BUILT = -201`,
+allowing callers to link and invoke the symbols unconditionally.
 
-⁷ MPI state-vector requires `-DQSIM_ENABLE_MPI=ON` and an MPI runtime
-(OpenMPI / MPICH).  Python binds the full distributed surface through
+⁷ MPI state-vector partitioning requires `-DQSIM_ENABLE_MPI=ON` and an MPI
+runtime (OpenMPI or MPICH). Python binds the full distributed surface through
 `moonlab.distributed` (`DistributedContext`, `DistributedState`, gates,
-collective measurement) since v1.2 -- launch under `mpirun` with an
-MPI-enabled build; `is_mpi_available()` reports the build state and
-every entry raises `MpiUnavailableError` cleanly otherwise.  Rust and
-JS do not expose the MPI bridge: neither runtime (multi-threaded tokio
-/ V8 + WASM sandbox) cleanly co-hosts an MPI rank, and the WASM build
-has no MPI at all.
+collective measurement) since v1.2, launched under `mpirun` with an MPI-enabled
+build; `is_mpi_available()` reports the build state and every entry raises
+`MpiUnavailableError` otherwise. Rust and JS do not expose the MPI bridge
+because neither runtime (multi-threaded tokio or V8 with the WASM sandbox)
+co-hosts an MPI rank, and the WASM build has no MPI support.
 
-⁸ The JS control-plane client is Node-only -- browsers can't open raw
-TCP sockets, and the client-side implementation (including its TLS /
-mTLS / HMAC transport) has no server-hosting counterpart in JS at all.
-Use the WebSocket gateway for browser-side clients (see deploy/docker/
-or footnote ¹¹).
+⁸ The JS control-plane client is Node-only because browsers cannot open raw TCP
+sockets, and the JS binding provides no server-hosting counterpart to its
+client-side TLS, mTLS, and HMAC transport. Browser-side clients should use the
+WebSocket gateway (see `deploy/docker/` or footnote ¹¹).
 
-⁹ Rust wires the control-plane server's general lifecycle
-(`ControlPlaneServer::run` / `shutdown` / `set_rate_limit` /
-`set_request_timeout` / `set_max_concurrent`), client-side TLS and mTLS
+⁹ Rust binds the control-plane server's general lifecycle
+(`ControlPlaneServer::run`, `shutdown`, `set_rate_limit`,
+`set_request_timeout`, `set_max_concurrent`), client-side TLS and mTLS
 submission (`submit_circuit_tls`, `submit_circuit_mtls`), and HMAC-SHA3
-auth (`hmac_sha3_256`, `submit_circuit_auth_tenant`) -- all real, not
-stubs. What it does **not** yet bind is the *server*-side TLS listener
-config (C's `moonlab_control_server_use_tls`) or the admission hook
-(C's `moonlab_control_server_set_admission_hook`); both are Python-only
-today (`ControlPlaneServer.use_tls()`, `.set_admission_hook()`).
-Server-side Rust wrappers for both are in progress this cycle.
+authentication (`hmac_sha3_256`, `submit_circuit_auth_tenant`). Server-side TLS
+listener configuration (C's `moonlab_control_server_use_tls`) and the admission
+hook (C's `moonlab_control_server_set_admission_hook`) are currently
+Python-only (`ControlPlaneServer.use_tls()`, `.set_admission_hook()`), with
+Rust server-side wrappers in progress.
 
-¹⁰ `tools/exporter/moonlab_control_exporter.py` is a Python
-HTTP-bridge sidecar.  Exposed as a Docker image
-`moonlab/control-exporter:0.10.0`; see `deploy/docker/`.
+¹⁰ `tools/exporter/moonlab_control_exporter.py` is a Python HTTP-bridge
+sidecar, packaged as the Docker image `moonlab/control-exporter:0.10.0` (see
+`deploy/docker/`).
 
-¹¹ `tools/gateway/moonlab_websocket_gateway.py` (since v1.0)
-exposes the line protocol via WebSocket so browsers can submit
-circuits.  Same Python image is used in `deploy/docker/`.
+¹¹ `tools/gateway/moonlab_websocket_gateway.py` (since v1.0) exposes the line
+protocol over WebSocket so browsers can submit circuits, using the same Python
+image in `deploy/docker/`.
 
-¹² The compose stack in `deploy/docker/docker-compose.yml` builds and
-runs the control plane + exporter + Prometheus.
+¹² The compose stack in `deploy/docker/docker-compose.yml` builds and runs the
+control plane, exporter, and Prometheus.
 
-¹³ CUDA / OpenCL / Vulkan / cuQuantum compile under their respective
-`QSIM_ENABLE_*` opt-in flags, but **none has a dedicated hosted-CI lane**
-today -- `.github/workflows/ci.yml`'s `unix-matrix` job only builds the
-`linux-x64-lite`, `linux-x64-mpi`, `linux-x64-asan`, `macos-arm64-lite`,
-and `macos-arm64-mpi` configurations, none of which sets a GPU
-`QSIM_ENABLE_*` flag. The native CUDA state-vector backend (moonlab's
-own kernels, not cuQuantum) is validated out-of-band on a real Jetson
-Xavier via `scripts/run_mesh_release_smoke.sh` before every release;
-`.github/workflows/ci-jetson.yml` is wired for the same purpose inside
-GitHub Actions but is `workflow_dispatch`-only with no self-hosted
-runner currently enrolled. OpenCL, Vulkan, and cuQuantum have compile
-coverage only (they build as part of local/manual `QSIM_ENABLE_*`
-testing) and zero automated correctness coverage in CI as of this
-writing. Apple Metal builds and is exercised locally on macOS hosts but
-isn't part of hosted CI either.
+¹³ CUDA, OpenCL, Vulkan, and cuQuantum compile under their respective
+`QSIM_ENABLE_*` opt-in flags, but none has a dedicated hosted-CI lane because
+`.github/workflows/ci.yml`'s `unix-matrix` job builds only `linux-x64-lite`,
+`linux-x64-mpi`, `linux-x64-asan`, `macos-arm64-lite`, and `macos-arm64-mpi`,
+none of which sets a GPU `QSIM_ENABLE_*` flag. The native CUDA state-vector
+backend (moonlab's native kernels) is validated out-of-band on a physical
+Jetson Xavier via `scripts/run_mesh_release_smoke.sh` before every release;
+`.github/workflows/ci-jetson.yml` is configured for the same purpose inside
+GitHub Actions but is `workflow_dispatch`-only with no self-hosted runner
+currently enrolled. OpenCL, Vulkan, and cuQuantum have compile coverage only
+(through local or manual `QSIM_ENABLE_*` builds) and zero automated correctness
+coverage in CI. Apple Metal builds and runs locally on macOS hosts and is not
+part of hosted CI.
 
-¹⁴ `qgt_z2_invariant_pfaffian` (since v0.10.0) computes the Z_2
-invariant for any 4-band, time-reversal-symmetric model where S_z is
-not conserved, explicitly including non-zero Rashba coupling. However
-the only Kane-Mele model constructor in the header,
-`qgt_model_kane_mele`, still hard-rejects `lambda_r != 0` and returns
-NULL (`qgt.h:587`) -- the invariant machinery supports full Rashba, but
-there is currently no built-in way to construct a full-Rashba Kane-Mele
-system to feed it. Full Rashba is functional only for custom
-hand-built `qgt_system_n_t` instances, not the convenience constructor.
+¹⁴ `qgt_z2_invariant_pfaffian` (since v0.10.0) computes the Z_2 invariant for
+any 4-band, time-reversal-symmetric model where S_z is not conserved, including
+non-zero Rashba coupling. However, the only Kane-Mele model constructor in the
+header, `qgt_model_kane_mele`, rejects `lambda_r != 0` and returns NULL
+(`qgt.h:587`), so full Rashba coupling is functional only for custom hand-built
+`qgt_system_n_t` instances.
 
-¹⁵ `decoder_bench.h` defines five dispatcher slots:
-`MOONLAB_DECODER_GREEDY` and `MOONLAB_DECODER_MWPM_EXACT` are built-in;
+¹⁵ `decoder_bench.h` defines five dispatcher slots, of which
+`MOONLAB_DECODER_GREEDY` and `MOONLAB_DECODER_MWPM_EXACT` are built-in, whereas
 `MOONLAB_DECODER_SBNN`, `MOONLAB_DECODER_LIBIRREP_SS`, and
 `MOONLAB_DECODER_PYMATCHING` require an external library and return
-`MOONLAB_DECODER_NOT_BUILT` (-401) when it isn't linked. There is no
-belief-propagation (BP) decoder in the current tree. All four bindings
-expose the same five-slot dispatcher uniformly, so the binding-parity
-claim (✅) holds independent of which slots are actually built in a
-given configuration.
+`MOONLAB_DECODER_NOT_BUILT` (-401) when it is not linked. No belief-propagation
+(BP) decoder exists in the current tree. All four bindings expose the same
+five-slot dispatcher uniformly, so the binding-parity mark (✅) holds
+independent of which slots are built in a given configuration.
 
 ¹⁶ `moonlab_vqe_gradient`, `moonlab_vqe_set_allow_stochastic_gradient`, and
-`moonlab_vqe_set_allow_approximate_gradient` are wired end-to-end in `moonlab-sys`
-and exposed safely on `VqeSolver` (`gradient()`, `set_allow_stochastic_gradient()`,
-`set_allow_approximate_gradient()`) in `bindings/rust/moonlab/src/vqe.rs`.
+`moonlab_vqe_set_allow_approximate_gradient` are wired end-to-end in
+`moonlab-sys` and exposed safely on `VqeSolver` (`gradient()`,
+`set_allow_stochastic_gradient()`, `set_allow_approximate_gradient()`) in
+`bindings/rust/moonlab/src/vqe.rs`.
 
 ¹⁷ `@tsotchkecorp/moonlab-algorithms` is a lean WASM package built on
-`@tsotchkecorp/moonlab`: `Grover` executes oracle + diffusion iterations
+`@tsotchkecorp/moonlab`. `Grover` executes oracle and diffusion iterations
 natively inside WASM (`_grover_iteration` / `_grover_oracle` +
 `_grover_diffusion`) with zero per-iteration statevector copies, and `VQE`
 supports arbitrary N-qubit Pauli Hamiltonians and molecular presets (`H2`,
 `LiH`, `H2O`) delegated directly to WASM `PauliHamiltonian` and `VqeSolver`.
 It does not implement QAOA (use `QaoaSolver` from `@tsotchkecorp/moonlab`).
 
-¹⁸ The v1.2 VQE ergonomics -- `vqe_create_uccsd_ansatz`,
-`VQE_OPTIMIZER_QNG`, `vqe_optimizer_set_hyperparams`, string optimizer
-names -- are bound in Python (`VQE(ansatz='uccsd', optimizer='qng',
-learning_rate=..., ...)`) and JS (`VqeSolver.create(h, { ansatz:
-'uccsd', optimizer: 'qng', learningRate, beta1, beta2, epsilon,
-qngRegularization, maxIterations, tolerance })`).  Rust's `vqe.rs`
-still constructs only the hardware-efficient ansatz with the four
-legacy optimizers.
+¹⁸ The v1.2 VQE ergonomics (`vqe_create_uccsd_ansatz`, `VQE_OPTIMIZER_QNG`,
+`vqe_optimizer_set_hyperparams`, and string optimizer names) are bound in
+Python (`VQE(ansatz='uccsd', optimizer='qng', learning_rate=..., ...)`) and JS
+(`VqeSolver.create(h, { ansatz: 'uccsd', optimizer: 'qng', learningRate, beta1,
+beta2, epsilon, qngRegularization, maxIterations, tolerance })`), whereas
+Rust's `vqe.rs` currently constructs only the hardware-efficient ansatz with
+the four legacy optimizers.
 
-¹⁹ Every C noise channel takes the caller's uniform-[0, 1) draw as its
-trailing argument.  Python (`moonlab.noise`, seedable numpy Generator),
-Rust (`moonlab::noise`, explicit `random_value` parameter), and JS
-(`noise.ts`, optional trailing draw with a crypto-backed default) all
-pass it through correctly.  The composite `noise_model_t` +
-`noise_apply_model` device profile and `noise_readout_error` are bound
-in Python (`DeviceNoiseModel`, `ReadoutError`) and JS
-(`DeviceNoiseModel`, `readoutError`); Rust binds `readout_error` but
-not the composite `noise_model_t` surface.
+¹⁹ Every C noise channel takes the caller's uniform-[0, 1) draw as its trailing
+argument. Python (`moonlab.noise`, seedable numpy Generator), Rust
+(`moonlab::noise`, explicit `random_value` parameter), and JS (`noise.ts`,
+optional trailing draw with a crypto-backed default) all pass it through
+correctly. The composite `noise_model_t` + `noise_apply_model` device profile
+and `noise_readout_error` are bound in Python (`DeviceNoiseModel`,
+`ReadoutError`) and JS (`DeviceNoiseModel`, `readoutError`); Rust binds
+`readout_error` without the composite `noise_model_t` surface.
 
 ²⁰ The v1.2 Pauli-frame batch sampler
-(`pauli_frame_batch_sample_circuit` / `_sample_detectors`) and the
-union-find decoder (`moonlab_uf_decoder_new` / `_decode_batch`) are
-C + JS today (`pauli-frame.ts`, `uf-decoder.ts`; the WASM build
-compiles the scalar SIMD fallback and single-threaded fan-out).  The
-C-side benchmark drivers (`benchmarks/dominance/fronts/f3_*.py`) drive
-the native library directly over ctypes but no `moonlab.*` Python
-module or Rust wrapper exposes them yet.
+(`pauli_frame_batch_sample_circuit` / `_sample_detectors`) and the union-find
+decoder (`moonlab_uf_decoder_new` / `_decode_batch`) are bound in C and JS
+(`pauli-frame.ts`, `uf-decoder.ts`; the WASM build compiles the scalar SIMD
+fallback and single-threaded fan-out). The C-side benchmark drivers
+(`benchmarks/dominance/fronts/f3_*.py`) call the native library directly over
+ctypes, and no `moonlab.*` Python module or Rust wrapper exposes them yet.
 
 ²¹ Python's `moonlab.chemistry` (`Molecule`, `Hamiltonian`,
 `h2_sto3g_pauli_coeffs`) and `moonlab.error_mitigation` (`ZNE`, `PEC`,
-`MeasurementMitigation`) are Python-only conveniences over C entries.
-JS exposes the underlying molecular Hamiltonians directly
-(`PauliHamiltonian.h2 / .lih / .h2o`) but not the geometry-driven
-`Molecule` surface or the mitigation estimators.
+`MeasurementMitigation`) are Python-only conveniences over C entries. JS
+exposes the underlying molecular Hamiltonians directly
+(`PauliHamiltonian.h2 / .lih / .h2o`) without the geometry-driven `Molecule`
+surface or the mitigation estimators.
 
 ## Current parity gaps
 
-The following parity gaps are listed for transparency:
-
-- **JS Node-only control-plane client.**  Browsers must go through the
+- **JS Node-only control-plane client:** Browsers must connect through the
   WebSocket gateway.
-- **MPI bindings beyond Python.**  MPI state-vector is C + Python
-  (`moonlab.distributed`, launched under `mpirun`); Rust and JS do not
-  co-host an MPI rank (see footnote ⁷).
-- **Rust v1.2 additions.**  UCCSD / QNG / optimizer hyperparameters
-  (footnote ¹⁸), the composite `noise_model_t` profile (footnote ¹⁹),
-  the Pauli-frame batch sampler, and the union-find decoder (footnote
-  ²⁰) have no Rust wrappers yet.
-- **Python Pauli-frame sampler / UF decoder.**  Reachable from the
-  dominance benchmark harness over raw ctypes but not yet packaged as
-  `moonlab.*` modules (footnote ²⁰).
-- **Chemistry + error mitigation.**  `moonlab.chemistry` and
+- **MPI bindings beyond Python:** MPI state-vector partitioning is exposed in C
+  and Python (`moonlab.distributed`, launched under `mpirun`); Rust and JS do
+  not co-host an MPI rank (see footnote ⁷).
+- **Rust v1.2 additions:** UCCSD, QNG, optimizer hyperparameters (footnote ¹⁸),
+  the composite `noise_model_t` profile (footnote ¹⁹), the Pauli-frame batch
+  sampler, and the union-find decoder (footnote ²⁰) have no Rust wrappers yet.
+- **Python Pauli-frame sampler and UF decoder:** Reachable from the dominance
+  benchmark harness over raw ctypes, but not yet packaged as `moonlab.*`
+  modules (footnote ²⁰).
+- **Chemistry and error mitigation:** `moonlab.chemistry` and
   `moonlab.error_mitigation` are Python-only (footnote ²¹).
-- **Crypto bindings in Rust / JS.**  ML-KEM and the conditioned hybrid RNG
-  are available through C and Python, but are not yet exposed by the Rust or
-  JavaScript bindings.  The control plane's HMAC-SHA3 authentication remains
+- **Crypto bindings in Rust and JS:** ML-KEM and the conditioned hybrid RNG are
+  available through C and Python, and are not yet exposed by the Rust or
+  JavaScript bindings. The control plane's HMAC-SHA3 authentication remains
   independent of these convenience APIs.
-- **GPU backends in non-C bindings.**  The Metal / CUDA / OpenCL /
-  Vulkan / cuQuantum / Eshkol kernels run inside the C library; you
-  drive them implicitly when the Python / Rust binding calls into a
-  simulator function that picks the active backend.  No language-level
-  toggle is exposed because the backend choice is a C-side runtime
-  decision.
-- **Rust control-plane server TLS + admission hook.**  Client-side TLS/
-  mTLS/HMAC and the general server lifecycle are wired in Rust; the
-  server-side TLS listener config and the per-tenant admission hook are
-  Python-only today (see footnote ⁹). Rust server-side wrappers for both
-  are in progress.
+- **GPU backends in non-C bindings:** The Metal, CUDA, OpenCL, Vulkan,
+  cuQuantum, and Eshkol kernels execute inside the C library; Python and Rust
+  bindings invoke them implicitly whenever a simulator function selects the
+  active backend, because backend selection is a C-side runtime decision.
+- **Rust control-plane server TLS and admission hook:** Client-side TLS, mTLS,
+  HMAC, and the general server lifecycle are wired in Rust, whereas server-side
+  TLS listener configuration and the per-tenant admission hook are currently
+  Python-only (see footnote ⁹), with Rust server-side wrappers in progress.

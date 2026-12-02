@@ -1,20 +1,20 @@
-# Tutorial: Noisy circuit simulation with the MPDO engine
+# Noisy circuit simulation with the MPDO engine
 
 The matrix-product density operator (MPDO) representation, introduced
 by Verstraete, Garcia-Ripoll, and Cirac [1] and developed for noisy
 circuit simulation by Werner et al. [2], encodes a many-body density
-matrix as a tensor train of vectorised local density blocks.  The Moonlab MPDO engine (`src/quantum/noise_mpdo.h`) implements this
-representation with bond dimension chi capped at construction time via
-`moonlab_mpdo_create`.  The cost of a single-qubit Kraus channel
+matrix as a tensor train of vectorized local density blocks. The Moonlab
+MPDO engine (`src/quantum/noise_mpdo.h`) implements this representation
+with bond dimension chi capped at construction time via
+`moonlab_mpdo_create`. The cost of a single-qubit Kraus channel
 (`moonlab_mpdo_apply_kraus_1q`) is O(n chi^2), in contrast to the O(4^n)
 scaling of dense density-matrix simulation, enabling simulation of
 order-100 qubits in quasi-1D layouts at single-qubit error rates near 10^-3.
 
-This tutorial covers the v0.3 single-qubit surface: state
-initialisation, named completely-positive trace-preserving (CPTP)
-channels, user-supplied Kraus operators, and observable readout.
-All numerical results are pinned to machine precision (10^-12) by
-`tests/unit/test_mpdo_smoke.c`.
+The v0.3 single-qubit interface supports state initialization, named
+completely-positive trace-preserving (CPTP) channels, user-supplied Kraus
+operators, and observable readout. All numerical results are pinned to
+machine precision (10^-12) by `tests/unit/test_mpdo_smoke.c`.
 
 Prerequisites:
 
@@ -22,7 +22,7 @@ Prerequisites:
   `tests/unit/test_mpdo_smoke.c`.
 - Working knowledge of the Kraus operator-sum representation [3] and the
   standard single-qubit noise channels in `src/quantum/noise.h` and
-  `src/quantum/noise_mpdo.h` (depolarising, amplitude damping, dephasing).
+  `src/quantum/noise_mpdo.h` (depolarizing, amplitude damping, dephasing).
 
 Header: `src/quantum/noise_mpdo.h` (installed under the `quantumsim` include
 directory during `cmake --install`, `CMakeLists.txt`, as included below).  Full API
@@ -47,7 +47,7 @@ int main(void) {
 }
 ```
 
-The MPDO created by `moonlab_mpdo_create` is initialised in the product
+The MPDO created by `moonlab_mpdo_create` is initialized in the product
 state $|0\dots 0\rangle\langle 0\dots 0|$ at bond dimension chi = 1, so
 `moonlab_mpdo_trace` returns 1 and `moonlab_mpdo_expect_pauli_1q` returns
 +1 for Z on every qubit by construction.
@@ -70,13 +70,13 @@ moonlab_mpdo_apply_bit_phase_flip_1q   (m, qubit, p);
 
 | channel | Kraus rep | analytical effect |
 |---|---|---|
-| depolarising | (1-p) I + p/3 (X.X + Y.Y + Z.Z) | &lt;Z&gt; -&gt; &lt;Z&gt; * (1 - 4p/3) |
+| depolarizing | (1-p) I + p/3 (X.X + Y.Y + Z.Z) | &lt;Z&gt; -&gt; &lt;Z&gt; * (1 - 4p/3) |
 | amplitude damping | K_0 = diag(1, sqrt(1-gamma)), K_1 = sqrt(gamma) \|0><1\| | gamma=1 resets to \|0> |
 | phase damping | K_0 = diag(1, sqrt(1-lambda)), K_1 = sqrt(lambda) \|1><1\| | preserves &lt;Z&gt;, kills &lt;X&gt;, &lt;Y&gt; |
 | bit_flip | (1-p) I + p X | &lt;Z&gt; -&gt; &lt;Z&gt; * (1-2p) |
 | phase_flip | (1-p) I + p Z | &lt;X&gt; -&gt; &lt;X&gt; * (1-2p) |
 
-## 3. Worked example: the depolarising channel
+## 3. Depolarizing channel example
 
 ```c
 #include <quantumsim/quantum/noise_mpdo.h>
@@ -115,7 +115,7 @@ const mpdo_complex_t X[4] = { 0.0, 1.0,
 moonlab_mpdo_apply_kraus_1q(m, /*qubit=*/0, X, /*num_kraus=*/1);
 ```
 
-A four-Kraus example (num_kraus = 4) for the symmetric depolarising
+A four-Kraus example (num_kraus = 4) for the symmetric depolarizing
 channel at arbitrary p (equivalent to `moonlab_mpdo_apply_depolarizing_1q`
 in `src/quantum/noise_mpdo.h`):
 
@@ -185,7 +185,7 @@ truncation, so any deviation reflects the supplied Kraus operators.
 
 ## 7. Language bindings
 
-The single-qubit MPDO surface ships with first-class Python and Rust
+The single-qubit MPDO interface includes Python and Rust
 bindings (`bindings/python/moonlab/mpdo.py` and
 [`bindings/rust/moonlab/src/mpdo.rs`](../../bindings/rust/moonlab/src/mpdo.rs)).
 The Python module (`bindings/python/moonlab/mpdo.py`) is a thin wrapper
@@ -206,7 +206,7 @@ named channels.  Both `bindings/python/tests/test_mpdo.py` and
 [`bindings/rust/moonlab/src/mpdo.rs`](../../bindings/rust/moonlab/src/mpdo.rs)
 validate against the C reference at 1e-12 tolerance.
 
-## 8. Roadmap
+## 8. Planned extensions
 
 The single-qubit scaffold in `src/quantum/noise_mpdo.h` leaves the
 following extensions for forthcoming releases:

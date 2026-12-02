@@ -1,34 +1,34 @@
 # Moonlab Eshkol Bindings & Agentic Quantum Intelligence (`bindings/eshkol/`)
 
-First-class [Eshkol](https://github.com/tsotchke/eshkol) bindings for **Moonlab v1.4.0 (ABI 1.0.0)**, built on a layered architecture:
+The [Eshkol](https://github.com/tsotchke/eshkol) bindings for **Moonlab v1.4.0 (ABI 1.0.0)** are organized in layers:
 
-1. **C11 Flat Shim (`libmoonlab_eshkol`)** — `include/moonlab_eshkol.h` + the C modules in `src/`:
+1. **C11 Flat Shim (`libmoonlab_eshkol`)**, implemented in `include/moonlab_eshkol.h` and the C modules in `src/`:
    - Fixed-arity primitive ABI (`void`, `int32_t`, `int64_t`, `double`, pointers) safe on arm64 AAPCS64 and x86_64 SysV.
-   - Deterministic **OALR lexical region lifecycle** (`ml_esk_arena_scope_begin` / `ml_esk_arena_scope_end` / `ml_esk_arena_register_*` / `ml_esk_arena_detach` / `ml_esk_live_handle_count`) freeing handles in LIFO order with zero GC pauses and zero leaks.
+   - Deterministic **OALR lexical region lifecycle** (`ml_esk_arena_scope_begin` / `ml_esk_arena_scope_end` / `ml_esk_arena_register_*` / `ml_esk_arena_detach` / `ml_esk_live_handle_count`) freeing handles in LIFO order with zero garbage-collection pauses and zero leaks.
    - **Zero-copy tensor/buffer views** (`ml_esk_state_view_f64`, `ml_esk_dm_view_f64`, `ml_esk_mps_core_view`) for `eshkol_tensor_t` / StableHLO / GPU interop.
-   - **Exact reverse-mode VJP** (`ml_esk_vjp_circuit`, `ml_esk_vjp_vqe`, `ml_esk_vjp_qnn`, `ml_esk_vjp_vqe_ad_callback`, Fubini-Study QNG) matching Eshkol's `AD_NODE_CUSTOM` (`eshkol_custom_vjp_t`) contract — zero silent finite differences.
+   - **Exact reverse-mode VJP** (`ml_esk_vjp_circuit`, `ml_esk_vjp_vqe`, `ml_esk_vjp_qnn`, `ml_esk_vjp_vqe_ad_callback`, Fubini-Study QNG) matching Eshkol's `AD_NODE_CUSTOM` (`eshkol_custom_vjp_t`) contract with no silent finite-difference fallback.
    - Full K0–K6 kernel and D2–D11 frontier-domain surface.
 
 2. **Bedrock Eshkol Core (`lib/moonlab/`)**:
-   - [`ffi.esk`](lib/moonlab/ffi.esk) — Complete `(extern ... :real ml_esk_*)` declarations, error helpers, ABI introspection, and staging helpers.
-   - [`linear_quantum.esk`](lib/moonlab/linear_quantum.esk) — **HoTT Linear Quantum Type System** (`Linear (QState N)`, `Linear (QReg N)`) enforcing **no-cloning** and **no-deleting** statically (HoTT linear annotations) and dynamically (single-use linear state tokens + collapsed-qubit mask), paired with **OALR `with-quantum-region`** / `call-with-quantum-region`.
-   - [`kernels.esk`](lib/moonlab/kernels.esk) — High-level Eshkol APIs for Dense/GPU + **K0–K6** (Non-Dense/LIMDD/Sector/Compressed-OOC, Wide Symplectic SPD, MPS/CA-MPS/DMRG/TDVP/iPEPS/QTCI/Hypergraph Planner, Lindblad/HEOM/TEMPO/GRAPE/QFI/NV, Clifford/qLDPC BP-OSD/BP-LSD/Relay-BP/Erasure/MWPM/Cultivation, OpenQASM 3/QIR/ZX/Gridsynth/SABRE/QCEC/QRE, NIST PQC Suite + Bell-Certified QRNG/EAT).
-   - [`domains.esk`](lib/moonlab/domains.esk) — High-level Eshkol APIs for **D2–D11** (Chip/Fab TCAD, Rydberg/Trapped-Ion/GKP, DMFT/Flat-Band/Topology/LGT, Chemistry VQE/Z2 Tapering/SQD/SKQD/ADAPT/Vibronic, QSP/PDE/IQAE/Shadows/GST, Repeaters/QKD/HEP/Bio, Annealing v2, ML Trainability/TT-LoRA/Born/QBM).
-   - [`autodiff.esk`](lib/moonlab/autodiff.esk) — First-class `AD_NODE_CUSTOM` reverse-mode VJP combinators, exact chain-rule composition (`quantum-chain-vjp`), and OALR-scoped Adam & Quantum Natural Gradient optimizers.
-   - [`oracle.esk`](lib/moonlab/oracle.esk) — Exact-rational matrix unitarity ($U^\dagger U = I$ with zero floating-point rounding), exact rational probability conservation, exact GF(2) CSS commutation ($H_X H_Z^T \equiv 0 \pmod 2$), Rayleigh-Ritz variational bounds, and QCEC formal circuit equivalence.
+   - [`ffi.esk`](lib/moonlab/ffi.esk): Complete `(extern ... :real ml_esk_*)` declarations, error helpers, ABI introspection, and staging helpers.
+   - [`linear_quantum.esk`](lib/moonlab/linear_quantum.esk): **HoTT Linear Quantum Type System** (`Linear (QState N)`, `Linear (QReg N)`) enforcing **no-cloning** and **no-deleting** statically (HoTT linear annotations) and dynamically (single-use linear state tokens and collapsed-qubit mask), paired with **OALR `with-quantum-region`** / `call-with-quantum-region`.
+   - [`kernels.esk`](lib/moonlab/kernels.esk): High-level Eshkol APIs for Dense/GPU and **K0–K6** (Non-Dense/LIMDD/Sector/Compressed-OOC, Wide Symplectic SPD, MPS/CA-MPS/DMRG/TDVP/iPEPS/QTCI/Hypergraph Planner, Lindblad/HEOM/TEMPO/GRAPE/QFI/NV, Clifford/qLDPC BP-OSD/BP-LSD/Relay-BP/Erasure/MWPM/Cultivation, OpenQASM 3/QIR/ZX/Gridsynth/SABRE/QCEC/QRE, NIST PQC Suite and Bell-Certified QRNG/EAT).
+   - [`domains.esk`](lib/moonlab/domains.esk): High-level Eshkol APIs for **D2–D11** (Chip/Fab TCAD, Rydberg/Trapped-Ion/GKP, DMFT/Flat-Band/Topology/LGT, Chemistry VQE/Z2 Tapering/SQD/SKQD/ADAPT/Vibronic, QSP/PDE/IQAE/Shadows/GST, Repeaters/QKD/HEP/Bio, Annealing v2, ML Trainability/TT-LoRA/Born/QBM).
+   - [`autodiff.esk`](lib/moonlab/autodiff.esk): Native `AD_NODE_CUSTOM` reverse-mode VJP combinators, exact chain-rule composition (`quantum-chain-vjp`), and OALR-scoped Adam and Quantum Natural Gradient optimizers.
+   - [`oracle.esk`](lib/moonlab/oracle.esk): Exact-rational matrix unitarity ($U^\dagger U = I$ with zero floating-point rounding), exact rational probability conservation, exact GF(2) CSS commutation ($H_X H_Z^T \equiv 0 \pmod 2$), Rayleigh-Ritz variational bounds, and QCEC formal circuit equivalence.
 
-3. **Cleanly Layered Agentic Intelligence (`lib/moonlab/planner.esk`, `lib/moonlab/agentic.esk`)**:
-   - Built strictly *on top of* the OALR + HoTT linear bedrock and Eshkol's native Consciousness Engine (`make-factor-graph`, `fg-infer!`, `expected-free-energy`, `free-energy`, `make-kb`, `kb-assert!`, `kb-query`, `make-workspace`, `ws-register!`, `ws-step!`) + `core.json`:
+3. **Agentic Intelligence (`lib/moonlab/planner.esk`, `lib/moonlab/agentic.esk`)**:
+   - Built on top of the OALR and HoTT linear bedrock, Eshkol's native Consciousness Engine (`make-factor-graph`, `fg-infer!`, `expected-free-energy`, `free-energy`, `make-kb`, `kb-assert!`, `kb-query`, `make-workspace`, `ws-register!`, `ws-step!`), and `core.json`:
    - **Adaptive Simulation Strategist** (`planner.esk`, `strategist-plan-and-run`): active-inference EFE backend selection across Statevector, GPU, Clifford/Stabilizer, CA-MPS, LIMDD, Pauli-Sparse SPD, and Compressed-OOC with verifiable error budgets.
-   - **Autonomous Circuit Discovery & Synthesis Agent** (`circuit-discovery-agent`): Global Workspace–coordinated *propose → exact VJP differentiate → ZX/Gridsynth/SABRE compile → QCEC verify* closed loop.
+   - **Autonomous Circuit Discovery and Synthesis Agent** (`circuit-discovery-agent`): Global Workspace–coordinated closed loop (propose, exact VJP differentiate, ZX/Gridsynth/SABRE compile, QCEC verify).
    - **Autonomous Experiment Agents** (`experiment-agent-vqe`, `experiment-agent-qldpc`, `experiment-agent-materials-tcad`): closed-loop scientific agents producing verifiable oracle-checked receipts.
-   - **Multi-Agent Tool & Protocol Bridge** (`moonlab-agent-tool-schema`, `moonlab-agent-dispatch`, `moonlab-agent-dispatch-json`): JSON & S-expression interface for external orchestrators (Tsotchke-chan, ICC, Codex, Claude, Antigravity).
+   - **Multi-Agent Tool and Protocol Bridge** (`moonlab-agent-tool-schema`, `moonlab-agent-dispatch`, `moonlab-agent-dispatch-json`): JSON and S-expression interface for external orchestrators (Tsotchke-chan, ICC, Codex, Claude, Antigravity).
 
 ---
 
-## Building & Testing
+## Building and Testing
 
-### In-Tree (via Moonlab top-level `CMakeLists.txt`)
+### In-Tree Build (Moonlab Top-Level `CMakeLists.txt`)
 Add an option in Moonlab's root `CMakeLists.txt`:
 ```cmake
 option(BUILD_ESHKOL_BINDINGS "Build Eshkol C shim and agentic quantum modules" OFF)
@@ -36,14 +36,14 @@ if(BUILD_ESHKOL_BINDINGS)
     add_subdirectory(bindings/eshkol)
 endif()
 ```
-Then configure & build:
+Configure and build the bindings:
 ```bash
 cmake -B build -DBUILD_ESHKOL_BINDINGS=ON
 cmake --build build --target moonlab_eshkol test_moonlab_eshkol_shim
 ctest --test-dir build -R moonlab_eshkol --output-on-failure
 ```
 
-### Standalone (against an already-built Moonlab directory)
+### Standalone Build (Pre-Built Moonlab Directory)
 ```bash
 cmake -S bindings/eshkol -B bindings/eshkol/build \
   -DMOONLAB_BUILD_DIR=/path/to/moonlab/build \
@@ -52,7 +52,7 @@ cmake --build bindings/eshkol/build
 ctest --test-dir bindings/eshkol/build --output-on-failure
 ```
 
-### Running Eshkol `.esk` Tests & Examples
+### Eshkol `.esk` Tests and Examples
 Ensure `ESHKOL_PATH` includes `bindings/eshkol/lib` and `libmoonlab_eshkol` is linked or on the library search path:
 ```bash
 export ESHKOL_PATH="$(pwd)/bindings/eshkol/lib:${ESHKOL_PATH}"
@@ -69,7 +69,7 @@ eshkol-run bindings/eshkol/examples/differentiable_qsp_qnn_agent.esk
 
 ---
 
-## Quick Example: HoTT Linear Quantum + OALR Region
+## HoTT Linear Quantum and OALR Region Example
 
 ```scheme
 (require moonlab)

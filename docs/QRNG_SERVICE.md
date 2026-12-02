@@ -1,14 +1,14 @@
-# Moonlab QRNG entropy service -- deployment note
+# Moonlab QRNG Entropy Service Deployment Note
 
-> Audience: operators running Moonlab as a network entropy source for model
-> serving (sampling keys) or other consumers.  Wire reference:
+> Audience: operators running Moonlab as a network quantum random number generator (QRNG) entropy source for model
+> serving (sampling keys) or other consumers. Wire reference:
 > `docs/CONTROL_PLANE.md` section 2.4 (QRNG verb, wire v1.2).
 
-## 1. What runs
+## 1. Daemon Operation
 
-The daemon moonlab-control-server (`tools/moonlab-control-server.c`) launched
-with --allow-verbs QRNG runs the control-plane daemon with circuit execution
-switched off.  It answers (`src/control/control_plane.c`):
+Launching `moonlab-control-server` (`tools/moonlab-control-server.c`) with `--allow-verbs QRNG`
+runs the control-plane daemon with circuit execution disabled. The daemon handles the following
+verbs (`src/control/control_plane.c`):
 
 | Verb | Auth | Purpose |
 |------|------|---------|
@@ -19,23 +19,25 @@ switched off.  It answers (`src/control/control_plane.c`):
 
 The server fails closed (`src/control/control_plane.c`). If `moonlab_qrng_bytes`
 or `moonlab_qrng_get_status` (`src/applications/moonlab_export.h`) reports an
-error, the client gets ERR -405 qrng unavailable and no bytes. The server has no
-fallback generator. A client may fall back to its own entropy source, but it
-must say in its output that it did.
+error, the client receives `ERR -405 qrng unavailable` and no bytes, because the
+server provides no fallback generator. A client may fall back to its own entropy
+source, provided it records that fallback in its output.
 
 The release QRNG path (`src/applications/moonlab_export.h`,
 `src/applications/qrng.h`) combines hardware/OS entropy, continuous SP 800-90B
-health tests, SHAKE256 conditioning, and a simulated-Bell CHSH plumbing gate; it
-is not a physical device-independent source and does not claim
-`MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE` or `MOONLAB_QRNG_CAP_FIPS140_VALIDATED`.
-Experimental Pironio/Toeplitz and EAT DI-QRNG research primitives live separately
-in `src/applications/qrng_di.h` and `src/crypto/pqc_suite.h`.
+health tests, SHAKE256 conditioning, and a simulated-Bell Clauser-Horne-Shimony-Holt
+(CHSH) plumbing gate; it is not a physical device-independent source and does not
+claim `MOONLAB_QRNG_CAP_DEVICE_INDEPENDENT_SOURCE` or
+`MOONLAB_QRNG_CAP_FIPS140_VALIDATED`. Experimental Pironio/Toeplitz and
+entropy-accumulation-theorem (EAT) device-independent QRNG (DI-QRNG) research
+primitives reside separately in `src/applications/qrng_di.h` and
+`src/crypto/pqc_suite.h`.
 
-Bind address, port, secret and TLS material are all CLI flags in
-`tools/moonlab-control-server.c`. Nothing is hardcoded, so the same binary and
-unit serve a home staging link and a cloud host.
+Bind address, port, secret, and TLS material are configured through CLI flags in
+`tools/moonlab-control-server.c` with no hardcoded host values, so the same
+binary and service unit serve both a home staging link and a cloud host.
 
-## 2. Build and install
+## 2. Build and Installation
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DQSIM_ENABLE_TLS=ON
@@ -45,12 +47,12 @@ ln -sfn ~/moonlab-qrng/install-<git-sha> ~/moonlab-qrng/current
 ```
 
 The installed daemon resolves libquantumsim via $ORIGIN/../lib on Linux and
-@loader_path/../lib on macOS (`CMakeLists.txt`). Check ctest -L control_plane
-before promoting an install; the QRNG integration test is
+@loader_path/../lib on macOS (`CMakeLists.txt`). Run `ctest -L control_plane`
+before promoting an installation; the QRNG integration test is
 `tests/integration/test_control_plane_qrng.c` (CTest target
 integration_control_plane_qrng).
 
-## 3. Secrets and certificates
+## 3. Secrets and Certificates
 
 **HMAC secret.** Use 32 random bytes in a raw file with mode 600. The daemon
 (`tools/moonlab-control-server.c`) reads the file as raw bytes, so a trailing
@@ -61,29 +63,29 @@ install -d -m 700 ~/.config/moonlab
 ( umask 077; head -c 32 /dev/urandom > ~/.config/moonlab/qrng.secret )
 ```
 
-Copy the file to each client with the same mode, over ssh or a secret
-manager. Never paste it into a config file or a log. To rotate the secret,
-write the new file on the server and on every client, restart the daemon, and
-restart the clients. Clients read the secret when they start. The HMAC
+Copy the file to each client with the same mode over SSH or a secret
+manager, and never embed it in a configuration file or log. To rotate the secret,
+write the new file on the server and on every client, then restart the daemon and
+all clients, because clients read the secret at startup. Because the HMAC
 (`moonlab_control_hmac_sha3_256` in `src/control/control_plane.h`) is computed
-over the verb line (QRNG followed by nbytes and a newline), so a token cannot
-be replayed to ask for a different byte count. A captured request can still be
-replayed for the same count. That spends server capacity but reveals none of
-the victim's bytes. The rate limiter bounds the cost.
+over the verb line (QRNG followed by nbytes and a newline), a token cannot
+be replayed to request a different byte count. A captured request can still be
+replayed for the same count, which consumes server capacity without revealing any of
+the victim's bytes and is bounded by the rate limiter.
 
 **TLS / mTLS (cloud hosts).** Plain TCP carries the bytes in the clear.
 Anywhere outside a private point-to-point link, run TLS 1.3 with client
 certificates (`moonlab_control_server_require_client_cert` in
-`src/control/control_plane.h`), and keep HMAC on inside the TLS channel.
+`src/control/control_plane.h`), and keep HMAC enabled inside the TLS channel.
 
 Python 3.13+ clients (`request_qrng` and `submit_circuit_tls` using
 ssl.create_default_context in `bindings/python/moonlab/control_plane.py`)
-verify with X509_STRICT, so the CA needs keyUsage and the leaf certificates need
+verify with X509_STRICT, so the CA requires keyUsage and the leaf certificates require
 an authority key identifier. The OpenSSL CLI recipe below
 adds those X.509 extensions (passing `openssl verify -x509_strict`) for
 certificates loaded via `moonlab_control_server_use_tls` and
 `moonlab_control_server_require_client_cert` (`src/control/control_plane.c`),
-and matches the staging mTLS setup.
+matching the staging mTLS setup.
 
 ```sh
 umask 077
@@ -118,16 +120,16 @@ openssl x509 -req -in lane-1.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
 openssl verify -x509_strict -CAfile ca.crt server.crt lane-1.crt
 ```
 
-Daemon flags (`tools/moonlab-control-server.c`): --tls-cert server.crt
---tls-key server.key --client-ca ca.crt. Clients need ca.crt to verify the
-server, plus their own cert and key.
+Pass `--tls-cert server.crt --tls-key server.key --client-ca ca.crt` to the
+daemon (`tools/moonlab-control-server.c`). Clients require `ca.crt` to verify
+the server, along with their own certificate and private key.
 
-## 4. Running it
+## 4. Service Execution
 
-### 4.1 systemd (VM / bare metal)
+### 4.1 systemd Service (VM and Bare Metal)
 
-`deploy/systemd/moonlab-qrng.service` is a user unit.
-`deploy/systemd/qrng.env.example` holds every host-specific value.
+`deploy/systemd/moonlab-qrng.service` defines a user unit, and
+`deploy/systemd/qrng.env.example` holds all host-specific values.
 
 ```sh
 install -Dm644 deploy/systemd/moonlab-qrng.service ~/.config/systemd/user/moonlab-qrng.service
@@ -144,7 +146,7 @@ flags. Open the port only to the consumers' security group. The unit restarts
 on failure and retries without limit, because a user manager cannot wait for
 network-online and the bind address may appear late.
 
-### 4.2 Container / Helm
+### 4.2 Container and Helm Deployment
 
 The control-plane container image (`deploy/docker/docker-compose.yml`) packages
 the same daemon from its Dockerfile:
@@ -155,7 +157,7 @@ deploy/docker/Dockerfile.control-plane
 
 With the Helm chart (`deploy/helm/moonlab/values.yaml` and
 `deploy/helm/moonlab/templates/control-plane.yaml`), an entropy-only release
-looks like this:
+uses the following configuration:
 
 ```yaml
 controlPlane:
@@ -175,19 +177,20 @@ exporter:
   enabled: false                     # the stock exporter scrapes plain TCP
 ```
 
-Once TLS is on (`deploy/helm/moonlab/values.yaml`,
-`deploy/helm/moonlab/templates/control-plane.yaml`), every connection has to
-complete the handshake, and with controlPlane.tls.requireClientCert enabled it
-also has to present a client certificate. That includes HEALTH, METRICS and
-the chart's nc-based probes. So on a TLS release, either replace the probes
-with a TLS-capable exec probe (an image with openssl and a probe client cert),
-or use a tcpSocket probe and accept that each probe increments
-moonlab_control_tls_handshake_failed_total (`src/control/control_plane.c`).
-When clients sit behind a Service or load balancer, the per-IP limiter sees one
-address, so size controlPlane.rateLimitRps for the combined client load or
-rate-limit at the LB.
+Once TLS is enabled (`deploy/helm/moonlab/values.yaml`,
+`deploy/helm/moonlab/templates/control-plane.yaml`), every connection must
+complete the handshake, and with `controlPlane.tls.requireClientCert` enabled it
+must also present a client certificate. This requirement applies to `HEALTH`,
+`METRICS`, and the chart's `nc`-based probes. Therefore, on a TLS release, either
+replace the probes with a TLS-capable exec probe (an image containing `openssl`
+and a probe client certificate) or use a `tcpSocket` probe and accept that each
+probe increments `moonlab_control_tls_handshake_failed_total`
+(`src/control/control_plane.c`). When clients sit behind a Service or load
+balancer, the per-IP limiter sees a single address, so size
+`controlPlane.rateLimitRps` for the combined client load or enforce rate limiting
+at the load balancer.
 
-## 5. Health and monitoring
+## 5. Health and Monitoring
 
 Plain TCP:
 
@@ -222,28 +225,28 @@ require `MOONLAB_QRNG_CAP_HARDWARE_OS_ENTROPY` through
 `MOONLAB_QRNG_CAP_THREAD_SAFE` (`src/applications/moonlab_export.h`, bits 0..4),
 all Bell epochs passed, and CHSH > 2.
 
-## 6. Latency
+## 6. Latency Measurements
 
-These figures are for a 32-byte draw from an external Python client
+These figures measure a 32-byte draw from an external Python client
 (MoonlabRemoteEntropy) on dadbox to old-donkey over a direct 1 GbE link,
-200 draws per run, 3 runs (`src/control/control_plane.h`). Each draw is one TCP
-connection.
+200 draws per run across 3 runs (`src/control/control_plane.h`), with one TCP
+connection per draw.
 
 | Transport | p50 | p90 | p99 |
 |-----------|-----|-----|-----|
 | plain TCP + HMAC | 1.04 ms | 1.16-1.21 ms | 16.1-16.3 ms |
 | mTLS 1.3 + HMAC (P-256) | 6.61 ms | 6.82-6.90 ms | 21.3-22.0 ms |
 
-The p99 tail comes from the QRNG path itself, not the network. In-process
+The p99 tail originates in the QRNG path. In-process
 `moonlab_qrng_bytes` (`src/applications/moonlab_export.h`, 32-byte call) has a
-p50 of 3 us, but about 6% of calls take more than 2 ms (p99 8 ms), which is
-the periodic entropy/epoch work (`src/applications/qrng.h`). mTLS adds about
-5.5 ms of full handshake per draw, because the protocol uses one request per
-connection. A consumer that needs lower latency can draw up to
+p50 of 3 us, whereas approximately 6% of calls exceed 2 ms (p99 8 ms) during
+periodic entropy and epoch work (`src/applications/qrng.h`). Because the protocol
+uses one request per connection, mTLS adds approximately 5.5 ms for a full
+handshake per draw. A consumer requiring lower latency can draw up to
 `MOONLAB_CONTROL_MAX_QRNG_BYTES` (4096 bytes in `src/control/control_plane.h`)
-at a time and slice them locally.
+at a time and slice the buffer locally.
 
-## 7. Client configuration (ICC native lanes)
+## 7. Client Configuration (ICC Native Lanes)
 
 ```json
 "entropy": {
@@ -261,7 +264,7 @@ at a time and slice them locally.
 
 Omit tls only on a private point-to-point link.
 
-## 8. Staging instance
+## 8. Staging Instance
 
 The home mesh runs a dev/staging instance on old-donkey using
 `deploy/systemd/moonlab-qrng.service`, bound to 10.77.77.1:7071 on the direct

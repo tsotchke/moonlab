@@ -1,41 +1,22 @@
 # MoonLab Platform Dominance Campaign
 
-ICC-led program to take MoonLab to measured, reproducible leadership on every
-front it is intended for. This is a multi-phase engineering campaign, not a
-marketing claim: "dominance" on a front means a head-to-head benchmark against
-that front's strongest incumbent, run under the ICC runtime-evidence gate, that
-MoonLab wins or ties on the front's defining metric -- on the record.
+This ICC-led multi-phase engineering program targets measured, reproducible leadership across every intended MoonLab domain. Dominance on a front is defined by a head-to-head benchmark against that front's strongest incumbent, executed under the ICC runtime-evidence gate, in which MoonLab wins or ties on the front's defining metric on the record.
 
-The governing principle is the credibility moat: MoonLab already ships provable
-correctness (fingerprint-bound runtime evidence). Every dominance claim in this
-campaign must be one the ICC gate can prove. A claim the gate cannot back does
-not ship.
+The governing principle is provable correctness through fingerprint-bound runtime evidence. Every dominance claim in this campaign must be backed by the ICC gate, and any claim the gate cannot verify is withheld from publication.
 
-## How dominance is defined and gated
+## Dominance definition and gating criteria
 
-For each front: (1) name the incumbent SOTA tool, (2) fix the defining metric,
-(3) build a reproducible head-to-head benchmark harness, (4) bind the result to
-a clean source fingerprint via the ICC gate, (5) publish the number. "Parity"
-= within noise of the incumbent; "lead" = decisively past it on the metric with
-the same correctness guarantees. No front is declared won on a claim; only on a
-gate-bound benchmark.
+Each front follows a five-step protocol: (1) name the incumbent state-of-the-art (SOTA) tool, (2) fix the defining metric, (3) build a reproducible head-to-head benchmark harness, (4) bind the result to a clean source fingerprint through the ICC gate, and (5) publish the measured number. Parity denotes performance within measurement noise of the incumbent, whereas a lead denotes decisively stronger performance on the defining metric under equivalent correctness guarantees. A front is declared won only on the basis of a gate-bound benchmark.
 
 ## Phases
 
-- **Phase 0 -- Foundation (in progress).** The v1.2.0 completion campaign (`docs/release/v1.2.0-release-notes.md`, `CHANGELOG.md`): make
-  every documented surface real (bindings, examples), ABI 0.6.0 -> 0.7.0,
-  full evidence rebind, ICC readiness green. You cannot lead a front while the
-  API is aspirational. Prerequisite for everything below.
-- **Phase 1 -- Measurement.** Build the dominance benchmark harness: one
-  reproducible, ICC-bound head-to-head per front vs its incumbent. This defines
-  and instruments "dominance" before any front is worked. Without it every
-  later claim is unmeasured.
-- **Phase 2+ -- Per-front campaigns.** Take each front to measured
-  parity-then-lead, in leverage order, each gated by its Phase 1 benchmark.
+- **Phase 0 (Foundation, in progress):** The v1.2.0 completion campaign (`docs/release/v1.2.0-release-notes.md`, `CHANGELOG.md`) makes every documented surface operational across bindings and examples, advances the ABI from 0.6.0 to 0.7.0, rebinds full evidence, and brings ICC readiness to green. This phase is a prerequisite for all subsequent phases because benchmark leadership requires implemented, verifiable APIs.
+- **Phase 1 (Measurement):** Build the dominance benchmark harness with one reproducible, ICC-bound head-to-head benchmark per front against its incumbent. This instrumentation defines and measures dominance before per-front optimization begins, ensuring that all subsequent claims are empirically grounded.
+- **Phase 2+ (Per-front campaigns):** Advance each front to measured parity and then lead, in impact order, gated by its Phase 1 benchmark.
 
-## The fronts
+## Benchmark fronts
 
-Grounded in the ICC feature map (real product surfaces named per front).
+Each front maps to implemented product surfaces recorded in the ICC feature map.
 
 | # | Front | Incumbent SOTA | Defining metric | MoonLab today | Gate |
 |---|---|---|---|---|---|
@@ -48,32 +29,23 @@ Grounded in the ICC feature map (real product surfaces named per front).
 | F7 | Compilation / transpilation | tket, PyZX, Qiskit transpiler | gate/T-count reduction, routing quality | gate fusion | largest gap to platform |
 | F8 | Hardware execution | Qiskit, Cirq, Braket, tket | vendor coverage, on-hardware fidelity | QGTL (IBM/Rigetti/D-Wave), maturing | bridge exists, needs depth |
 | F9 | Post-quantum crypto + QRNG | liboqs, standalone RNGs | KAT coverage, throughput, honest characterization | ML-KEM FIPS 203, SHA-3, conditioned QRNG w/ SP 800-90B | already leads on characterization honesty |
-| F10 | Correctness / provenance | (none ship this) | evidence-bound release, fingerprint binding | ICC runtime-evidence gate | categorical lead today; extend it |
+| F10 | Correctness / provenance | (none provide this) | evidence-bound release, fingerprint binding | ICC runtime-evidence gate | categorical lead today; extend it |
 | F11 | Portability / deployment | (fragmented) | platform matrix breadth | C core, WASM, Jetson, mesh, cloud | already leads breadth |
 
-## Leverage order (why this sequence)
+## Execution order and impact rationale
 
-1. **F10 + F11 are already lead** -- do not chase, extend and defend. They are
-   the moat: provable correctness and a compounding shared substrate are the two
-   things the six specialist incumbents cannot replicate without becoming
-   MoonLab.
-2. **F2 (tensor networks)** first among contested fronts: highest scientific
-   payoff (beyond-classical-supremacy simulation) and it compounds into F4, F6,
-   F3. A world-class contraction engine lifts multiple fronts.
-3. **F3 (QEC/decoders via libirrep)** next: the geometry/representation-theory
-   thesis (QGT <-> QEC node) can produce a decoder structurally new rather than
-   a faster Stim copy -- a real wedge, not a catch-up.
-4. **F1 (multi-GPU/multi-node)** benchmarked head-to-head vs cuQuantum on real
-   frontier hardware and published.
-5. **F5, F6, F4** -- bounded, well-understood; play to the SbNN/chemistry siblings.
-6. **F7, F8** -- turn the simulator into the platform (compilation + hardware).
+1. **F10 and F11 (existing lead):** Extend and defend these existing leads rather than diverting effort to catch-up work. Provable correctness and a compounding shared substrate are architectural properties that specialist incumbents cannot replicate without rebuilding their core stack.
+2. **F2 (tensor networks):** Prioritize F2 first among contested fronts because it offers high scientific payoff in beyond-classical-supremacy simulation and compounds into F4, F6, and F3. A strong contraction engine improves multiple fronts simultaneously.
+3. **F3 (QEC and decoders via libirrep):** Prioritize F3 next because the geometry and representation-theory correspondence (QGT <-> QEC node) enables a structurally new decoder design.
+4. **F1 (multi-GPU and multi-node):** Benchmark head-to-head against cuQuantum on frontier hardware and publish the gate-bound results.
+5. **F5, F6, and F4:** Execute these bounded, well-understood domains in alignment with the SbNN and chemistry sibling modules.
+6. **F7 and F8:** Extend the simulator into a full execution platform through compilation and hardware integration.
 
 ## Standing rules
 
 Enforced by the dominance harness (`benchmarks/dominance/README.md`, `benchmarks/dominance/run_dominance.py`):
 
-- Every "beyond SOTA" statement is gate-provable via `benchmarks/dominance/harness.py` and `scripts/moonlab_source_identity.py`, or it does not ship.
-- Benchmark in the open against the named incumbent per front (`benchmarks/dominance/README.md`); no self-referential wins.
-- One improvement to the shared substrate must lift every front that consumes it
-  -- prefer substrate wins over per-front point fixes.
-- No stubs, no fixtures, no loosened tolerances to manufacture a win (`benchmarks/dominance/README.md`).
+- Every "beyond SOTA" statement must be gate-provable via `benchmarks/dominance/harness.py` and `scripts/moonlab_source_identity.py`, or it is not published.
+- Benchmark openly against the named incumbent for each front (`benchmarks/dominance/README.md`), avoiding self-referential comparisons.
+- Prefer improvements to the shared substrate over per-front point fixes so that a single advance lifts every front that consumes it.
+- Do not use stubs, fixtures, or loosened tolerances to manufacture a benchmark win (`benchmarks/dominance/README.md`).

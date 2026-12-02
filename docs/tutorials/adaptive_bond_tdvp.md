@@ -1,11 +1,11 @@
-# Tutorial: Adaptive-bond TDVP
+# Adaptive-bond TDVP tutorial
 
-This tutorial walks through Moonlab's v0.4 time-dependent variational
-principle (TDVP) integrator with the entropy-feedback PID controller
-that adapts each bond's truncation dimension to a target accuracy
-budget.  By the end you will have evolved an MPS state in real and
-imaginary time from C, Python, and Rust, and verified the three
-physics-validation criteria that pin the controller's correctness.
+Moonlab's v0.4 time-dependent variational principle (TDVP) integrator uses
+an entropy-feedback proportional-integral-derivative (PID) controller to
+adapt each bond's truncation dimension to a target accuracy budget. The
+examples below evolve a matrix product state (MPS) in real and imaginary
+time from C, Python, and Rust, and verify the physics-validation criteria
+that establish controller correctness.
 
 Prerequisites:
 
@@ -29,25 +29,26 @@ The complete C, Python, and Rust API contracts live in
 note that motivates the algorithm is at
 [`../research/adaptive_bond_tdvp.md`](../research/adaptive_bond_tdvp.md).
 
-## 1. The problem the controller solves
+## 1. Adaptive bond-dimension control
 
 Two-site TDVP (`tdvp_step` in `src/algorithms/tensor_network/tdvp.h`)
 truncates each bond after every adjacent-pair update by keeping only the
-top chi singular values.  Picking chi too small drops physical
-entanglement; picking chi too large wastes compute on bonds that need a
-fraction of the kept singular weight.  The v0.3 integrator solved this
-with a global, user-supplied max_bond_dim cap, paid uniformly across
-the chain regardless of where the entanglement actually concentrated.
+top chi singular values. Selecting chi too small drops physical
+entanglement, whereas selecting chi too large wastes compute on bonds that
+require a fraction of the kept singular weight. The v0.3 integrator
+handled this trade-off with a global, user-supplied `max_bond_dim` cap
+applied uniformly across the chain regardless of where entanglement
+concentrated.
 
 The v0.4 adaptive-bond controller (`tdvp_config_adaptive` in
 `src/algorithms/tensor_network/tdvp.h`) [3] measures the post-SVD
 spectrum entropy S at each bond and the truncated entropy S_chi at the
-current working chi.  The error signal e = S - S_chi drives a PID update
-that adjusts the per-bond chi toward the configured target_entropy_error.
-Each inter-site bond carries its own controller state; integral and
+current working chi. The error signal e = S - S_chi drives a PID update
+that adjusts the per-bond chi toward the configured `target_entropy_error`.
+Each inter-site bond carries its own controller state, and integral and
 derivative terms accumulate across sweeps.
 
-## 2. Building a real-time evolution from C
+## 2. Real-time evolution in C
 
 Real-time two-site TDVP (`tdvp_step` in `src/algorithms/tensor_network/tdvp.h`)
 is symplectic on the MPS manifold [2] and therefore conserves <H> for a
@@ -101,7 +102,7 @@ shows the relative energy drift staying near 2e-5 over five steps, well
 inside the symplectic-integrator envelope.  This is the acceptance criterion
 pinned by [`tests/unit/test_tdvp_adaptive_energy_conservation.c`](../../tests/unit/test_tdvp_adaptive_energy_conservation.c).
 
-## 3. The same evolution from Python
+## 3. Real-time evolution in Python
 
 The Python module at [`bindings/python/moonlab/tdvp.py`](../../bindings/python/moonlab/tdvp.py)
 is an idiomatic ctypes wrapper around the C surface:
@@ -133,7 +134,7 @@ In [`bindings/python/moonlab/tdvp.py`](../../bindings/python/moonlab/tdvp.py),
 the step result field bond_chi_distribution is exposed as a NumPy uint32
 array of length num_qubits - 1, ready for plotting or assertion.
 
-## 4. Imaginary-time evolution: ground states
+## 4. Imaginary-time evolution for ground states
 
 Imaginary-time TDVP (TDVP_IMAGINARY_TIME in
 `src/algorithms/tensor_network/tdvp.h`) projects toward the ground state
@@ -166,13 +167,13 @@ print(f"E_first  = {energies[0]:+.4f}")
 print(f"dropped  = {energies[0] - energies[-1]:+.4f}")
 ```
 
-The energy must drop monotonically (modulo PID overshoot) over the
-30 steps -- the acceptance test pinned by
+The energy decreases monotonically (modulo PID overshoot) over the
+30 steps. The acceptance test pinned by
 [`tests/unit/test_tdvp_adaptive_tfim_ground.c`](../../tests/unit/test_tdvp_adaptive_tfim_ground.c)
 requires |E_final - E_DMRG| / |E_DMRG| < 3% and reproducibly
 achieves 1.98%.
 
-## 5. Rust: full control over the bond-chi trajectory
+## 5. Bond-chi trajectory control in Rust
 
 The Rust wrapper at [`bindings/rust/moonlab/src/tdvp.rs`](../../bindings/rust/moonlab/src/tdvp.rs)
 exposes the same surface plus RAII handles and zero-cost iteration over
@@ -219,13 +220,13 @@ with:
 MOONLAB_LIB_DIR=$(pwd)/build_release cargo run --example tdvp_demo -p moonlab
 ```
 
-The example program ships a richer version of this snippet plus a
-real-time energy-conservation section and a PID-gain micro-sweep.
+The example program includes an extended version of this snippet along
+with a real-time energy-conservation section and a PID-gain micro-sweep.
 
-## 6. Inspecting and asserting on the bond-chi distribution
+## 6. Bond-chi distribution inspection
 
-The controller's per-bond decisions are visible through three
-parallel surfaces:
+The controller's per-bond decisions are visible across the C, Python,
+and Rust interfaces:
 
 | Language | Surface |
 |---|---|
@@ -248,7 +249,7 @@ for (int step = 0; step < 100; step++) {
 tdvp_history_free(hist);
 ```
 
-## 7. Choosing the PID gains
+## 7. PID gain selection
 
 The reference-paper gains [3] implemented by
 `tdvp_adaptive_bond_config_default` in
@@ -279,7 +280,7 @@ tdvp_adaptive_bond_config_t fields (`src/algorithms/tensor_network/tdvp.h`):
 Always re-run `tests/unit/test_tdvp_adaptive_energy_conservation.c` and
 `tests/unit/test_tdvp_adaptive_pid_stability.c` after tuning the gains.
 
-## 8. Acceptance tests as documentation
+## 8. Verification test suite
 
 Every numerical claim in this tutorial is pinned by one of the
 v0.4 unit tests:
@@ -291,7 +292,7 @@ v0.4 unit tests:
 | Imag-time TFIM ground state | `tests/unit/test_tdvp_adaptive_tfim_ground.c` |
 | PID stability sweep | `tests/unit/test_tdvp_adaptive_pid_stability.c` |
 
-Plus the cross-binding end-to-end coverage:
+Cross-binding end-to-end coverage is provided by:
 
 - `bindings/python/tests/test_tdvp.py` (11 cases).
 - `bindings/rust/moonlab/src/tdvp.rs` unit test module (7 cases).

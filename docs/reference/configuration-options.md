@@ -1,13 +1,12 @@
 # Configuration options reference
 
-Moonlab's runtime configuration is owned by the qsim_config_t
+Moonlab's runtime configuration is owned by the `qsim_config_t`
 struct declared in
-[`src/utils/config.h`](../../src/utils/config.h).  This document
-records the public fields, the typed setter/getter functions, the
-environment variables parsed by `qsim_config_from_env`, and the
-preset helpers in `src/utils/config.h`.  Every option name on this page
-maps directly to a declaration in `src/utils/config.h`; nothing else is
-part of the public surface.
+[`src/utils/config.h`](../../src/utils/config.h), which defines the
+public fields, typed setter and getter functions, environment variables
+parsed by `qsim_config_from_env`, and preset helpers. Every option
+listed below maps directly to a declaration in `src/utils/config.h`,
+and no undocumented fields belong to the public surface.
 
 ## Overview
 
@@ -89,7 +88,7 @@ The noise sub-configuration is a qsim_noise_config_t declared in
 | Field | Type | Notes |
 |-------|------|-------|
 | `enabled`            | `int`    | non-zero to apply noise after every gate |
-| `depolarizing_rate`  | `double` | per-gate depolarising probability |
+| `depolarizing_rate`  | `double` | per-gate depolarizing probability |
 | `amplitude_damping`  | `double` | per-gate amplitude-damping rate |
 | `phase_damping`      | `double` | per-gate phase-damping rate |
 | `t1_time`, `t2_time` | `double` | T1 / T2 relaxation times (µs) |
@@ -130,7 +129,7 @@ in `src/utils/config.h`:
 
 ## Validation and tolerance
 
-Top-level validation and optimisation flags in `src/utils/config.h`:
+Top-level validation and optimization flags in `src/utils/config.h`:
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -139,7 +138,7 @@ Top-level validation and optimisation flags in `src/utils/config.h`:
 | `tolerance`           | `double` | numerical-comparison threshold |
 | `enable_caching`      | `int`    | cache gate matrices keyed by signature |
 | `gate_fusion`         | `int`    | fuse adjacent commuting gates |
-| `circuit_optimization`| `int`    | run circuit-level optimisations before execution |
+| `circuit_optimization`| `int`    | run circuit-level optimizations before execution |
 
 Setter shortcut: `qsim_config_set_tolerance` in `src/utils/config.h`.
 
@@ -204,14 +203,14 @@ counterparts in `src/utils/config.h`.  There is no TOML loader in
 
 ## Presets
 
-`src/utils/config.h` declares four preset helpers that stamp a
+`src/utils/config.h` declares preset helpers that stamp a
 known-good configuration over an existing struct:
 
 | Preset                              | Purpose                                                    |
 |-------------------------------------|------------------------------------------------------------|
-| `qsim_config_preset_performance`    | enables all optimisations, picks the GPU backend if present |
+| `qsim_config_preset_performance`    | enables all optimizations, picks the GPU backend if present |
 | `qsim_config_preset_accuracy`       | enables validation, disables approximations                 |
-| `qsim_config_preset_low_memory`     | minimises memory at the cost of speed                       |
+| `qsim_config_preset_low_memory`     | minimizes memory at the cost of speed                       |
 | `qsim_config_preset_noisy(t1, t2, gate_error)` | populates the noise sub-config from device numbers |
 
 ## Worked example (C)
@@ -252,15 +251,15 @@ Configuration is controlled through:
   and [mpdo-api.md](mpdo-api.md), which pass typed structs into the
   algorithm modules.
 
-When the bindings need to influence the global C config they call
+When the bindings need to modify the global C configuration, they call
 `qsim_config_global` and the typed setters via ctypes or FFI rather
 than wrapping the struct opaquely.
 
 ## See also
 
-- [Error codes](error-codes.md) -- meaning of the integer return codes
+- [Error codes](error-codes.md): meaning of the integer return codes
   from `qsim_config_validate` and `qsim_config_save` in
   `src/utils/config.h`.
 - [TDVP API](tdvp-api.md), [QGT API](qgt-api.md),
-  [MPDO API](mpdo-api.md) -- module-level config structs that layer on
+  [MPDO API](mpdo-api.md): module-level config structs that layer on
   top of `src/utils/config.h`.

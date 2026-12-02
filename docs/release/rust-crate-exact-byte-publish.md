@@ -1,43 +1,51 @@
 # Exact-byte crates.io publication
 
-Moonlab certifies the SHA-256 of each Rust crate tarball in the release
-certificate via `scripts/package_rust_crates.sh`. Via `scripts/publish_crate_exact_bytes.py`, the release must publish the certified bytes, not a fresh
-re-packaging: `cargo publish` re-runs `cargo package` at publish time and emits
-a new tarball whose SHA-256 differs from the certified artifact (the tarball
-embeds .cargo_vcs_info.json and a Cargo.lock, so its bytes depend on the
-checkout and the resolver state at packaging time). The exact-byte path removes
-that gap: the crate is packaged once, its hash is certified, and those exact
-bytes are uploaded through the raw registry API.
+Moonlab certifies the SHA-256 digest of each Rust crate tarball in the release
+certificate via `scripts/package_rust_crates.sh`, and
+`scripts/publish_crate_exact_bytes.py` publishes those certified bytes directly
+through the raw registry API. Running `cargo publish` instead re-invokes
+`cargo package` at publish time and emits a new tarball whose SHA-256 differs
+from the certified artifact because the tarball embeds `.cargo_vcs_info.json`
+and a `Cargo.lock`, making its bytes dependent on the checkout and
+dependency-resolver state at packaging time. Packaging each crate once,
+certifying its hash, and uploading those exact bytes eliminates that
+discrepancy.
 
-Two tools implement this:
+The exact-byte publication pipeline consists of the following tools:
 
 - `scripts/package_rust_crates.sh <out-dir>` packages the three crates in
-  dependency order and writes SHA256SUMS. This is the certification point.
+  dependency order and writes `SHA256SUMS` as the certification point.
 - `scripts/publish_crate_exact_bytes.py` verifies a crate tarball against its
-  certified SHA-256 and uploads those exact bytes. It never packages.
+  certified SHA-256 digest and uploads those exact bytes without re-packaging.
 
 ## Publication order
 
-The crates form a dependency chain and publish in this order, waiting for the
-crates.io index between each (`scripts/package_rust_crates.sh`):
+The crates form a dependency chain and publish in dependency order, waiting for
+the crates.io index to update between uploads
+(`scripts/package_rust_crates.sh`):
 
 1. `moonlab-sys` (`bindings/rust/moonlab-sys/Cargo.toml`)
 2. `moonlab` (`bindings/rust/moonlab/Cargo.toml`, depends on `moonlab-sys`)
 3. moonlab-tui (`bindings/rust/moonlab-tui/Cargo.toml`, depends on `moonlab`)
 
-`moonlab` (`bindings/rust/moonlab/Cargo.toml`) and moonlab-tui (`bindings/rust/moonlab-tui/Cargo.toml`) depend on siblings that are not yet on crates.io.
-`cargo package` cannot resolve their path+version dependencies until the sibling
-is published, so `scripts/package_rust_crates.sh` injects a throwaway
-`--config patch.crates-io.<sibling>.path=...`. When `scripts/package_rust_crates.sh` packages `bindings/rust/moonlab/Cargo.toml` and `bindings/rust/moonlab-tui/Cargo.toml`, Cargo strips the patch from the
-packaged manifest, so the published crate still carries the rewritten registry
-dependency referencing `bindings/rust/moonlab-sys/Cargo.toml` (for example `moonlab-sys = "1.2.0"`).
+`moonlab` (`bindings/rust/moonlab/Cargo.toml`) and moonlab-tui
+(`bindings/rust/moonlab-tui/Cargo.toml`) depend on siblings that are not yet on
+crates.io. Because `cargo package` cannot resolve their path+version
+dependencies until each sibling is published, `scripts/package_rust_crates.sh`
+injects a temporary `--config patch.crates-io.<sibling>.path=...` override.
+When `scripts/package_rust_crates.sh` packages
+`bindings/rust/moonlab/Cargo.toml` and `bindings/rust/moonlab-tui/Cargo.toml`,
+Cargo strips the patch from the packaged manifest, leaving the rewritten
+registry dependency referencing `bindings/rust/moonlab-sys/Cargo.toml` (for
+example, `moonlab-sys = "1.2.0"`).
 
 ## Authentication
 
-The registry token (`scripts/publish_crate_exact_bytes.py`) is read from `--token` or, failing that, the
-CARGO_REGISTRY_TOKEN environment variable -- the same variable `cargo publish`
-uses. crates.io wants the token verbatim in the Authorization header; it is
-**not** prefixed with Bearer or token. `--dry-run` needs no token.
+The registry token (`scripts/publish_crate_exact_bytes.py`) is read from
+`--token` or, if omitted, from the `CARGO_REGISTRY_TOKEN` environment variable
+used by `cargo publish`. Because crates.io requires the token verbatim in the
+`Authorization` header without a `Bearer` or `token` prefix, the publisher
+sends the raw token directly. Invocations with `--dry-run` require no token.
 
 ```bash
 export CARGO_REGISTRY_TOKEN=cio...          # a crates.io API token
@@ -48,7 +56,9 @@ python3 scripts/publish_crate_exact_bytes.py publish \
 
 ## Request body format
 
-The endpoint and framing follow the upstream Cargo Registry Web API Publish format (from the crates-io crate in rust-lang/cargo), implemented in `scripts/publish_crate_exact_bytes.py`:
+The endpoint and framing follow the upstream Cargo Registry Web API Publish
+format (from the crates-io crate in rust-lang/cargo), implemented in
+`scripts/publish_crate_exact_bytes.py`:
 
 ```
 PUT {registry}/api/v1/crates/new
@@ -64,18 +74,20 @@ body =
     crate_tarball                 # the .crate bytes, verbatim
 ```
 
-The trailing segment (`scripts/publish_crate_exact_bytes.py`) is the crate file read from disk, byte for byte. It is
-never regenerated. A User-Agent header is sent because crates.io rejects requests
-that omit it.
+The trailing segment (`scripts/publish_crate_exact_bytes.py`) is the crate file
+read byte for byte from disk without regeneration. The publisher sends a
+`User-Agent` header because crates.io rejects requests that omit it.
 
-The metadata JSON object (`scripts/publish_crate_exact_bytes.py`) matches Cargo's NewCrate structure (name, vers,
-deps, features, authors, description, documentation, homepage,
-readme, readme_file, keywords, categories, license, license_file,
-repository, badges, links, rust_version). By default the publisher
-derives it from the crate's own embedded, Cargo-normalized `bindings/rust/moonlab-sys/Cargo.toml` / crate manifest -- the
-same manifest Cargo itself uploads, with path dependencies already rewritten to
-registry dependencies. Pass `--metadata FILE` to `scripts/publish_crate_exact_bytes.py` to supply an explicit object
-instead. Inspect the derived metadata with:
+The metadata JSON object (`scripts/publish_crate_exact_bytes.py`) matches
+Cargo's `NewCrate` structure (`name`, `vers`, `deps`, `features`, `authors`,
+`description`, `documentation`, `homepage`, `readme`, `readme_file`, `keywords`,
+`categories`, `license`, `license_file`, `repository`, `badges`, `links`,
+`rust_version`). By default, the publisher derives this object from the crate's
+embedded, Cargo-normalized `bindings/rust/moonlab-sys/Cargo.toml` or crate
+manifest, which matches the manifest Cargo itself uploads with path dependencies
+rewritten to registry dependencies. Passing `--metadata FILE` to
+`scripts/publish_crate_exact_bytes.py` supplies an explicit metadata object
+instead. Inspect the derived metadata with the following command:
 
 ```bash
 python3 scripts/publish_crate_exact_bytes.py metadata --crate <path>.crate
@@ -83,10 +95,11 @@ python3 scripts/publish_crate_exact_bytes.py metadata --crate <path>.crate
 
 ## Testing against a local registry
 
-`--registry-url` (or `$MOONLAB_REGISTRY_URL`) in `scripts/publish_crate_exact_bytes.py` points the uploader at any base
-URL, so the full wire path can be exercised without touching real crates.io.
-`--dry-run` validates and prints the request without sending, and `--emit-body`
-writes the exact request body to a file for inspection.
+`--registry-url` (or `$MOONLAB_REGISTRY_URL`) in
+`scripts/publish_crate_exact_bytes.py` directs the uploader to any base URL so
+that the full wire path can be exercised without contacting crates.io. Passing
+`--dry-run` validates and prints the request without sending it, whereas
+`--emit-body` writes the exact request body to a file for inspection.
 
 ```bash
 python3 scripts/publish_crate_exact_bytes.py publish \
@@ -95,42 +108,51 @@ python3 scripts/publish_crate_exact_bytes.py publish \
 ```
 
 `scripts/test_publish_crate_exact_bytes.py` packages the three crates, asserts
-the emitted body ends with the exact crate bytes, asserts the publisher fails
-closed on a wrong hash, and uploads to an in-process registry to confirm the
-bytes arrive unchanged over the wire with the documented headers.
+that the emitted body ends with the exact crate bytes, asserts that the
+publisher fails closed on a mismatched hash, and uploads to an in-process
+registry to confirm that the bytes arrive unchanged over the wire with the
+documented headers.
 
 ## Failure modes
 
-Every failure is fail-closed: a non-zero exit, nothing uploaded (`scripts/publish_crate_exact_bytes.py`).
+Every error condition in `scripts/publish_crate_exact_bytes.py` fails closed
+with a non-zero exit status and uploads nothing:
 
 - The crate file is missing or unreadable.
-- The computed SHA-256 does not equal the expected SHA-256. Checked in `scripts/publish_crate_exact_bytes.py` (`verify_hash`) before the
-  request body is built and before the network is touched -- mismatched bytes
-  are never sent, and with `--emit-body` no body file is written.
+- The computed SHA-256 does not equal the expected SHA-256. Checked in
+  `scripts/publish_crate_exact_bytes.py` (`verify_hash`) before the request
+  body is built and before the network is touched, so mismatched bytes are
+  never sent and `--emit-body` writes no body file.
 - The expected hash is not a 64-character hex digest.
-- The metadata or the tarball is larger than the 32-bit unsigned length prefix allows.
-- The metadata lacks a name or vers field.
+- The metadata or the tarball is larger than the 32-bit unsigned length prefix
+  allows.
+- The metadata lacks a `name` or `vers` field.
 - No token is available for a real (non-`--dry-run`) upload.
-- The registry cannot be reached, or answers with a non-2xx status or a JSON
-  errors array. The registry's error detail is surfaced. A 409/duplicate
-  from crates.io means the version is already published; re-running is safe only
-  after confirming the certified hash matches what is already live.
+- The registry cannot be reached, or it responds with a non-2xx status or a
+  JSON `errors` array. The publisher surfaces the registry's error detail. A
+  409/duplicate response from crates.io indicates that the version is already
+  published; re-running is safe only after confirming that the certified hash
+  matches the published artifact.
 
 ## Determinism and residual risk
 
-`cargo package` (`scripts/package_rust_crates.sh`) is byte-reproducible for a **fixed** commit, toolchain, and
-dependency-index state: repeated runs from the same checkout produce identical
-tarballs. It is **not** reproducible across those inputs, because the tarball
-embeds:
+`cargo package` (`scripts/package_rust_crates.sh`) is byte-reproducible for a
+**fixed** commit, toolchain, and dependency-index state, producing identical
+tarballs across repeated runs from the same checkout. It is **not**
+reproducible across changes to those inputs because the tarball embeds the
+following files:
 
-- .cargo_vcs_info.json, which records the git commit SHA; and
-- Cargo.lock, which pins exact dependency versions resolved from the index at
+- `.cargo_vcs_info.json`, which records the git commit SHA; and
+- `Cargo.lock`, which pins exact dependency versions resolved from the index at
   packaging time.
 
-This is exactly why the exact-byte path exists (`scripts/package_rust_crates.sh`, `scripts/publish_crate_exact_bytes.py`, and the GitHub Actions release workflow). The crate must be packaged once
-and that single artifact both certified and published. The release does this in
-one job (the rust-crates job packages and certifies, uploading the crate files and
-SHA256SUMS as an artifact) and consumes the same artifact downstream
-(publish-rust downloads it and ships the exact bytes). Do not re-run
-`cargo package` between `scripts/package_rust_crates.sh` certification and `scripts/publish_crate_exact_bytes.py` publication -- a new run may resolve a
-newer transitive dependency and change the tarball hash.
+The exact-byte path (`scripts/package_rust_crates.sh`,
+`scripts/publish_crate_exact_bytes.py`, and the GitHub Actions release
+workflow) prevents hash drift by packaging each crate once and both certifying
+and publishing that single artifact. The release workflow runs packaging and
+certification in one job (`rust-crates`, which uploads the crate files and
+`SHA256SUMS` as a workflow artifact) and consumes that same artifact downstream
+in `publish-rust`, which downloads and uploads the exact bytes. Re-running
+`cargo package` between `scripts/package_rust_crates.sh` certification and
+`scripts/publish_crate_exact_bytes.py` publication can resolve a newer
+transitive dependency and alter the tarball hash.

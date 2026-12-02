@@ -1,4 +1,4 @@
-# Sparse Pauli Algebra & Heisenberg SPD — API reference
+# Sparse Pauli Algebra & Heisenberg SPD API Reference
 
 `src/core/pauli_sparse.h` (include guard `MOONLAB_PAULI_SPARSE_H`) and
 `src/core/pauli_sparse.c` implement K1 wide symplectic sparse Pauli
@@ -102,7 +102,7 @@ typedef struct moonlab_spd_config {
 
 ## Pauli string primitives
 
-`src/core/pauli_sparse.h` defines seven bitwise primitives operating on
+`src/core/pauli_sparse.h` defines bitwise primitives operating on
 struct `moonlab_pauli_str`:
 
 - `moonlab_pauli_identity`: zeroes all words of a struct `moonlab_pauli_str`
@@ -137,7 +137,7 @@ uint8_t moonlab_pauli_mul(const moonlab_pauli_str_t* a,
 
 ## Sparse Pauli sum lifecycle and algebra
 
-`src/core/pauli_sparse.h` provides nine lifecycle and algebraic
+`src/core/pauli_sparse.h` provides lifecycle and algebraic
 operations on struct `moonlab_pauli_sum`:
 
 | Function | Purpose |
@@ -225,10 +225,10 @@ int moonlab_spd_tfim_2d_quench(size_t rows, size_t cols,
 
 ## See also
 
-- [Error codes](error-codes.md) — generic status convention in
+- [Error codes](error-codes.md): generic status convention in
   `src/utils/moonlab_status.h` (note `src/core/pauli_sparse.h` functions
   return 0 on success and -1 on invalid arguments or allocation failure).
-- [MPDO API](mpdo-api.md) — Schrödinger-picture matrix-product density
+- [MPDO API](mpdo-api.md): Schrödinger-picture matrix-product density
   operator noise simulator in `src/quantum/noise_mpdo.h`.
-- `src/core/pauli_sparse.h` and `src/core/pauli_sparse.c` — header and
+- `src/core/pauli_sparse.h` and `src/core/pauli_sparse.c`: header and
   implementation sources.

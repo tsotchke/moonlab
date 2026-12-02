@@ -1,11 +1,9 @@
 # Error codes reference
 
-Moonlab uses a layered return-code convention rather than a single
-flat error registry (`src/utils/moonlab_status.h`).  This document
-records the convention itself, the canonical generic codes in
-`src/utils/moonlab_status.h`, and the per-module enums that subsystem
-APIs return.  Every entry cross-references the source header that
-defines it.
+Moonlab uses a layered return-code convention defined in
+`src/utils/moonlab_status.h`, combining canonical generic status codes
+with per-module enums returned by subsystem APIs. Each entry below
+cross-references the source header that defines it.
 
 ## Convention
 
@@ -16,7 +14,7 @@ Defined in [`src/utils/moonlab_status.h`](../../src/utils/moonlab_status.h):
 - The codes -1, -2, -3, and -4 are reserved across the library as
   `MOONLAB_STATUS_ERR_INVALID`, `MOONLAB_STATUS_ERR_QUBIT`,
   `MOONLAB_STATUS_ERR_OOM`, and `MOONLAB_STATUS_ERR_BACKEND`
-  respectively; modules that do not use a concept simply skip that
+  respectively; modules that do not use a given concept omit that
   code in `src/utils/moonlab_status.h`.
 - Module-specific extensions start at `MOONLAB_STATUS_ERR_MODULE_BASE`
   (-100) and below, leaving the (-99, 0) window clear of cross-module
@@ -115,7 +113,7 @@ headers.
 | Toric exact MWPM (-6xx)       | MOONLAB_MWPM_* macros (-601..-603) | `src/applications/mwpm_exact.h`              |
 | Stim circuit / DEM interop    | `moonlab_stim_status_t`   | `src/qec/stim_circuit.h`                             |
 
-Notable module-specific extensions:
+Module-specific extensions:
 
 - `src/algorithms/tensor_network/tn_state.h` defines tn_state_error_t
   with TRUNCATION (-5), CONTRACTION_FAILED (-6), NORMALIZATION (-7),
@@ -201,9 +199,10 @@ single-module shortcuts to `moonlab_status_to_string`.
 The Eshkol fp64-on-Metal interop enum in
 `src/optimization/gpu/backends/gpu_eshkol.h` predates the
 `MOONLAB_STATUS_SUCCESS` naming convention and spells its zero member
-MOONLAB_ESHKOL_OK.  The semantics in
-`src/optimization/gpu/backends/gpu_eshkol.h` are identical to
-`src/utils/moonlab_status.h`: success is zero and errors are negative.
+MOONLAB_ESHKOL_OK. The semantics in
+`src/optimization/gpu/backends/gpu_eshkol.h` are identical to those in
+`src/utils/moonlab_status.h`, where zero indicates success and negative
+values indicate errors.
 
 | Enumerator | Value | Meaning |
 |------------|------:|---------|
@@ -216,7 +215,7 @@ MOONLAB_ESHKOL_OK.  The semantics in
 
 A separate enum moonlab_eshkol_precision_t in
 `src/optimization/gpu/backends/gpu_eshkol.h` (tiers 0 through 3) is
-not a status code; it parameterises `moonlab_eshkol_set_precision` and
+not a status code; it parameterizes `moonlab_eshkol_set_precision` and
 `moonlab_eshkol_zgemm` rather than their return values.
 
 ## Adding a new error enum
@@ -275,8 +274,8 @@ boundary.
 
 ## See also
 
-- [Configuration options](configuration-options.md) -- runtime
+- [Configuration options](configuration-options.md): runtime
   configuration knobs whose validators (`qsim_config_validate`)
   surface integer status codes.
-- [TDVP API](tdvp-api.md) and [QGT API](qgt-api.md) for examples
+- [TDVP API](tdvp-api.md) and [QGT API](qgt-api.md): examples
   of subsystem-level error reporting in algorithm modules.

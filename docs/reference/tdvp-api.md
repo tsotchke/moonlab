@@ -1,11 +1,11 @@
-# Time-Dependent Variational Principle (TDVP) — API reference
+# Time-Dependent Variational Principle (TDVP) API Reference
 
 `src/algorithms/tensor_network/tdvp.h` and
 `src/algorithms/tensor_network/tdvp.c` implement a two-site TDVP
 integrator for matrix-product states (`tdvp_step`, `tdvp_evolve_to`).
 Real-time evolution in `src/algorithms/tensor_network/tdvp.h` is
 symplectic on the MPS manifold and conserves energy for
-time-independent Hamiltonians, while imaginary-time evolution projects
+time-independent Hamiltonians, whereas imaginary-time evolution projects
 toward the ground state as the variational counterpart to DMRG in the
 long imaginary-time limit.
 
@@ -22,7 +22,7 @@ References:
       with matrix product states", *Phys. Rev. B* **94**, 165116
       (2016).  Two-site / projector variant implemented in
       `src/algorithms/tensor_network/tdvp.c`.
-- [2] arXiv:2604.03960 — entropy-feedback bond control for two-site
+- [2] arXiv:2604.03960, entropy-feedback bond control for two-site
       TDVP, implemented by `tdvp_config_adaptive` in
       `src/algorithms/tensor_network/tdvp.h`.
 - [3] U. Schollwoeck, "The density-matrix renormalization group in
@@ -151,7 +151,7 @@ void tdvp_result_clear(tdvp_result_t *result);
 
 `tdvp_result_clear` frees bond_chi_distribution and zeroes the
 tdvp_result_t struct in place (`src/algorithms/tensor_network/tdvp.h`).
-`tdvp_result_clear` is idempotent and safe on a zero-initialised result,
+`tdvp_result_clear` is idempotent and safe on a zero-initialized result,
 and must be called before a stack-allocated tdvp_result_t goes out of
 scope to prevent leaking the bond-chi buffer
 (`src/algorithms/tensor_network/tdvp.h`).
@@ -350,17 +350,17 @@ convergence targets in `docs/research/adaptive_bond_tdvp.md`.
 
 ### Known caveat (`tdvp_evolve_with_observables`)
 
-Note that `tdvp_evolve_with_observables` in
+`tdvp_evolve_with_observables` in
 `src/algorithms/tensor_network/tdvp.c` mutates the caller's configured
 dt on the final partial step; prefer `tdvp_evolve_to_with_observable` in
 `src/algorithms/tensor_network/tdvp.h` for new code.
 
 ## See also
 
-- `docs/research/adaptive_bond_tdvp.md` — design note and
+- `docs/research/adaptive_bond_tdvp.md`: design note and
   acceptance criteria for the v0.4 PID controller.
-- `src/algorithms/tensor_network/dmrg.h` — DMRG and the MPS / MPO
+- `src/algorithms/tensor_network/dmrg.h`: DMRG and the MPS / MPO
   factories (`mpo_heisenberg_create`, `mpo_tfim_create`,
   `dmrg_init_random_mps`).
-- `src/algorithms/tensor_network/svd_compress.h` — SVD compression
+- `src/algorithms/tensor_network/svd_compress.h`: SVD compression
   primitive used by the truncation helper.

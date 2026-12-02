@@ -1,6 +1,6 @@
 # Applications, QRNG, Entropy, and Frontier Domains API Reference
 
-Moonlab organizes `src/applications/qrng.h`, `src/applications/health_tests.h`, `src/applications/hardware_entropy.h`, `src/applications/nist_sp800_22.h`, `src/applications/bell_test.h`, `src/applications/hep/lattice_z2_1d.h`, `src/applications/moonlab_export.h`, `src/applications/chip_fab_tcad.h`, and `src/applications/network_hep_bio.h` under two engineering tiers:
+Moonlab organizes `src/applications/qrng.h`, `src/applications/health_tests.h`, `src/applications/hardware_entropy.h`, `src/applications/nist_sp800_22.h`, `src/applications/bell_test.h`, `src/applications/hep/lattice_z2_1d.h`, `src/applications/moonlab_export.h`, `src/applications/chip_fab_tcad.h`, and `src/applications/network_hep_bio.h` into Tier 1 and Tier 2 modules:
 
 - **Tier 1 (Core Application, Entropy, and Stable ABI Modules):** `src/applications/qrng.h` (`src/applications/qrng.c`), `src/applications/health_tests.h` (`src/applications/health_tests.c`), `src/applications/hardware_entropy.h` (`src/applications/hardware_entropy.c`), `src/applications/nist_sp800_22.h` (`src/applications/nist_sp800_22.c`), `src/applications/bell_test.h` (`src/applications/bell_test.c`), `src/applications/hep/lattice_z2_1d.h` (`src/applications/hep/lattice_z2_1d.c`), `src/applications/moonlab_api.h`, and `src/applications/moonlab_export.h` (`src/applications/moonlab_qrng_export.c`, `src/applications/moonlab_export_lean.c`, `src/applications/moonlab_vqe_export.c`).
 - **Tier 2 (v1.4.0 Frontier Prototypes):** `src/applications/chip_fab_tcad.h` (`src/applications/chip_fab_tcad.c`) and `src/applications/network_hep_bio.h` (`src/applications/network_hep_bio.c`), both omitting `MOONLAB_API` and implementing small-dimension exact solvers or analytical physical models.
@@ -670,7 +670,7 @@ int moonlab_bio_quantum_battery(size_t num_cells, double omega_0, double drive_g
 
 ## Cluster Coverage Summary
 
-Every W4 `src/applications/qrng.h`, `src/applications/health_tests.h`, `src/applications/hardware_entropy.h`, `src/applications/nist_sp800_22.h`, `src/applications/bell_test.h`, `src/applications/hep/lattice_z2_1d.h`, `src/applications/moonlab_export.h`, `src/applications/chip_fab_tcad.h`, and `src/applications/network_hep_bio.h` cluster is summarized below.
+The table below maps each W4 application cluster to its defining header, engineering tier, and `MOONLAB_API` symbol-visibility status.
 
 | Cluster / Module | Header | Tier | Visibility Status |
 |---|---|---|---|

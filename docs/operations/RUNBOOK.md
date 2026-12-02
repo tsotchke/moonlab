@@ -1,15 +1,16 @@
 # Moonlab Operations Runbook
 
 > **Audience:** SREs operating a Moonlab Community Edition or Moonlab
-> Commercial deployment.  Concrete: every section answers "what
-> command do I run, what file do I edit, what log line means what."
+> Commercial deployment. Each section specifies the operational
+> commands, configuration files, and log diagnostics required for
+> day-to-day administration.
 >
-> **Not in scope:** marketing-style overview or product features.
-> See README.md for those.  See `COMMUNITY_EDITION.md` for the
-> public/private product boundary and `docs/CONTROL_PLANE.md` for
-> the protocol reference.
+> **Not in scope:** product overviews or feature summaries (see
+> `README.md`), the public/private product boundary (see
+> `COMMUNITY_EDITION.md`), and the wire protocol reference (see
+> `docs/CONTROL_PLANE.md`).
 
-## 1. Deploying a single node
+## 1. Single-Node Deployment
 
 Reference deployment uses the supplied `deploy/docker/docker-compose.yml` stack:
 
@@ -36,7 +37,7 @@ printf 'HEALTH\n' | nc 127.0.0.1 7070   # expect: OK alive
 
 For Kubernetes deployment see `deploy/helm/moonlab/values.yaml` and `deploy/helm/moonlab/templates/control-plane.yaml`. The default values render a single-replica ClusterIP control plane with TLS and HMAC auth disabled until enabled via controlPlane.tls.enabled and controlPlane.auth.enabled in `deploy/helm/moonlab/values.yaml`.
 
-## 2. First-time configuration
+## 2. Initial Configuration
 
 The daemon (`tools/moonlab-control-server.c`) configures transport, TLS, HMAC authentication, and defensive limits via CLI flags (or `deploy/helm/moonlab/values.yaml` keys mapped in `deploy/helm/moonlab/templates/control-plane.yaml`):
 
@@ -71,35 +72,27 @@ private overlay process that:
 3. Calls `moonlab_scheduler_set_completion_hook` (`src/distributed/scheduler.h`) to install
    a billing / audit consumer (see Section 6).
 
-The Moonlab Commercial deployment ships such an overlay; Community
-Edition operators wire their own (`examples/extensions/open_core_overlay_demo.c`).
+The Moonlab Commercial deployment includes such an overlay, whereas Community Edition operators implement their own (`examples/extensions/open_core_overlay_demo.c`).
 
-## 3. Rotating the HMAC secret
+## 3. HMAC Secret Rotation
 
-The HMAC shared secret authenticates clients to the server (`moonlab_control_server_set_secret` in `src/control/control_plane.h`).  Rotate
-quarterly or after any suspected leak:
+The HMAC shared secret authenticates clients to the server (`moonlab_control_server_set_secret` in `src/control/control_plane.h`). Rotate quarterly or after any suspected leak:
 
 1. Generate a fresh 32-byte secret on the operator workstation:
    ```bash
    openssl rand -hex 32 | tee new-secret.hex
    ```
-2. Pre-stage the new secret on every server host (e.g. via the
-   secrets store backing the Kubernetes secret referenced by controlPlane.auth.secretName in `deploy/helm/moonlab/values.yaml`).
-3. Reload the control plane.  The daemon reads `--secret-file` (`tools/moonlab-control-server.c`) on startup; rolling
-   restart the pods:
+2. Pre-stage the new secret on every server host (for example, through the secrets store backing the Kubernetes Secret referenced by controlPlane.auth.secretName in `deploy/helm/moonlab/values.yaml`).
+3. Reload the control plane. Because the daemon reads `--secret-file` (`tools/moonlab-control-server.c`) at startup, perform a rolling restart of the replicas:
    ```bash
    kubectl rollout restart deployment/moonlab-control-plane
    ```
-4. Distribute the new secret to client tenants (out-of-band; do
-   not commit to the public repo -- the public-hygiene CI gate documented in [CI/CD pipelines](../CI_CD.md) and Section 11 below
-   greps for credential-shaped tokens).
+4. Distribute the new secret to client tenants out-of-band without committing it to the public repository, because the public-hygiene CI gate documented in [CI/CD pipelines](../CI_CD.md) and Section 11 rejects credential-shaped tokens.
 5. After the cutover window, revoke the old secret.
 
-There is **no on-the-wire renegotiation** of the secret (`src/control/control_plane.c`).  Clients
-using the old secret receive ERR -405 bad token and the connection
-closes.  Clients must reconnect with the new secret.
+There is **no on-the-wire renegotiation** of the secret (`src/control/control_plane.c`). Clients using the old secret receive ERR -405 bad token, the connection closes, and clients must reconnect with the new secret.
 
-## 4. Rotating TLS certificates
+## 4. TLS Certificate Rotation
 
 The control plane (`src/control/control_plane.c`, `tools/moonlab-control-server.c`) loads the certificate and private key via `moonlab_control_server_use_tls` at startup (only SIGINT and SIGTERM are caught for graceful shutdown in `tools/moonlab-control-server.c`).  In Kubernetes, `deploy/helm/moonlab/templates/control-plane.yaml` mounts the TLS Secret under /etc/moonlab/tls with tls.crt, tls.key, and optional ca.crt; operators using cert-manager can pair a Certificate resource with a rolling restart trigger on Secret rotation.
 
@@ -118,7 +111,7 @@ To rotate manually (`tools/moonlab-control-server.c`):
        | openssl x509 -noout -dates
    ```
 
-## 5. Installing a per-tenant admission hook (v1.0.3)
+## 5. Per-Tenant Admission Hook Configuration (v1.0.3)
 
 The admission hook gates every authenticated request before
 dispatch.  Use it for:
@@ -151,20 +144,16 @@ Typical overlay structure (`src/control/control_plane.h`):
 1. Look up tenant_id in a tenant table (database, in-memory cache,
    etcd, ...).
 2. Compute remaining quota (shots this billing period minus the requested shot count).
-3. If over: return `MOONLAB_CONTROL_RATE_LIMITED` and log
-   tenant_id, verb, requested_shots, and budget_remaining.
-4. If allowed: return 0; the run will then fire the completion hook
-   (Section 6) where you debit the budget.
+3. If the quota is exceeded, return `MOONLAB_CONTROL_RATE_LIMITED` and log `tenant_id`, `verb`, `requested_shots`, and `budget_remaining`.
+4. If the request is allowed, return 0 so that execution proceeds and fires the completion hook (Section 6) where the budget is debited.
 
 **Common pitfalls:**
 
-- Hook return value 0 means "allow"; any non-zero value refuses
-  and is sent to the client as an ERR status line (`src/control/control_plane.c`).
-- The hook is called on the worker thread; it must be thread-safe.
-- A blocking hook stalls the worker; if your tenant lookup is over
-  the network, cache aggressively.
+- A return value of 0 allows the request, whereas any non-zero value refuses it and is sent to the client as an ERR status line (`src/control/control_plane.c`).
+- Because the hook executes on the worker thread, it must be thread-safe.
+- A blocking hook stalls the worker, so network-backed tenant lookups should be cached aggressively.
 
-### Python overlay (v1.0.3)
+### Python Overlay (v1.0.3)
 
 ```python
 from moonlab.control_plane import ControlPlaneServer
@@ -192,7 +181,7 @@ with ControlPlaneServer(host="0.0.0.0", port=7070,
     srv.run()
 ```
 
-### Rust overlay (v1.0.3)
+### Rust Overlay (v1.0.3)
 
 ```rust
 use moonlab::admission_hook::{AdmissionDecision, AdmissionHook};
@@ -227,7 +216,7 @@ Both snippets use the language-native [TokenBucket] port
 not need to call out to the C primitive across the FFI boundary
 on every admission decision.
 
-## 6. Installing the completion hook (billing / audit / dashboard)
+## 6. Completion Hook Configuration for Billing, Audit, and Dashboards
 
 The completion hook fires after every **successful** scheduler run
 (failed dispatches do not fire it):
@@ -250,15 +239,11 @@ const int   n_qubits   = results->num_qubits;
 const int   n_shots    = results->total_shots;
 ```
 
-- Use a worker queue inside the callback to hand off to the
-  billing / audit / dashboard sinks; do NOT block the scheduler.
-- Treat the hook as best-effort delivery: if your sink is down,
-  buffer to disk and ship later.  The scheduler does not retry
-  hook failures.
-- The completion hook is single-slot; install your overlay's hook
-  at process start and never swap it mid-run.
+- Use a worker queue inside the callback to hand off records to the billing, audit, or dashboard sinks without blocking the scheduler.
+- Treat the hook as best-effort delivery by buffering to disk and forwarding records later if the sink is unavailable, because the scheduler does not retry hook failures.
+- Because the completion hook is single-slot, install the overlay's hook at process start and do not swap it mid-run.
 
-## 6.5 Customer client examples
+## 6.5 Client Integration Examples
 
 Every binding exposes the tenant-form AUTH submission.  Each
 example assumes the customer has been issued a shared HMAC secret
@@ -317,7 +302,7 @@ const probs = await submitCircuit({
 // probs === [0.5, 0, 0, 0.5]
 ```
 
-### Wire format under all three
+### Common Wire Format
 
 ```
 AUTH acme-corp:<64-hex-HMAC-SHA3-256>\n
@@ -330,7 +315,7 @@ over the verb line including its trailing newline.  Tenant_id is
 the identity claim; HMAC is the AUTHN check.  All three bindings
 reject malformed tenant_ids client-side before connecting.
 
-## 7. Reading the Prometheus metrics
+## 7. Prometheus Metrics Reference
 
 The METRICS verb (`src/control/control_plane.h`) returns Prometheus text-format counters.  Scrape
 from the `moonlab-control-exporter` sidecar (`tools/exporter/moonlab_control_exporter.py`) or directly:
@@ -349,7 +334,7 @@ Stable counters (`src/control/control_plane.c`):
 | moonlab_control_tls_handshake_failed_total      | TLS handshakes that failed in SSL_accept                  |
 | moonlab_control_max_concurrent_rejected_total   | Connections refused by the bounded thread-pool ceiling    |
 | moonlab_control_admission_refused_total         | Requests refused by the v1.0.3 admission hook (over-quota / tier-blocked / lockout) |
-| moonlab_control_completion_hook_fires_total     | Successful runs whose completion hook executed -- watch alongside CIRCUIT/SHOTS to confirm billing pipeline keeps up |
+| moonlab_control_completion_hook_fires_total     | Successful runs whose completion hook executed; monitor alongside CIRCUIT/SHOTS to confirm that the billing pipeline keeps up |
 
 Alerting suggestions (scraped from `tools/exporter/moonlab_control_exporter.py` / `src/control/control_plane.c`):
 
@@ -370,27 +355,22 @@ rate(moonlab_control_admission_refused_total[5m]) > 5
 rate(moonlab_control_requests_total{verb="CIRCUIT"}[5m]) - rate(moonlab_control_completion_hook_fires_total[5m]) > 1
 ```
 
-## 8. Debugging common errors
+## 8. Common Error Diagnostics
 
 ### ERR -405 bad token
 
-HMAC mismatch (`MOONLAB_CONTROL_REJECTED` in `src/control/control_plane.h`).  Verify:
+HMAC mismatch (`MOONLAB_CONTROL_REJECTED` in `src/control/control_plane.h`). Verify:
 
 - The client is using the same secret as the server (`--secret-file` in `tools/moonlab-control-server.c`).
-- The client sends the AUTH line before the CIRCUIT header line in that order
-  (a TLS wrapper that buffers / coalesces can break the HMAC).
-- The HMAC is computed over the **verb line including the trailing
-  newline**, not the body.
+- The client sends the AUTH line before the CIRCUIT header line in that order (a TLS wrapper that buffers or coalesces writes can break the HMAC).
+- The HMAC is computed over the **verb line including the trailing newline** rather than the body.
 
 ### ERR -405 missing AUTH
 
-Server has a secret configured (`--secret-file` in `tools/moonlab-control-server.c`) but client sent CIRCUIT / SHOTS
-without a preceding AUTH line.  Either:
+The server has a secret configured (`--secret-file` in `tools/moonlab-control-server.c`), whereas the client sent CIRCUIT or SHOTS without a preceding AUTH line. Either:
 
-- The client wasn't upgraded; use `moonlab_control_submit_circuit_auth`
-  (or `moonlab_control_submit_circuit_auth_tenant`) instead of `moonlab_control_submit_circuit` (`src/control/control_plane.h`).
-- The server has `--secret-file` (or controlPlane.auth.enabled in `deploy/helm/moonlab/values.yaml`) configured when it shouldn't
-  (e.g. a dev environment).  Omit `--secret-file` in `tools/moonlab-control-server.c` for unauthenticated mode.
+- The client was not upgraded; use `moonlab_control_submit_circuit_auth` (or `moonlab_control_submit_circuit_auth_tenant`) instead of `moonlab_control_submit_circuit` (`src/control/control_plane.h`).
+- The server has `--secret-file` (or controlPlane.auth.enabled in `deploy/helm/moonlab/values.yaml`) configured in an environment that should run unauthenticated (such as development); omit `--secret-file` in `tools/moonlab-control-server.c` for unauthenticated mode.
 
 ### ERR -408 rate limited
 
@@ -419,43 +399,28 @@ A v1.0.3+ admission hook (`moonlab_control_server_set_admission_hook` in `src/co
 side identify which check fired (quota, lockout, tier).  No
 moonlab-side action; this is by design.
 
-### Connection accepted but no response
+### Accepted Connections Without a Response
 
-Probably `--request-timeout` (`tools/moonlab-control-server.c` / controlPlane.requestTimeoutSec in `deploy/helm/moonlab/values.yaml`) firing on a slow body
-upload.  Check kernel logs (dmesg) and the access log for TIMEOUT lines.
-Raise `--request-timeout` in `tools/moonlab-control-server.c` (`moonlab_control_server_set_request_timeout` in `src/control/control_plane.h`) if your clients legitimately send large circuits
-slowly.
+This symptom typically indicates that `--request-timeout` (`tools/moonlab-control-server.c` / controlPlane.requestTimeoutSec in `deploy/helm/moonlab/values.yaml`) has expired during a slow circuit-body upload. Check kernel logs (`dmesg`) and the access log for `TIMEOUT` lines, and increase `--request-timeout` in `tools/moonlab-control-server.c` (`moonlab_control_server_set_request_timeout` in `src/control/control_plane.h`) if clients legitimately upload large circuits slowly.
 
-## 9. Capacity planning
+## 9. Capacity Planning
 
-### Single-host (localhost / loopback)
+### Single-Host (Localhost / Loopback)
 
-Re-measured 2026-05-21 against v1.0.5 on the moonlab smoke host
-(Apple M-series, 8-core arm64), via `benchmarks/control_plane_loadtest.c` (`control_plane_loadtest` target in `CMakeLists.txt`):
+Re-measured 2026-05-21 against v1.0.5 on the moonlab smoke host (Apple M-series, 8-core arm64), via `benchmarks/control_plane_loadtest.c` (`control_plane_loadtest` target in `CMakeLists.txt`):
 
 | Config                                         | Throughput     | P50    | P90    | P99    |
 |------------------------------------------------|----------------|--------|--------|--------|
 | 4 workers, Bell 2q, HMAC auth, no tenant       | 5 222 req/sec  | 0.73 ms| 1.17 ms| 1.54 ms|
 | 16 workers, Bell 2q, HMAC + tenant_id          | 2 597 req/sec  | 6.06 ms| 6.93 ms| 12.2 ms|
 
-The v1.0.3 baseline (4 674 / 2 577 req/sec) is preserved for
-historical reference.  The +11% gain on the 4-worker config is
-within measurement noise -- the v1.0.5 audit-response touched the
-admission/completion counters and added the optional audit_buffer (`src/utils/audit_buffer.h`)
-primitive, neither of which exercises in the default load test.
+The v1.0.3 baseline (4 674 / 2 577 req/sec) is preserved for historical reference. The +11% gain on the 4-worker configuration falls within measurement noise, because the v1.0.5 audit response modified the admission and completion counters and added the optional `audit_buffer` (`src/utils/audit_buffer.h`) primitive, neither of which runs in the default load test.
 
-Server config in `benchmarks/control_plane_loadtest.c` (`tools/moonlab-control-server.c`): `--max-concurrent 32 --rate-limit-rps 5000 --rate-limit-burst 10000`.  Errors = 0 in both runs.  The
-tenant-form AUTH adds a few microseconds of HMAC + protocol
-parsing per request; at 16 concurrent clients on 8 cores the
-worker pool is the binding constraint, not the AUTH overhead.
+The server configuration in `benchmarks/control_plane_loadtest.c` (`tools/moonlab-control-server.c`) used `--max-concurrent 32 --rate-limit-rps 5000 --rate-limit-burst 10000`, with 0 errors in both runs. The tenant-form AUTH adds a few microseconds of HMAC and protocol parsing per request; at 16 concurrent clients on 8 cores, the worker pool is the binding constraint rather than AUTH overhead.
 
-### Remote-load baseline (public-redacted)
+### Remote-Load Baseline (Public-Redacted)
 
-Measured 2026-05-21 against v1.0.5 across a private validation
-network.  The public runbook intentionally omits hostnames, IP
-addresses, DNS names, gateway routes, and network topology.  Client
-runner: `tools/fleet_loadtest.py` (stdlib-only python; no moonlab
-build required on remote hosts).  Server config (`tools/moonlab-control-server.c`): `--max-concurrent 64 --rate-limit-rps 20000 --rate-limit-burst 40000`.
+Measured 2026-05-21 against v1.0.5 across a private validation network, with hostnames, IP addresses, DNS names, gateway routes, and network topology intentionally omitted from this public runbook. The client runner was `tools/fleet_loadtest.py` (standard-library Python requiring no Moonlab build on remote hosts), and the server configuration (`tools/moonlab-control-server.c`) used `--max-concurrent 64 --rate-limit-rps 20000 --rate-limit-burst 40000`.
 
 | Scenario                              | Throughput  | P50      | Errors |
 |---------------------------------------|-------------|----------|--------|
@@ -463,22 +428,11 @@ build required on remote hosts).  Server config (`tools/moonlab-control-server.c
 | two remote clients, 128 workers total | ~300 req/s  | ~421 ms  | 84 / 2401 (3.5%) |
 | single remote client, tenant auth     |  41.4 req/s | 399 ms   | 0      |
 
-Per-request latency floor in this public-redacted run is about 400 ms (`tools/fleet_loadtest.py`).
-Throughput scales with worker count up to the server's
-`--max-concurrent` ceiling (`src/control/control_plane.c`); beyond that,
-the concurrent-rejected counter tracks backpressure refusals.
-Errors at 128 concurrent workers against
-`--max-concurrent` 64 in `tools/moonlab-control-server.c` are expected backpressure, not protocol
-failures -- bump `--max-concurrent` to 256 to drop them to 0.
+The per-request latency floor in this public-redacted run is about 400 ms (`tools/fleet_loadtest.py`). Throughput scales with worker count up to the server's `--max-concurrent` ceiling (`src/control/control_plane.c`), beyond which the concurrent-rejected counter tracks backpressure refusals. Errors at 128 concurrent workers against `--max-concurrent` 64 in `tools/moonlab-control-server.c` reflect expected backpressure rather than protocol failures; increasing `--max-concurrent` to 256 eliminates them.
 
-Counters scraped post-cross-host-load on the v1.0.5 server (`src/control/control_plane.c`) hold
-the round-1 partition invariant: the rejected counter tracks only
-bad-input / auth / execute failures, the admission-refused counter is
-independent (was 0 in this run since no admission hook was
-installed), and max-concurrent rejections (9) were the genuine
-backpressure signal.
+Counters scraped after cross-host load on the v1.0.5 server (`src/control/control_plane.c`) preserve the round-1 partition invariant, in which the rejected counter tracks only bad-input, authentication, and execution failures, the admission-refused counter remains independent (0 in this run because no admission hook was installed), and max-concurrent rejections (9) reflect backpressure.
 
-### Re-run remote load
+### Remote Load Reproduction
 
 ```bash
 # On the server host:
@@ -508,61 +462,38 @@ Re-run on your host:
 
 Per-replica resource budget at `--max-concurrent 32` (`tools/moonlab-control-server.c`, `src/control/control_plane.c`):
 
-- **Memory:** state-vector workloads dominate at high qubit counts (`src/control/control_plane.c`).
-  Plan for worst-case-qubits * 16 bytes * max-concurrent.  For 32
-  qubits at 32 concurrent: 2 TiB.  Use `MOONLAB_CONTROL_MAX_QUBITS` (env var in `src/control/control_plane.c`)
-  or admission-hook tier gating to bound per-tenant qubit count.
-- **CPU:** the scheduler (`src/distributed/scheduler.h`) uses OpenMP fan-out, default
-  1 worker per job.  Tune OpenMP threads for the
-  underlying core count.  Each MPS / CA-MPS path is roughly
-  single-threaded; state-vector kernels vectorise.
-- **Network:** results return as binary doubles (probabilities,
-  8 bytes * 2^qubits) or shot outcomes (8 bytes * num_shots) per `src/control/control_plane.h`.
-  Plan for ~10 MB/s per replica at typical workloads.
+- **Memory:** state-vector workloads dominate at high qubit counts (`src/control/control_plane.c`). Plan for `2^(worst-case-qubits) * 16` bytes multiplied by `max-concurrent`; for 32 qubits at 32 concurrent jobs, this budget reaches 2 TiB. Use `MOONLAB_CONTROL_MAX_QUBITS` (environment variable in `src/control/control_plane.c`) or admission-hook tier gating to bound per-tenant qubit count.
+- **CPU:** the scheduler (`src/distributed/scheduler.h`) uses OpenMP fan-out with a default of 1 worker per job. Tune OpenMP threads for the underlying core count; each MPS or CA-MPS path is approximately single-threaded, whereas state-vector kernels vectorize.
+- **Network:** results return as binary doubles (probabilities, `8 bytes * 2^qubits`) or shot outcomes (`8 bytes * num_shots`) per `src/control/control_plane.h`. Plan for ~10 MB/s per replica at typical workloads.
 
-## 10. Backup and disaster recovery
+## 10. Backup and Disaster Recovery
 
-Moonlab the runtime is stateless (`src/control/control_plane.h`); there is nothing to back up on
-the moonlab process side.  The data that must survive a failure
-lives in:
+Because the Moonlab runtime is stateless (`src/control/control_plane.h`), the Moonlab process itself holds no persistent state requiring backup. Durable operational data resides in:
 
-- The overlay's billing / audit store (Section 6, `moonlab_scheduler_set_completion_hook`).
+- The overlay's billing and audit store (Section 6, `moonlab_scheduler_set_completion_hook`).
 - The customer-facing tenant directory (Section 5, `moonlab_control_server_set_admission_hook`).
-- The TLS cert + HMAC secret (Sections 3 & 4, `deploy/helm/moonlab/values.yaml`).
+- The TLS certificate and HMAC secret (Sections 3 and 4, `deploy/helm/moonlab/values.yaml`).
 
-The runbook for restoring these depends on your overlay; this
-document does not prescribe one.  Moonlab Commercial customers
-have an SLA-backed restore playbook; Community Edition operators
-build their own.
+Restoration procedures depend on the overlay implementation. Moonlab Commercial customers have an SLA-backed restore playbook, whereas Community Edition operators maintain their own.
 
-## 11. Public-CI hygiene gate
+## 11. Public-CI Hygiene Gate
 
-The public-hygiene CI lane (documented in [CI/CD pipelines](../CI_CD.md)) does two
-things on every PR:
+The public-hygiene CI lane (documented in [CI/CD pipelines](../CI_CD.md)) enforces the following checks on every pull request:
 
-1. Greps for proprietary-marker prefixes
-   (PROPRIETARY and TSOTCHKE-INTERNAL comments) in the CI workflow (`docs/CI_CD.md`) and fails on
-   match.
-2. Greps for credential shapes (AWS / GitHub / OpenAI / JWT / PEM)
-   and fails on match.
+1. Greps for proprietary-marker prefixes (PROPRIETARY and TSOTCHKE-INTERNAL comments) in the CI workflow (`docs/CI_CD.md`) and fails on match.
+2. Greps for credential shapes (AWS / GitHub / OpenAI / JWT / PEM) and fails on match.
 
-If a legitimate PR trips one, the fix is either:
+If a legitimate pull request triggers a match, apply the appropriate remediation:
 
-- The marker form was descriptive (e.g. a doc that quotes
-  "PROPRIETARY:" verbatim).  Anchor the test pattern more
-  narrowly or rephrase the doc.
-- The credential shape was a test fixture (a JWT signed with the
-  published example secret).  Add an explicit allowlist entry in
-  the workflow.
+- If the marker form was descriptive (for example, documentation quoting `"PROPRIETARY:"` verbatim), anchor the test pattern more narrowly or rephrase the documentation.
+- If the credential shape was a test fixture (such as a JWT signed with a published example secret), add an explicit allowlist entry in the workflow.
 
-Do not relax the patterns to make the test pass; both gates are
-there to catch the next operator's mistake.
+Do not relax the patterns to make the test pass, because both gates exist to catch accidental leaks.
 
-## See also
+## Related Documentation
 
-- `docs/CONTROL_PLANE.md` -- protocol reference + status codes.
-- `docs/STABLE_ABI.md` -- which C symbols are stable across the v1.x line.
-- `docs/EXTENSION_SURFACES.md` -- integration guide for overlay authors.
-- `COMMUNITY_EDITION.md` -- public / commercial product boundary.
-- `examples/extensions/open_core_overlay_demo.c` -- reference
-  overlay code exercising all four plug-in surfaces.
+- `docs/CONTROL_PLANE.md`: protocol reference and status codes.
+- `docs/STABLE_ABI.md`: C symbols that remain stable across the v1.x line.
+- `docs/EXTENSION_SURFACES.md`: integration guide for overlay authors.
+- `COMMUNITY_EDITION.md`: public and commercial product boundary.
+- `examples/extensions/open_core_overlay_demo.c`: reference overlay code exercising all four extension surfaces.

@@ -1,8 +1,6 @@
 # Moonlab Python Bindings
 
-**Python interface for the Moonlab Quantum Simulator**
-
-Fast, feature-complete quantum computing in Python with PyTorch integration.
+The Moonlab Python package provides a Python interface to the Moonlab Quantum Simulator with native reverse-mode automatic differentiation and PyTorch integration.
 
 ## Quick Start
 
@@ -22,12 +20,12 @@ print(probs)  # [0.5, 0.0, 0.0, 0.5] - |00⟩ and |11⟩
 
 ### Prerequisites
 
-The published wheel is self-contained: the Python build pins
+The published wheel is self-contained because the Python build pins
 `QSIM_ENABLE_OPENMP=OFF` (see `bindings/python/pyproject.toml`), so
-`pip install moonlab` needs no `libomp` install.
+`pip install moonlab` requires no separate `libomp` installation.
 
-`libomp` is only relevant if you build libquantumsim yourself with
-OpenMP turned on (the top-level CMake default), e.g. for a non-Python
+`libomp` is required only when building `libquantumsim` from source with
+OpenMP enabled (the top-level CMake default), such as for a non-Python
 build or local development against a custom CMake configuration:
 
 ```bash
@@ -38,7 +36,7 @@ brew install libomp
 sudo apt-get install libomp-dev
 ```
 
-### Build & Install
+### Building and Installation
 
 ```bash
 # 1. Build C library
@@ -59,8 +57,8 @@ python test_moonlab.py
 
 - **32-qubit simulation** (4.3 billion states)
 - **Complete universal gate set** (H, X, Y, Z, CNOT, Toffoli, rotations)
-- **Bell inequality violation** on explicit Bell states (CHSH ~ 2.87 measured at 10k samples on |Phi+>, vs the Tsirelson bound 2.828).  The CHSH test now correctly honours whatever state you pass in -- the previous release silently overwrote the input with |Phi+>, making every CHSH result read 2.828 by fiat.  Separable inputs now give CHSH ~ 0 as physics requires.
-- **SIMD-dispatched C core** (AVX-512 / AVX2 / NEON / SVE) with an optional Metal GPU backend on Apple Silicon; see the reproducible-benchmark harness for host-specific numbers rather than a single multiplier
+- **Bell inequality violation** on explicit Bell states (CHSH ~ 2.87 measured at 10k samples on |Phi+>, compared with the Tsirelson bound of 2.828). The CHSH test honors the caller-supplied state rather than overwriting the input with |Phi+>, as the previous release did; separable inputs therefore yield CHSH ~ 0.
+- **SIMD-dispatched C core** (AVX-512, AVX2, NEON, SVE) with an optional Metal GPU backend on Apple Silicon; consult the reproducible-benchmark harness for host-specific measurements.
 
 ### Quantum Algorithms
 
@@ -76,7 +74,7 @@ python test_moonlab.py
 
 ### Native Autograd (`moonlab.diff`)
 
-Reverse-mode gradients for parameterised circuits, without a PyTorch
+Reverse-mode gradients for parameterized circuits, without a PyTorch
 dependency:
 
 ```python
@@ -311,6 +309,8 @@ train_with_few_samples(model, X_train_small, y_train_small)
 
 ## Performance
 
+The following indicative figures summarize typical execution times on Apple Silicon hosts; for hardware-specific, reproducible measurements across configurations, run the repository benchmark harness.
+
 | Operation | Speed | Notes |
 |-----------|-------|-------|
 | 20-qubit circuit | <1ms | SIMD + parallel optimized |
@@ -318,7 +318,7 @@ train_with_few_samples(model, X_train_small, y_train_small)
 | QAOA 10-vertex MaxCut | 10-30s | Near-optimal solutions |
 | Quantum kernel (n=100) | 5-15s | Exponential feature space |
 
-### vs Other Frameworks
+### Framework Comparison
 
 | Framework | Speed (rel.) | Features | Apple Silicon |
 |-----------|--------------|----------|---------------|
@@ -389,7 +389,7 @@ MIT License - See [`LICENSE`](../../LICENSE) file.
 
 ## Citation
 
-If you use Moonlab in research, please cite:
+To cite Moonlab in academic work, use the following BibTeX entry:
 
 ```bibtex
 @software{moonlab2026,
@@ -422,46 +422,46 @@ This library implements algorithms from the following foundational works:
 
 ---
 
-## Historical: what shipped in v0.3.0
+## Historical v0.3.0 Additions
 
 This package is currently at **v1.4.0** (stable ABI **0.8.0**); see
-`CHANGELOG.md` at the repo root and `docs/PARITY_MATRIX.md` for the
+`CHANGELOG.md` at the repository root and `docs/PARITY_MATRIX.md` for the
 full v0.4-v1.1 history, including the v1.1 GPU (CUDA) state API,
 control-plane job scheduling, and QRNG status surface added since the
-notes below. The v0.3 highlights are kept here because the
-module-level docs they reference (`docs/reference/qgt-api.md`,
-`docs/reference/mpdo-api.md`) are unchanged since:
+notes below. The v0.3 highlights are retained here because the
+module-level documents they reference (`docs/reference/qgt-api.md`,
+`docs/reference/mpdo-api.md`) remain unchanged.
 
 **Quantum geometric tensor and topology** (`moonlab.topology`):
-- `chern_qwz_proj(m, N)`, `chern_qwz_parallel_transport(m, N)` —
+- `chern_qwz_proj(m, N)`, `chern_qwz_parallel_transport(m, N)`:
   gauge-invariant projector-trace and parallel-transport-gauge
   Chern integrators on the Qi-Wu-Zhang model.
-- `kane_mele_z2(t, lambda_so, lambda_r, lambda_v, N)` — 4-band Z_2
+- `kane_mele_z2(t, lambda_so, lambda_r, lambda_v, N)`: 4-band Z_2
   invariant via Fukui-Hatsugai (2007).
-- `bhz_z2(A, B, M, N)` — HgTe quantum-well topological insulator
+- `bhz_z2(A, B, M, N)`: HgTe quantum-well topological insulator
   (Bernevig-Hughes-Zhang 2006).
-- `kitaev_chain_z2(t, mu, delta)` — 1D BdG Z_2 from Pfaffian-sign
+- `kitaev_chain_z2(t, mu, delta)`: 1D BdG Z_2 from Pfaffian-sign
   product at the time-reversal-invariant momenta (Kitaev 2001).
-- `hofstadter_chern(p, q, n_occupied, t, N)` — magnetic-Bloch
+- `hofstadter_chern(p, q, n_occupied, t, N)`: magnetic-Bloch
   sub-band Chern numbers (Hofstadter 1976).
 
 **Matrix-product density operator noise simulator**
 (`moonlab.mpdo.Mpdo`):
 - Polynomial-cost noisy-circuit simulation per Verstraete, Garcia-
   Ripoll, and Cirac (Phys. Rev. Lett. 93, 207204, 2004).
-- Six named single-qubit Kraus channels (depolarising, amplitude
+- Six named single-qubit Kraus channels (depolarizing, amplitude
   damping, phase damping, bit / phase / bit-phase flip).
 - User-supplied Kraus operators via NumPy complex arrays.
 - Pauli expectation values (string or integer Pauli code).
 
 **Other v0.3 additions**:
-- `moonlab.var_d_run`, `moonlab.var_d_run_v2` — CA-MPS variational-D
+- `moonlab.var_d_run`, `moonlab.var_d_run_v2`: CA-MPS variational-D
   with `convergence_eps`.
-- All v0.2 noise channels and Bell-variants harness remain available.
+- All v0.2 noise channels and the Bell-variants harness remain available.
 
-`MOONLAB_LIB_PATH` and `MOONLAB_LIB_DIR` environment variables now
+`MOONLAB_LIB_PATH` and `MOONLAB_LIB_DIR` environment variables
 override the dylib search path (parity with the Rust binding's
-`MOONLAB_LIB_DIR`).  See `docs/reference/qgt-api.md` and
+`MOONLAB_LIB_DIR`). See `docs/reference/qgt-api.md` and
 `docs/reference/mpdo-api.md` for the corresponding C ABI contracts,
 and `docs/tutorials/{topological_band_structure,mpdo_noise}.md` for
 worked examples.

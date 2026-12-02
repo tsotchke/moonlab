@@ -4,7 +4,7 @@ Moonlab provides ASCII, SVG, and LaTeX diagram renderers for quantum circuits in
 
 ## Symbol Visibility Note
 
-In [`src/visualization/circuit_diagram.h`](../../src/visualization/circuit_diagram.h), 10 core lifecycle and gate-insertion functions carry `MOONLAB_API`, while rendering, option, and utility functions do not carry `MOONLAB_API` and are hidden if built with hidden symbol visibility enabled. Similarly, in [`src/visualization/feynman_diagram.h`](../../src/visualization/feynman_diagram.h), 12 core lifecycle, standard-process, and ASCII-render declarations carry `MOONLAB_API`, whereas SVG, LaTeX, one-loop presets, and additional propagator helpers omit `MOONLAB_API`.
+In [`src/visualization/circuit_diagram.h`](../../src/visualization/circuit_diagram.h), 10 core lifecycle and gate-insertion functions carry `MOONLAB_API`, whereas rendering, option, and utility functions do not carry `MOONLAB_API` and are hidden if built with hidden symbol visibility enabled. Similarly, in [`src/visualization/feynman_diagram.h`](../../src/visualization/feynman_diagram.h), 12 core lifecycle, standard-process, and ASCII-render declarations carry `MOONLAB_API`, whereas SVG, LaTeX, one-loop presets, and additional propagator helpers omit `MOONLAB_API`.
 
 ---
 

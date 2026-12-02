@@ -1,9 +1,9 @@
-# Moonlab usage walkthrough by subsystem (C, Python, Rust, JavaScript)
+# Moonlab Usage Walkthrough by Subsystem (C, Python, Rust, JavaScript)
 
-Guide. The subsystem-by-subsystem walkthrough that the repository README carried through v1.2.1, moved here
-verbatim on 2026-10-03 so the README can stay a short map. Every C API named in a code fence below is checked
-against src by `scripts/check_docs_apis.sh`. Numbers quoted here are single-host measurements; see
-[CURRENT_LIMITATIONS.md](CURRENT_LIMITATIONS.md). Release-by-release context: [RELEASE_HIGHLIGHTS.md](RELEASE_HIGHLIGHTS.md).
+This subsystem-by-subsystem walkthrough was carried in the repository README through v1.2.1 and moved here
+on 2026-10-03 so the README remains a concise map. Every C API named in a code fence below is checked
+against `src` by `scripts/check_docs_apis.sh`. Numbers quoted here are single-host measurements; see
+[CURRENT_LIMITATIONS.md](CURRENT_LIMITATIONS.md). For release-by-release context, see [RELEASE_HIGHLIGHTS.md](RELEASE_HIGHLIGHTS.md).
 
 ## Contents
 
@@ -18,7 +18,7 @@ against src by `scripts/check_docs_apis.sh`. Numbers quoted here are single-host
 - [Many-Body Localization](#many-body-localization)
 - [Post-Quantum Cryptography](#post-quantum-cryptography)
 - [Error Mitigation](#error-mitigation)
-- [Additional Shipped Surfaces](#additional-shipped-surfaces)
+- [Additional Included Surfaces](#additional-included-surfaces)
 - [Language Bindings](#language-bindings)
 - [Performance](#performance)
 - [Building](#building)
@@ -29,27 +29,27 @@ against src by `scripts/check_docs_apis.sh`. Numbers quoted here are single-host
 
 | Capability | Description |
 |------------|-------------|
-| **State Vector Engine** | Up to 32 qubits with AMX-aligned buffers + runtime-dispatched SIMD (AVX-512 / AVX2 / NEON / SVE + Apple Accelerate). |
-| **Tensor Networks** | MPS, DMRG (2-site with subspace expansion), TDVP, MPO-2D, lattice-2D. Real-space topology via MPO Chebyshev-KPM: local Chern marker on generic 2D models matches dense reference to machine precision. |
-| **Clifford-Assisted MPS** | Hybrid $|\psi\rangle = D|\phi\rangle$ representation (`src/algorithms/tensor_network/ca_mps.h`) that stores the Clifford part as an O(n) tableau and only the non-Clifford residual as an MPS.  64× bond-dim advantage + 13884× speedup over plain MPS on stabilizer circuits at n=12 (measured once, single host -- not a portable guarantee). Variational-D ground-state search (`src/algorithms/tensor_network/ca_mps_var_d.h`) alternates a greedy local-Clifford D-update with imag-time on $|\phi\rangle$ — TFIM/XXZ/kagome AFM oracles ship in `examples/tensor_network/ca_mps_var_d_heisenberg.c`, `examples/tensor_network/ca_mps_var_d_kagome12.c`, and `examples/tensor_network/ca_mps_var_d_vs_plain_dmrg.c`. CA-PEPS (`src/algorithms/tensor_network/ca_peps.h`) implements a 1D row-major MPS wrapper over CA-MPS for square lattices rather than a native 2D PEPS tensor contraction. |
-| **Gauge-Aware Warmstart** | Aaronson-Gottesman symplectic-Gauss-Jordan Clifford builder (`src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.h`): takes any list of commuting Pauli generators on n qubits (LGT Gauss-law operators, surface/toric-code stabilizers, repetition-code stabilizers) and emits an $O(n^2)$-gate Clifford that places $|0^n\rangle$ in the simultaneous +1 eigenspace.  First HEP application: 1+1D Z2 lattice gauge theory (`src/applications/hep/lattice_z2_1d.h` and `examples/hep/z2_gauge_var_d.c`). |
-| **Clifford Backend** | Aaronson–Gottesman tableau simulator: O(n) gates, O(n²) measurement. 3200-qubit GHZ + all-qubits measurement in ~100 ms (measured once, single host). |
-| **Chemistry / VQE** | Jordan-Wigner, UCCSD + hardware-efficient ansatz, H₂/LiH/H₂O Pauli Hamiltonians. Native reverse-mode autograd (CRX/CRY/CRZ + all standard rotations); `vqe_compute_gradient` uses adjoint method for HEA noise-free paths — ~5× over parameter-shift on 12 params, linear scaling to 100+. |
-| **Quantum Algorithms** | Grover, VQE, QAOA, QPE, CHSH + Mermin + Mermin-Klyshko Bell tests, Shor-ECDLP resource estimator (Gidney/Drake/Boneh 2026). |
+| **State Vector Engine** | Up to 32 qubits with AMX-aligned buffers and runtime-dispatched SIMD (AVX-512 / AVX2 / NEON / SVE and Apple Accelerate). |
+| **Tensor Networks** | MPS, DMRG (2-site with subspace expansion), TDVP, MPO-2D, and lattice-2D. Real-space topology via MPO Chebyshev-KPM computes the local Chern marker on generic 2D models to machine precision relative to a dense reference. |
+| **Clifford-Assisted MPS** | Hybrid $|\psi\rangle = D|\phi\rangle$ representation (`src/algorithms/tensor_network/ca_mps.h`) that stores the Clifford part as an O(n) tableau and the non-Clifford residual as an MPS, yielding a 64× bond-dimension advantage and 13884× speedup over plain MPS on stabilizer circuits at n=12 (single-host measurement, not a portable guarantee). Variational-D ground-state search (`src/algorithms/tensor_network/ca_mps_var_d.h`) alternates a greedy local-Clifford D-update with imaginary-time evolution on $|\phi\rangle$, with TFIM/XXZ/kagome AFM oracles included in `examples/tensor_network/ca_mps_var_d_heisenberg.c`, `examples/tensor_network/ca_mps_var_d_kagome12.c`, and `examples/tensor_network/ca_mps_var_d_vs_plain_dmrg.c`. CA-PEPS (`src/algorithms/tensor_network/ca_peps.h`) implements a 1D row-major MPS wrapper over CA-MPS for square lattices rather than a native 2D PEPS tensor contraction. |
+| **Gauge-Aware Warmstart** | Aaronson-Gottesman symplectic-Gauss-Jordan Clifford builder (`src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.h`) that takes any list of commuting Pauli generators on n qubits (LGT Gauss-law operators, surface/toric-code stabilizers, repetition-code stabilizers) and emits an $O(n^2)$-gate Clifford placing $|0^n\rangle$ in the simultaneous +1 eigenspace. The first high-energy physics (HEP) application is 1+1D Z2 lattice gauge theory (`src/applications/hep/lattice_z2_1d.h` and `examples/hep/z2_gauge_var_d.c`). |
+| **Clifford Backend** | Aaronson-Gottesman tableau simulator with O(n) gates and O(n²) measurement, executing a 3200-qubit GHZ circuit and all-qubit measurement in ~100 ms (single-host measurement). |
+| **Chemistry / VQE** | Jordan-Wigner, UCCSD and hardware-efficient ansatz, and H₂/LiH/H₂O Pauli Hamiltonians. Native reverse-mode autograd (CRX/CRY/CRZ and all standard rotations); `vqe_compute_gradient` uses the adjoint method for hardware-efficient ansatz (HEA) noise-free paths, achieving approximately 5× speedup over parameter-shift on 12 parameters with linear scaling beyond 100 parameters. |
+| **Quantum Algorithms** | Grover, VQE, QAOA, QPE, CHSH, Mermin, and Mermin-Klyshko Bell tests, and Shor-ECDLP resource estimator (Gidney/Drake/Boneh 2026). |
 | **Error Mitigation** | Zero-noise extrapolation (linear / Richardson / exponential) and probabilistic error cancellation (PEC) primitives. |
-| **Measurement** | Projective, POVM (with Kraus-completeness verification), weak-Z measurement with tunable strength, partial, non-collapsing expectations. |
-| **Entanglement Metrics** | Von Neumann entropy, Rényi-α, concurrence, negativity, mutual information I(A:B), Schmidt decomposition. |
-| **Post-Quantum Cryptography** | FIPS 202 SHA-3 + SHAKE (all KATs pass), FIPS 203 ML-KEM 512 / 768 / 1024 with Fujisaki-Okamoto and implicit rejection, plus QRNG-sourced keygen / encapsulate wrappers. |
-| **Quantum RNG** | Thread-safe conditioned hybrid RNG: continuously health-tested hardware/OS entropy, fail-closed simulated Bell epochs, SHAKE256 conditioning, live assurance status, plus Pironio-bound and Toeplitz research primitives. |
-| **Noise Models** | Depolarising, amplitude damping, phase damping, bit/phase-flip, thermal relaxation, composite, convex-mixture, correlated two-qubit Pauli. |
-| **GPU Acceleration** | Native CUDA state-vector backend (x86-64 NVIDIA and Jetson). Metal compute kernels on macOS (Hadamard / CNOT / probability reduction). WebGPU backend scaffolded. |
-| **Distributed State Vector** | Bounded MPI + CUDA sharding beyond 32 qubits: remote one/two-qubit gates, CNOT, and distributed X/Y expectations exchange fixed-size chunks. Release-gated by an N=33 four-rank, two-host fleet proof. |
-| **Multi-Language** | C core + Python (ctypes) / Rust / JavaScript bindings (`bindings/python/moonlab/core.py`, `bindings/rust/moonlab/src/lib.rs`, `bindings/javascript/packages/core/src/quantum-state.ts`).  Python exposes quantum + crypto primitives; over 450 pytest test functions. |
+| **Measurement** | Projective, POVM (with Kraus-completeness verification), weak-Z measurement with tunable strength, partial, and non-collapsing expectations. |
+| **Entanglement Metrics** | Von Neumann entropy, Rényi-α, concurrence, negativity, mutual information I(A:B), and Schmidt decomposition. |
+| **Post-Quantum Cryptography** | FIPS 202 SHA-3 and SHAKE (all KATs pass), FIPS 203 ML-KEM 512 / 768 / 1024 with Fujisaki-Okamoto and implicit rejection, and QRNG-sourced keygen and encapsulate wrappers. |
+| **Quantum RNG** | Thread-safe conditioned hybrid RNG combining continuously health-tested hardware/OS entropy, fail-closed simulated Bell epochs, SHAKE256 conditioning, live assurance status, and Pironio-bound and Toeplitz research primitives. |
+| **Noise Models** | Depolarizing, amplitude damping, phase damping, bit/phase-flip, thermal relaxation, composite, convex-mixture, and correlated two-qubit Pauli channels. |
+| **GPU Acceleration** | Native CUDA state-vector backend (x86-64 NVIDIA and Jetson), Metal compute kernels on macOS (Hadamard / CNOT / probability reduction), and a scaffolded WebGPU backend. |
+| **Distributed State Vector** | Bounded MPI and CUDA sharding beyond 32 qubits in which remote one- and two-qubit gates, CNOT, and distributed X/Y expectations exchange fixed-size chunks, release-gated by an N=33 four-rank, two-host fleet proof. |
+| **Multi-Language** | C core with Python (ctypes), Rust, and JavaScript bindings (`bindings/python/moonlab/core.py`, `bindings/rust/moonlab/src/lib.rs`, `bindings/javascript/packages/core/src/quantum-state.ts`). Python exposes quantum and cryptographic primitives with over 450 pytest test functions. |
 
 ## Quick start
 
-MoonLab is published to the standard registries. The supported package-manager
-installs are:
+MoonLab is published to the standard registries through the following package-manager
+commands:
 
 ```bash
 # Homebrew tap (repository: https://github.com/tsotchke/homebrew-moonlab)
@@ -68,8 +68,8 @@ cargo install moonlab-tui
 ```
 
 Homebrew 6 requires trusting third-party taps before it will load their
-formulae, so running brew trust tsotchke/moonlab once before the first
-install is required; on Homebrew versions that predate the trust subcommand,
+formulae, so running `brew trust tsotchke/moonlab` once before the first
+installation is required; on Homebrew versions that predate the trust subcommand,
 skip that step (`docs/getting-started.md`). Tap and trust are one-time
 commands. Formula updates are performed by the release workflow only after
 building and testing the formula from source.
@@ -128,10 +128,10 @@ ctest --test-dir build-mpi -E long_evolution     # mpirun -np 4 distributed_gate
 
 The legacy Makefile path (make all / make test) still works for a
 subset of targets, but the `CMakeLists.txt` build is the source of truth for CI,
-warnings discipline, sanitizer builds, install, and all new language
+warnings discipline, sanitizer builds, installation, and all new language
 bindings.
 
-### Your First Quantum Program
+### Minimal Bell-State Program
 
 ```c
 #include "quantum/state.h"
@@ -157,7 +157,7 @@ int main(void) {
 
 ## State Vector Simulation
 
-Full state vector representation for exact quantum simulation.
+The state-vector engine maintains the full complex amplitude array for exact quantum simulation.
 
 ### Capabilities
 
@@ -177,7 +177,7 @@ Full state vector representation for exact quantum simulation.
 
 ## Tensor Network Methods
 
-Polynomial-scaling simulation for systems beyond state vector limits.
+Tensor-network methods provide polynomial-scaling simulation for systems beyond dense state-vector memory limits.
 
 ### Matrix Product States (MPS)
 
@@ -246,13 +246,13 @@ mpo_t* H = mpo_2d_create(lattice, &params);
 
 ### Clifford-Assisted MPS (CA-MPS)
 
-Hybrid representation $|\psi\rangle = C|\phi\rangle$ (`src/algorithms/tensor_network/ca_mps.h`)
-where $C$ is a Clifford unitary tracked by the Aaronson-Gottesman tableau and
-$|\phi\rangle$ is an MPS.  Clifford gates update only the tableau (O(n) bit
-ops); non-Clifford gates push Pauli-string rotations into the MPS factor.  For
-stabilizer-state-like circuits CA-MPS uses a bond dimension of 1 regardless of
-qubit count, giving up to 64x bond-dim advantage + 13884x speedup over plain
-MPS at n=12 (see `tests/performance/bench_ca_mps.c`).
+In the hybrid representation $|\psi\rangle = C|\phi\rangle$ (`src/algorithms/tensor_network/ca_mps.h`),
+$C$ is a Clifford unitary tracked by the Aaronson-Gottesman tableau and
+$|\phi\rangle$ is an MPS. Clifford gates update only the tableau (O(n) bit
+operations), whereas non-Clifford gates push Pauli-string rotations into the MPS factor. For
+stabilizer-state-like circuits, CA-MPS uses a bond dimension of 1 regardless of
+qubit count, yielding up to 64x bond-dimension reduction and 13884x speedup over plain
+MPS at n=12 in single-host measurements (see `tests/performance/bench_ca_mps.c`).
 
 ```c
 #include "algorithms/tensor_network/ca_mps.h"
@@ -282,12 +282,12 @@ and benchmark methodology.
 
 ### Variational-D (var-D) ground-state search
 
-CA-MPS is also a ground-state-search representation: $|\psi_{\text{GS}}\rangle \approx D|\phi\rangle$
+CA-MPS also serves as a ground-state-search representation of the form $|\psi_{\text{GS}}\rangle \approx D|\phi\rangle$,
 where $D$ is a Clifford basis transform chosen to absorb the
 stabilizer-rich entanglement of the target Hamiltonian, leaving $|\phi\rangle$
-as a low-entanglement MPS.  `moonlab_ca_mps_optimize_var_d_alternating`
-(`src/algorithms/tensor_network/ca_mps_var_d.h`) implements the alternating
-optimisation: greedy local-Clifford D-update + imag-time $|\phi\rangle$
+as a low-entanglement MPS. `moonlab_ca_mps_optimize_var_d_alternating`
+(`src/algorithms/tensor_network/ca_mps_var_d.h`) implements this alternating
+optimization, combining greedy local-Clifford D-updates with imaginary-time $|\phi\rangle$
 evolution.
 
 ```c
@@ -308,16 +308,16 @@ moonlab_ca_mps_optimize_var_d_alternating(
 
 Warmstart options in `src/algorithms/tensor_network/ca_mps_var_d.h` bias the
 greedy search toward known-productive Clifford basins:
-- CA_MPS_WARMSTART_IDENTITY -- D starts at I.
-- CA_MPS_WARMSTART_H_ALL -- product of H on every qubit.
-- CA_MPS_WARMSTART_DUAL_TFIM -- H_all then CNOT chain (Kramers-Wannier dual basis).
-- CA_MPS_WARMSTART_FERRO_TFIM -- H + CNOT chain (cat-state encoder).
-- CA_MPS_WARMSTART_STABILIZER_SUBGROUP -- gauge-aware: see below.
+- `CA_MPS_WARMSTART_IDENTITY`: D starts at I.
+- `CA_MPS_WARMSTART_H_ALL`: product of H on every qubit.
+- `CA_MPS_WARMSTART_DUAL_TFIM`: H_all followed by a CNOT chain (Kramers-Wannier dual basis).
+- `CA_MPS_WARMSTART_FERRO_TFIM`: H followed by a CNOT chain (cat-state encoder).
+- `CA_MPS_WARMSTART_STABILIZER_SUBGROUP`: gauge-aware stabilizer-subgroup warmstart (described below).
 
-Validated workloads: 1D TFIM, 1D XXZ Heisenberg
+Validated workloads include 1D TFIM, 1D XXZ Heisenberg
 (`examples/tensor_network/ca_mps_var_d_heisenberg.c`), kagome 12-site
 frustrated AFM (`examples/tensor_network/ca_mps_var_d_kagome12.c`), and
-comparison vs plain DMRG (`examples/tensor_network/ca_mps_var_d_vs_plain_dmrg.c`).
+comparison against plain DMRG (`examples/tensor_network/ca_mps_var_d_vs_plain_dmrg.c`).
 
 ### Gauge-aware stabilizer-subgroup warmstart
 
@@ -340,26 +340,26 @@ moonlab_ca_mps_apply_stab_subgroup_warmstart(state, generators, k);
 // state->D now stabilises the +1 eigenspace of every g_i.
 ```
 
-First HEP application: 1+1D Z2 lattice gauge theory.
+The first HEP application targets 1+1D Z2 lattice gauge theory.
 `src/applications/hep/lattice_z2_1d.h` and `src/applications/hep/lattice_z2_1d.c`
-build the matter + gauge-link Pauli sum; `examples/hep/z2_gauge_var_d.c` runs the
-full var-D pipeline with the gauge-aware warmstart.  Math write-up:
+build the matter and gauge-link Pauli sum, and `examples/hep/z2_gauge_var_d.c` runs the
+full var-D pipeline with the gauge-aware warmstart. The mathematical formulation is documented in
 `docs/research/var_d_lattice_gauge_theory.md`.
 
 ### CA-PEPS (2D)
 
 `src/algorithms/tensor_network/ca_peps.h` and
-`src/algorithms/tensor_network/ca_peps.c` ship a 2D-indexed wrapper over
+`src/algorithms/tensor_network/ca_peps.c` provide a 2D-indexed wrapper over
 CA-MPS via a 1D row-major MPS embedding over $L_x \times L_y$ qubits (rather
 than a native 4-index 2D PEPS tensor contraction).
 Clifford gates (H, S, Sdag, X, Y, Z, CNOT, CZ) update the tableau
-in-place; non-Clifford rotations and the T family push into the
-inner MPS factor the same way CA-MPS does.  Validation lives in
-`tests/unit/test_ca_peps.c`: runs a mixed Clifford + rotation
-circuit on a 3x3 lattice through both `moonlab_ca_peps_create` / the CA-PEPS
-gate API (`src/algorithms/tensor_network/ca_peps.h`) and the
-equivalent CA-MPS linear index, and checks every Pauli-string
-expectation agrees to <1e-10.  Wired into CTest as unit_ca_peps.
+in place, whereas non-Clifford rotations and the T family push into the
+inner MPS factor in the same manner as CA-MPS. Validation in
+`tests/unit/test_ca_peps.c` (CTest target `unit_ca_peps`) runs a mixed Clifford
+and rotation circuit on a 3x3 lattice through both `moonlab_ca_peps_create`
+(via the CA-PEPS gate API in `src/algorithms/tensor_network/ca_peps.h`) and the
+equivalent CA-MPS linear index, verifying that every Pauli-string
+expectation agrees to within 1e-10.
 
 ## Quantum Algorithms
 
@@ -390,10 +390,10 @@ vqe_result_t result = vqe_solve(solver);
 printf("Ground state energy: %.8f Ha\n", result.ground_state_energy);
 ```
 
-Optimizers in `src/algorithms/vqe.h`: VQE_OPTIMIZER_COBYLA,
-VQE_OPTIMIZER_LBFGS, VQE_OPTIMIZER_ADAM, VQE_OPTIMIZER_GRADIENT_DESCENT, and
-VQE_OPTIMIZER_QNG (quantum natural gradient -- preconditions the
-parameter-shift gradient by the regularised Fubini-Study metric from
+Optimizers in `src/algorithms/vqe.h` include `VQE_OPTIMIZER_COBYLA`,
+`VQE_OPTIMIZER_LBFGS`, `VQE_OPTIMIZER_ADAM`, `VQE_OPTIMIZER_GRADIENT_DESCENT`, and
+`VQE_OPTIMIZER_QNG` (quantum natural gradient, which preconditions the
+parameter-shift gradient by the regularized Fubini-Study metric from
 `vqe_compute_qgt` and `vqe_natural_gradient_direction`).
 
 ### QAOA (Combinatorial Optimization)
@@ -438,11 +438,8 @@ double mk = bell_test_mermin_klyshko(&ghz_n, N, 0, NULL);
 
 ## Topological Quantum Computing
 
-Fault-tolerant quantum computation using anyonic systems.
-
-Braiding is a faithful unitary representation of the Artin braid group on the
-fusion-path basis, not a phase bookkeeping exercise. Every claim below is a
-number asserted by `unit_topological`:
+Braiding implements a faithful unitary representation of the Artin braid group on the
+fusion-path basis. Every property below is asserted by `unit_topological`:
 
 | Property | Measured |
 |----------|----------|
@@ -516,20 +513,20 @@ braid_word_t *z = fibonacci_exact_phase_gate(5);
 
 `anyon_system_su2k` (`src/algorithms/topological/topological.h`) with $k = 2$
 is the Ising model. Calling `anyon_system_su2k` with $k = 3$ returns the
-genuine four-charge SU(2)_3, *not* Fibonacci — Fibonacci is its
+four-charge SU(2)_3 model rather than Fibonacci; Fibonacci is its
 even-integer-spin subcategory and has its own constructor
 (`anyon_system_fibonacci`).
 
-**What is exact and what is not.** Ising braiding generates a finite group —
-the Clifford group — so every Clifford is compiled exactly and T is reported
-unreachable rather than approximated (`src/algorithms/topological/topological.h`).
+**Exact and approximate compilation.** Ising braiding generates a finite group
+(the Clifford group), so every Clifford gate is compiled exactly, whereas T is reported
+unreachable (`src/algorithms/topological/topological.h`).
 Fibonacci braiding generates a countable dense subgroup of PSU(2), so
-$R_z(m\pi/5)$ (including Z) is exact and H, X and T provably are not: every
+$R_z(m\pi/5)$ (including Z) is exact and H, X, and T provably are not, because every
 Fibonacci braid word has the form
 $\begin{bmatrix} p & \varphi^{-1/2} r \\ \varphi^{-1/2} s & t \end{bmatrix}$
-with $p,r,s,t \in \mathbb{Q}(\zeta_5)$, and each of the three targets
-contradicts that. See `MATH.md` for the proofs. Those three are compiled
-instead to any $\varepsilon$ the caller asks for.
+with $p,r,s,t \in \mathbb{Q}(\zeta_5)$, and each of those three targets
+contradicts that form. See `MATH.md` for the proofs. Those three gates are compiled
+instead to any $\varepsilon$ requested by the caller.
 
 ### Surface Codes
 
@@ -580,11 +577,9 @@ double gamma = topological_entanglement_entropy(&state,
 
 ## Skyrmion Braiding
 
-Magnetic skyrmion-based topological qubits using real-time dynamics.
-
 ### Theory
 
-Skyrmions are topologically protected magnetic structures that can encode quantum information through their braiding. This implementation follows [Psaroudaki & Panagopoulos, Phys. Rev. Lett. 127, 067201 (2021)].
+Magnetic skyrmions are topologically protected structures that can encode quantum information through real-time braiding dynamics, following [Psaroudaki & Panagopoulos, Phys. Rev. Lett. 127, 067201 (2021)].
 
 ### Usage
 
@@ -624,8 +619,6 @@ topo_gate_apply(qubit, TOPO_GATE_DOUBLE_BRAID, &braid_cfg);  // i*sigma
 ```
 
 ## Quantum Chemistry
-
-Molecular simulation with fermionic mappings.
 
 ### Jordan-Wigner Transformation
 
@@ -676,8 +669,6 @@ the pinned equilibrium bond length.
 
 ## Many-Body Localization
 
-Disordered quantum systems and thermalization dynamics.
-
 ### Disordered Heisenberg Model
 
 ```c
@@ -714,9 +705,9 @@ entropy_dynamics_t* dyn = simulate_entropy_dynamics(sparse, &initial_state,
 
 ## Post-Quantum Cryptography
 
-Moonlab v0.2 ships a reference implementation of FIPS 202 (SHA-3,
-SHAKE) and FIPS 203 (ML-KEM — the NIST-standardised
-module-lattice-based KEM). Convenience wrappers obtain seeds from the
+Moonlab v0.2 includes a reference implementation of FIPS 202 (SHA-3,
+SHAKE) and FIPS 203 (ML-KEM, the NIST-standardized
+module-lattice-based key encapsulation mechanism). Convenience wrappers obtain seeds from the
 health-tested, Bell-gated, SHAKE256-conditioned `moonlab_qrng_bytes` path.
 Regulated deployments can instead use the explicit-seed APIs with an approved
 DRBG at their validated module boundary. Three parameter sets are
@@ -749,26 +740,26 @@ assert K_a == K_b
 ```
 
 All NIST FIPS 202 known-answer vectors pass byte-for-byte (SHA-3 224 /
-256 / 384 / 512, SHAKE128, SHAKE256 including split-squeeze).  ML-KEM
+256 / 384 / 512, SHAKE128, SHAKE256 including split-squeeze). ML-KEM
 conformance is validated at two tiers: a self-regression KAT (12
 SHA3-256 fingerprints of every artifact at fixed (d, z, m) seeds,
 across all three parameter sets) and a NIST-seeded KAT that drives
-our in-tree AES-256 SP 800-90A CTR_DRBG from the published NIST
-count=0 seed through KeyGen + Encaps.  A FIPS 203 reviewer can hash
-the official PQCkemKAT .rsp artifacts with SHA3-256 and compare to
-the pinned fingerprints -- match establishes conformance.
+the in-tree AES-256 SP 800-90A CTR_DRBG from the published NIST
+count=0 seed through KeyGen and Encaps. A FIPS 203 reviewer can hash
+the official PQCkemKAT `.rsp` artifacts with SHA3-256 and compare them to
+the pinned fingerprints, where a match establishes conformance.
 
-Security posture: this is a reference implementation -- constant-time
-on non-exotic CPUs, not FIPS-140-certified, and not hardened for
-adversarial side-channel environments.  It is suitable for learning,
+**Security posture.** This reference implementation is constant-time
+on standard CPUs, is not FIPS-140-certified, and is not hardened for
+adversarial side-channel environments. It is suitable for learning,
 for integrating the QRNG source into a PQC workflow, and for research
-on quantum-safe primitives.  For FIPS-certified production crypto,
+on quantum-safe primitives. For FIPS-certified production cryptography,
 integrate with BoringSSL or OpenSSL EVP; the QRNG seed path still
 applies.
 
 See `examples/applications/pqc_qrng_demo.c` for a ~100-line
 end-to-end demo and `docs/security/pqc.md` for the threat model.
-Note that experimental Tier-2 prototypes in `src/crypto/pqc_suite.h`
+Experimental Tier-2 prototypes in `src/crypto/pqc_suite.h`
 (ML-DSA, SLH-DSA, FN-DSA, HQC) are not KAT-verified or FIPS-compliant and
 must not be used in security-sensitive paths (unlike Tier-1 FIPS 202 and
 FIPS 203 ML-KEM in `src/crypto/mlkem/mlkem.h`).
@@ -776,8 +767,8 @@ FIPS 203 ML-KEM in `src/crypto/mlkem/mlkem.h`).
 ## Error Mitigation
 
 The error-mitigation subsystem (`src/mitigation/zne.h` and
-`src/mitigation/primitive_mitigation.h`) provides the two workhorse
-techniques for current-generation NISQ hardware:
+`src/mitigation/primitive_mitigation.h`) provides two standard
+techniques for noisy intermediate-scale quantum (NISQ) circuits:
 
 ```c
 #include <quantumsim/mitigation/zne.h>
@@ -790,53 +781,53 @@ double E_mitigated = zne_mitigate(fn, ctx, scales, 4,
                                    ZNE_EXPONENTIAL, &sd);
 ```
 
-Three estimators (`src/mitigation/zne.h`): linear (OLS intercept fit),
-Richardson (exact Lagrange interpolation at lambda = 0 -- zero residual on
-polynomials of degree <= n-1), and exponential (fit $E = a + b \exp(-c \lambda)$,
-recovers depolarised $\langle Z\rangle$ to 1e-13 in the integration test).
+The ZNE module (`src/mitigation/zne.h`) provides linear (ordinary least-squares intercept fit),
+Richardson (exact Lagrange interpolation at lambda = 0, with zero residual on
+polynomials of degree <= n-1), and exponential (fitting $E = a + b \exp(-c \lambda)$,
+which recovers depolarized $\langle Z\rangle$ to 1e-13 in the integration test) estimators.
 
 Probabilistic error cancellation primitives (`pec_one_norm_cost`,
 `pec_sample_index`, `pec_aggregate`) provide the Monte-Carlo
 machinery for caller-supplied quasi-probability decompositions of
 inverse noise channels.
 
-## Additional Shipped Surfaces
+## Additional Included Surfaces
 
-A few modules ship in the tree without a dedicated walkthrough above.
+The following modules are included in the repository without a dedicated walkthrough in the sections above:
 
 - **`bindings/javascript/packages/algorithms/src/index.ts`** (npm
-  @tsotchkecorp/moonlab-algorithms) -- a lean, browser-friendly package built on
+  `@tsotchkecorp/moonlab-algorithms`): a browser-friendly package built on
   the WASM state vector (`bindings/javascript/packages/core/src/quantum-state.ts`).
-  Ships a `Grover` class (WASM-backed amplitude amplification, up to 26 qubits)
-  and an H2-only `VQE` class that runs a classical grid-search + refinement
-  optimizer over a closed-form single-parameter H2 UCCSD ansatz -- it does
+  It provides a `Grover` class (WASM-backed amplitude amplification, up to 26 qubits)
+  and an H2-only `VQE` class that runs a classical grid-search and refinement
+  optimizer over a closed-form single-parameter H2 UCCSD ansatz; it does
   not call into the WASM state vector and does not implement QAOA.
 - **`bindings/javascript/packages/viz/src/index.ts`** (npm
-  @tsotchkecorp/moonlab-viz) -- Canvas 2D and WebGL 3D quantum-state
+  `@tsotchkecorp/moonlab-viz`): Canvas 2D and WebGL 3D quantum-state
   visualizations (`BlochSphere`, `AmplitudeBars`, `CircuitDiagram`) usable
   standalone, independent of the React/Vue framework bindings.
-- **`bindings/python/moonlab/ml.py`** (Python) -- quantum feature maps (angle /
-  amplitude / IQP encoding), a `QuantumKernel` + `QSVM` classifier, and a
+- **`bindings/python/moonlab/ml.py`** (Python): quantum feature maps (angle /
+  amplitude / IQP encoding), a `QuantumKernel` and `QSVM` classifier, and a
   `QuantumPCA` dimensionality reducer built on the state-vector primitives.
   Gradients do **not** flow back through these quantum operations (the state is
   evolved imperatively and results are detached); use
   `bindings/python/moonlab/torch_layer.py` for a trainable quantum layer.
-- **`bindings/python/moonlab/torch_layer.py`** (Python) -- `QuantumLayer` and
+- **`bindings/python/moonlab/torch_layer.py`** (Python): `QuantumLayer` and
   `QuantumConv1D` PyTorch modules trained via the exact parameter-shift rule
   (`ParameterShiftGradient`), documented above under VQE/PyTorch.
-- **`bindings/python/moonlab/diff.py`** (Python) -- `DiffCircuit`, a native
+- **`bindings/python/moonlab/diff.py`** (Python): `DiffCircuit`, a native
   reverse-mode autograd circuit builder mirroring
-  `src/algorithms/diff/differentiable.h`, so Python callers get adjoint
+  `src/algorithms/diff/differentiable.h`, so Python callers obtain adjoint
   gradients (`backward_pauli_sum`) without a PyTorch dependency.
-- **`bindings/rust/moonlab/src/feynman.rs`** (Rust) -- `FeynmanDiagram` +
+- **`bindings/rust/moonlab/src/feynman.rs`** (Rust): `FeynmanDiagram` and
   `ParticleType` renderer that emits ASCII, SVG, and LaTeX/TikZ-Feynman
   diagrams for QFT processes
   (fermion/antifermion/photon/gluon/W/Z/Higgs/ghost/graviton lines),
   independent of the quantum-simulation surface.
-- **`examples/applications/qgt_qec_node.c`** -- a single physics story
-  tying the quantum geometric tensor to topological error correction: on
+- **`examples/applications/qgt_qec_node.c`**: a demonstration connecting
+  the quantum geometric tensor to topological error correction, showing that on
   the Qi-Wu-Zhang Chern insulator, the Fubini-Study metric divergence at
-  the Dirac-node gap closing and the Chern-number jump are the same
+  the Dirac-node gap closing and the Chern-number jump share the same
   epsilon^2 = 0 nilpotency that makes a surface-code stabilizer chain
   complex (d1 . d2 = 0) well-defined.
 
@@ -957,7 +948,7 @@ full pipeline on a single host configuration, so they have been
 retired in favor of the reproducible benchmark suites in
 `docs/benchmarks/README.md` and `docs/release/README.md`.
 
-Runnable micro-benchmarks ship today:
+The build includes the following runnable micro-benchmarks:
 
 ```bash
 ./build/bench_state_operations          # dense SV gate throughput
@@ -966,19 +957,19 @@ Runnable micro-benchmarks ship today:
 ./build/phase3_phase4_benchmark         # Metal kernel sanity
 ```
 
-Use those to measure your own hardware. A comparative
+Use those binaries to measure your own hardware. A comparative
 regression harness against Qiskit-Aer / Qulacs / cuStateVec is
 tracked for 0.2.
 
 ### Distributed (MPI)
 
-State-vector sharding across MPI ranks is wired end-to-end in
-`src/distributed/distributed_gates.h` and `src/distributed/distributed_gates.c`:
+State-vector sharding across MPI ranks is implemented in
+`src/distributed/distributed_gates.h` and `src/distributed/distributed_gates.c`, where
 `dist_gate_1q`, `dist_hadamard`, `dist_pauli_x`, `dist_pauli_y`,
-`dist_pauli_z`, `dist_cnot`, etc. handle both local-partition and
-cross-partition gates with the necessary MPI_Sendrecv exchange.  The
+`dist_pauli_z`, `dist_cnot`, and related routines handle both local-partition and
+cross-partition gates with the required `MPI_Sendrecv` exchange. The
 `tests/unit/test_distributed_gates.c` harness (CTest target
-distributed_gates) validates Bell + GHZ round-trips on mpirun -np 2..4.
+distributed_gates) validates Bell and GHZ round-trips on `mpirun -np 2..4`.
 Cross-rank scaling above N = 32 qubits (which exercises the distributed
 buffer-size path fixed in v0.8.0) runs on dev hosts; see
 `docs/benchmarks/mpi_scaling.md` for the published multi-rank measurements.
@@ -1024,33 +1015,33 @@ the surface (`CMakeLists.txt` is the primary build).
 - Metal (GPU, macOS)
 - MPI (distributed)
 
-**macOS OpenMP runtime** (`CMakeLists.txt`): installed libquantumsim.dylib
-artifacts reference @rpath/libomp.dylib and carry only loader-relative rpath
+**macOS OpenMP runtime** (`CMakeLists.txt`): installed `libquantumsim.dylib`
+artifacts reference `@rpath/libomp.dylib` and carry only loader-relative rpath
 entries, so the consuming process decides which OpenMP runtime satisfies the
 reference. This prevents the duplicate-runtime abort (OMP: Error #15) when the
-host application already ships its own libomp (conda, PyTorch, a different
+host application already bundles its own libomp (conda, PyTorch, or a different
 LLVM).
 
-The macOS release tarballs are self-contained (`CMakeLists.txt`): they ship
-lib/libomp.dylib next to lib/libquantumsim.dylib, so @loader_path resolves the
-reference on a machine with no Homebrew. The bundled copy keeps the install
-name @rpath/libomp.dylib, which is what makes it safe to ship: dyld satisfies
-an @rpath reference from the install name of an already-loaded image before it
-searches any rpath, so a process that already holds an OpenMP runtime with
-that install name reuses it and never maps a second one, in either load order.
-A uniquified (delocate-style) name would defeat that dedup. The bundled
+The macOS release tarballs are self-contained (`CMakeLists.txt`), bundling
+`lib/libomp.dylib` next to `lib/libquantumsim.dylib` so `@loader_path` resolves the
+reference on a machine without Homebrew. The bundled copy keeps the install
+name `@rpath/libomp.dylib`, which allows safe redistribution because dyld satisfies
+an `@rpath` reference from the install name of an already-loaded image before
+searching any rpath; a process that already holds an OpenMP runtime with
+that install name therefore reuses it and never maps a second one, in either load order.
+A uniquified (delocate-style) name would defeat that deduplication. The bundled
 runtime is LLVM's, redistributed under Apache-2.0 WITH LLVM-exception; its
-license text ships at share/licenses/libomp/LICENSE.TXT.
+license text is included at `share/licenses/libomp/LICENSE.TXT`.
 
-Other install paths do not get the bundled copy (`CMakeLists.txt`) -- cmake
---install must not shadow a package manager's libomp -- so a consumer building
-against a source install either places libomp.dylib next to
-libquantumsim.dylib, adds libomp's directory to their link rpath
-(-Wl,-rpath,$(brew --prefix libomp)/lib), or configures Moonlab with
+Other installation paths do not receive the bundled copy (`CMakeLists.txt`), because
+`cmake --install` must not shadow a package manager's libomp. A consumer building
+against a source installation therefore either places `libomp.dylib` next to
+`libquantumsim.dylib`, adds libomp's directory to their link rpath
+(`-Wl,-rpath,$(brew --prefix libomp)/lib`), or configures Moonlab with
 `-DQSIM_EXTRA_RPATH` (`CMakeLists.txt`) pointing to the libomp lib directory to
 pin a directory into the installed artifact. The Homebrew formula pins libomp's
 opt path this way; build-tree binaries reference Homebrew libomp absolutely
-and need none of it.
+and require none of it.
 
 ## Project Structure
 

@@ -1,12 +1,12 @@
-# Tutorial: Topological band structure with the QGT module
+# Topological band structure with the QGT module
 
-This tutorial walks through Moonlab's quantum-geometric-tensor (QGT)
-module on six canonical lattice models, ordered from least to most
-structured: SSH, Qi-Wu-Zhang, Haldane, Kane-Mele, Bernevig-Hughes-
-Zhang (BHZ), and Hofstadter.  At each step we evaluate the relevant
-topological invariant — winding number, Chern number, or Z_2 — and
-cross-check the numerical result against the analytical phase
-boundary obtained from the original literature.
+Moonlab's quantum-geometric-tensor (QGT) module supports six canonical
+lattice models, ordered from least to most structured: Su-Schrieffer-Heeger
+(SSH), Qi-Wu-Zhang (QWZ), Haldane, Kane-Mele, Bernevig-Hughes-Zhang (BHZ),
+and Hofstadter. For each model, the examples below evaluate the relevant
+topological invariant (winding number, Chern number, or Z_2) and compare
+the numerical result against the analytical phase boundary from the
+original literature.
 
 Prerequisites:
 
@@ -27,9 +27,9 @@ in `bindings/python/moonlab/topology.py` and
 
 The Su-Schrieffer-Heeger (SSH) model [2], constructed by `qgt_model_ssh`
 (`src/algorithms/quantum_geometry/qgt.h`), is the simplest 1D model
-exhibiting a topological transition: a bipartite chain with intra-cell
-hopping t1 and inter-cell hopping t2.  Chiral symmetry gives an integer
-winding number W in Z computed by `qgt_winding_1d`; the chain is
+exhibiting a topological transition, formulated as a bipartite chain with
+intra-cell hopping t1 and inter-cell hopping t2. Chiral symmetry gives an
+integer winding number W in Z computed by `qgt_winding_1d`; the chain is
 topologically non-trivial (W = 1) for |t2| > |t1| and trivial (W = 0)
 otherwise.
 
@@ -51,7 +51,7 @@ The integer winding is computed from the discrete Zak phase [3] along the
 1D Brillouin zone via `qgt_winding_1d`.  Setting t1 = 1.0, t2 = 0.5 in
 `qgt_model_ssh` returns W = 0, recovering the trivial phase.
 
-## 2. Qi-Wu-Zhang model: 2D Chern insulator
+## 2. Qi-Wu-Zhang 2D Chern insulator
 
 The Qi-Wu-Zhang (QWZ) model [4], constructed by `qgt_model_qwz`
 (`src/algorithms/quantum_geometry/qgt.h`), is the minimal two-band Chern
@@ -69,22 +69,22 @@ qgt_berry_grid_free(&g);
 qgt_free(sys);
 ```
 
-`qgt_berry_grid_proj` realises the projector-trace integrator,
+`qgt_berry_grid_proj` realizes the projector-trace integrator,
 which is manifestly gauge-invariant; `qgt_berry_grid` (Fukui-
 Hatsugai-Suzuki link variables [5]) and `qgt_berry_grid_pt`
 (parallel-transport gauge) compute the same integer through
-different gauge prescriptions.  At the gap-closing points m in {-2, 0, 2}
+different gauge prescriptions. At the gap-closing points m in {-2, 0, 2}
 of `qgt_model_qwz`, the Chern number is mathematically undefined; the
 half-step BZ sampling in `qgt_berry_grid_proj` assigns an integer artifact
-of the chosen discretisation.
+of the chosen discretization.
 
-## 3. Haldane model: honeycomb Chern insulator
+## 3. Haldane honeycomb Chern insulator
 
-Haldane's seminal model [6], constructed by `qgt_model_haldane`
+The Haldane model [6], constructed by `qgt_model_haldane`
 (`src/algorithms/quantum_geometry/qgt.h`), was the first demonstration
 that a Chern insulator can arise without a uniform magnetic field, via
-complex next-nearest-neighbour hopping that breaks time-reversal locally
-while preserving zero net flux.  In `qgt_model_haldane`, the phase boundary
+complex next-nearest-neighbor hopping that breaks time-reversal locally
+while preserving zero net flux. In `qgt_model_haldane`, the phase boundary
 is |M| = 3 sqrt(3) |t_2 sin(phi)|; at phi = pi/2 and t_2 = 0.06 the
 analytic boundary is M ~= 0.31177:
 
@@ -118,13 +118,13 @@ Haldane M=0.50 -> C = +0
 
 The numerical transition from `qgt_model_haldane` and
 `qgt_berry_grid_proj` lands within one grid spacing of the analytic
-boundary 0.31177, consistent with the half-step discretisation error.
+boundary 0.31177, consistent with the half-step discretization error.
 
-## 4. Kane-Mele model: quantum spin Hall insulator
+## 4. Kane-Mele quantum spin Hall insulator
 
 The Kane-Mele model [7] is the canonical two-dimensional topological
-insulator: a time-reversal-symmetric, four-band Hamiltonian whose
-classification is governed by a Z_2 invariant rather than an
+insulator, formulated as a time-reversal-symmetric, four-band Hamiltonian
+whose classification is governed by a Z_2 invariant rather than an
 integer Chern number.
 
 ```c
@@ -145,13 +145,13 @@ C_up is the Chern number of the spin-up sub-block.  As verified in
 `tests/unit/test_qgt_kane_mele.c`, `qgt_z2_invariant` returns 1 (QSH
 phase) for |lambda_v| < 3 sqrt(3) |lambda_so|.
 
-## 5. Bernevig-Hughes-Zhang model: HgTe quantum well
+## 5. Bernevig-Hughes-Zhang HgTe quantum well
 
 The Bernevig-Hughes-Zhang (BHZ) model [8] (`qgt_model_bhz` in
 `src/algorithms/quantum_geometry/qgt.h`) describes the HgTe/CdTe quantum
 well that hosts the experimentally observed two-dimensional topological
-insulator.  On a square lattice the regularised `qgt_model_bhz` model
-verified in `tests/unit/test_qgt_bhz.c` has a QSH window 0 < M / B < 8:
+insulator. On a square lattice, the regularized `qgt_model_bhz` model
+verified in `tests/unit/test_qgt_bhz.c` has a QSH window 0 < M / B < 8;
 the gap closings at the X-corners of the Brillouin zone (at M = 4B) cancel
 pairwise, and the M-corner closing at M = 8B returns the system to the
 trivial phase.
@@ -164,15 +164,15 @@ printf("BHZ M=3.0: Z_2 = %d (expected 1, QSH)\n", z2);
 qgt_free_nband(sys);
 ```
 
-## 6. Hofstadter model: magnetic sub-band Chern numbers
+## 6. Hofstadter magnetic sub-band Chern numbers
 
 Hofstadter [9] showed that a square-lattice tight-binding model in a
 uniform flux phi = p/q per plaquette (`qgt_model_hofstadter` in
 `src/algorithms/quantum_geometry/qgt.h`) decomposes into a q-band
-magnetic-Bloch Hamiltonian; the resulting spectrum is the celebrated
-"Hofstadter butterfly".  The Thouless-Kohmoto-Nightingale-den Nijs (TKNN)
-Diophantine equation t_r p + s_r q = r [10] determines the integer Chern
-number of each magnetic sub-band computed by `qgt_berry_grid_nband`.
+magnetic-Bloch Hamiltonian whose spectrum forms the "Hofstadter butterfly".
+The Thouless-Kohmoto-Nightingale-den Nijs (TKNN) Diophantine equation
+t_r p + s_r q = r [10] determines the integer Chern number of each
+magnetic sub-band computed by `qgt_berry_grid_nband`.
 
 ```c
 qgt_system_n_t* sys = qgt_model_hofstadter(/*t=*/1.0,
@@ -191,7 +191,7 @@ the three magnetic sub-bands carry Chern numbers (+1, -2, +1), summing to
 zero as required.  Filling the lowest two bands (n_occupied = 2) in
 `qgt_berry_grid_nband` therefore yields a total Chern of -1.
 
-## 7. Cross-check: real-space versus momentum-space invariants
+## 7. Real-space and momentum-space invariant cross-check
 
 Topological invariants must be representation-independent.  Moonlab
 provides a real-space implementation of the Bianco-Resta local

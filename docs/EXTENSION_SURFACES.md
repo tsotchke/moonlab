@@ -1,14 +1,12 @@
 # Extension Surfaces
 
-This document is the integration guide for the four runtime registries
-introduced in moonlab v1.0.3 for private overlays, sibling libraries
-(QGTL, libirrep, SbNN), and customer applications (`src/distributed/scheduler.h`,
-`src/applications/vendor_noise_backend.h`, and `src/applications/decoder_bench.h`).
-
-The C ABI (`docs/STABLE_ABI.md`) is the contract. All four surfaces are reachable from
-Python, Rust, and JavaScript / WebAssembly through the in-tree
-bindings.  No language-specific reservations -- if you can call a C
-function pointer, you can extend moonlab.
+Moonlab v1.0.3 introduced four runtime registries supporting private overlays,
+sibling libraries (QGTL, libirrep, SbNN), and customer applications
+(`src/distributed/scheduler.h`, `src/applications/vendor_noise_backend.h`, and
+`src/applications/decoder_bench.h`). The C ABI (`docs/STABLE_ABI.md`) defines
+the contract, and all four surfaces are reachable from Python, Rust, and
+JavaScript / WebAssembly through the in-tree bindings; any language capable of
+invoking a C function pointer can extend moonlab.
 
 For a working executable that uses every surface in one program, see
 `examples/extensions/open_core_overlay_demo.c` (built and tested by
@@ -16,11 +14,11 @@ default as the CTest target example_open_core_overlay_demo).
 
 ## Surface 1: Execution backends
 
-`moonlab_register_backend` (`src/distributed/scheduler.h`, taking
-const moonlab_backend_t pointer) adds a new execution backend that any job
-pinned to its name dispatches to.
-Use cases: live hardware (IBM Quantum, Rigetti, IonQ), GPU clusters,
-alternative simulators, deterministic mocks for testing.
+`moonlab_register_backend` (`src/distributed/scheduler.h`, accepting a
+`const moonlab_backend_t` pointer) registers a new execution backend to which
+any job pinned to its name dispatches. Representative use cases include live
+hardware (IBM Quantum, Rigetti, IonQ), GPU clusters, alternative simulators,
+and deterministic mocks for testing.
 
 ### C
 
@@ -73,11 +71,10 @@ r = j.execute()
 ## Surface 2: Vendor-noise profile registry
 
 `moonlab_register_vendor_noise_profile` (`src/applications/vendor_noise_backend.h`)
-decouples calibration data from backend registration.  Live-calibration
-scrapers push today's IBM Falcon / Rigetti Aspen / IonQ Forte
-snapshot under a name; backends look profiles up by name at
-execute time, so updates take effect in place without re-registering
-the backend.
+decouples calibration data from backend registration. Live-calibration
+scrapers push current IBM Falcon, Rigetti Aspen, or IonQ Forte snapshots under
+a name, and backends look up profiles by name at execution time so that updates
+take effect in place without re-registering the backend.
 
 ### C
 
@@ -153,12 +150,13 @@ await registerVendorNoiseProfile('ibm-falcon-2026-05-20-snapshot', {
 
 ## Surface 3: Decoder runtime registry
 
-`moonlab_register_decoder` (`src/applications/decoder_bench.h`) plugs custom
-QEC decoders into the same dispatcher as the five built-ins (greedy,
-mwpm_exact, sbnn, libirrep_single_shot, pymatching).  The enum surface
-(`moonlab_decoder_decode` with MOONLAB_DECODER_GREEDY) routes
-through the registry too, so re-registering "greedy" with a
-proprietary BP-OSD takes over both dispatch paths.
+`moonlab_register_decoder` (`src/applications/decoder_bench.h`) registers
+custom quantum error correction (QEC) decoders in the same dispatcher as the
+five built-in slots (`greedy`, `mwpm_exact`, `sbnn`, `libirrep_single_shot`,
+`pymatching`). Because the enum surface (`moonlab_decoder_decode` with
+`MOONLAB_DECODER_GREEDY`) also routes through the registry, re-registering
+`"greedy"` with a proprietary BP-OSD implementation overrides both dispatch
+paths.
 
 ### C
 
@@ -228,21 +226,19 @@ const corr = await decodeByName('my-bp-osd', {
 ### Status codes
 
 - `MOONLAB_DECODER_OK` (0)
-- `MOONLAB_DECODER_NOT_BUILT` (-401) -- build flag missing
-- `MOONLAB_DECODER_BAD_ARG` (-402) -- NULL or unknown name
-- `MOONLAB_DECODER_INFEASIBLE` (-403) -- odd-parity syndrome
-- `MOONLAB_DECODER_OOM` (-404) -- allocation failure / runtime error
+- `MOONLAB_DECODER_NOT_BUILT` (-401): build flag missing
+- `MOONLAB_DECODER_BAD_ARG` (-402): NULL or unknown name
+- `MOONLAB_DECODER_INFEASIBLE` (-403): odd-parity syndrome
+- `MOONLAB_DECODER_OOM` (-404): allocation failure or runtime error
 
 ## Surface 4: Scheduler completion hook
 
-`moonlab_scheduler_set_completion_hook` (`src/distributed/scheduler.h`) installs
-a callback that fires after every successful `moonlab_scheduler_run`.  Failed
-runs (`MOONLAB_SCHED_BACKEND_NOT_FOUND`, backend execute errors) do not
-fire the hook.  Single-slot.  Synchronous on the caller thread.
-
-The hook is the primary integration point for commercial
-deployments: billing meters, audit logs, customer dashboards,
-alerting, quota enforcement.
+`moonlab_scheduler_set_completion_hook` (`src/distributed/scheduler.h`)
+installs a single-slot callback that executes synchronously on the caller
+thread after every successful `moonlab_scheduler_run`, whereas failed runs
+(`MOONLAB_SCHED_BACKEND_NOT_FOUND` or backend execution errors) do not trigger
+it. Commercial deployments use this hook to integrate billing meters, audit
+logs, customer dashboards, alerting, and quota enforcement.
 
 ### C
 
@@ -313,8 +309,8 @@ await clearCompletionHook();
 
 ## Open-core rules
 
-This list mirrors `COMMUNITY_EDITION.md` and is reproduced here so
-overlay authors don't have to cross-reference.
+The open-core rules below mirror `COMMUNITY_EDITION.md` for self-contained
+reference by overlay authors:
 
 1. **The community edition must stay useful without a commercial
    license.**  Every surface above is fully functional on the
@@ -369,22 +365,22 @@ overlay authors don't have to cross-reference.
   silently re-routed; transients in-flight at the swap moment
   continue on the old implementation until they return.
 - Unregistering a decoder (`moonlab_unregister_decoder`) does not invalidate
-  the registered function pointer in any racing scheduler call.  In Rust
-  (`bindings/rust/moonlab/src/decoder.rs`) this manifests as leak-by-design:
-  the slot stays alive for program lifetime so the C ABI never dereferences
+  the registered function pointer in any racing scheduler call. In Rust
+  (`bindings/rust/moonlab/src/decoder.rs`), the slot intentionally remains
+  allocated for the program lifetime so that the C ABI never dereferences
   freed memory.
 
 ## See also
 
-- `examples/extensions/open_core_overlay_demo.c` -- end-to-end
-  reference exercising all four surfaces.
+- `examples/extensions/open_core_overlay_demo.c`: end-to-end reference
+  exercising all four surfaces.
 - `bindings/python/tests/test_decoder.py` and
-  `bindings/python/tests/test_scheduler.py` -- runnable Python parity tests.
-- `bindings/rust/moonlab/src/decoder.rs` and `bindings/rust/moonlab/src/scheduler.rs`
-  (unit test modules) -- runnable Rust parity tests.
-- `bindings/javascript/packages/core/src/__tests__/registry.integration.test.ts`
-  -- runnable JS / WASM parity tests (auto-skip until WASM rebuild).
-- `COMMUNITY_EDITION.md` -- the public / commercial product
-  boundary at the project level.
-- `docs/STABLE_ABI.md` -- the stable-ABI policy that governs how
-  these surfaces evolve.
+  `bindings/python/tests/test_scheduler.py`: runnable Python parity tests.
+- `bindings/rust/moonlab/src/decoder.rs` and
+  `bindings/rust/moonlab/src/scheduler.rs` (unit test modules): runnable Rust
+  parity tests.
+- `bindings/javascript/packages/core/src/__tests__/registry.integration.test.ts`:
+  runnable JS / WASM parity tests (auto-skip until WASM rebuild).
+- `COMMUNITY_EDITION.md`: public and commercial product boundary at the project
+  level.
+- `docs/STABLE_ABI.md`: stable-ABI policy governing how these surfaces evolve.

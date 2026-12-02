@@ -5,11 +5,11 @@
 **Supported release platforms:** Linux x86-64/ARM64, macOS Apple
 Silicon/Intel, and Windows x64/ARM64
 
-This is the canonical entry point for MoonLab documentation. The root
-[`README.md`](../README.md) is the product overview; this page routes to the
-documents that describe the current build, API, architecture, and operations.
+While the root [`README.md`](../README.md) provides the product overview, the
+documents indexed below cover the current build, API, architecture, and
+operations.
 
-## Start here
+## Core Documentation
 
 | Goal | Document |
 |---|---|
@@ -22,7 +22,7 @@ documents that describe the current build, API, architecture, and operations.
 | Understand the implementation | [Architecture](../ARCHITECTURE.md) |
 | Understand platform design commitments | [Platform specification](../PLATFORM.md) |
 
-## Current v1.4 surface
+## Current v1.4 Surface
 
 MoonLab 1.4.0 retains bounded CUDA/MPI sharding beyond 32 qubits, attributable
 seeded SHOTS over wire protocol 1.1, and the wire v1.2 QRNG verb (`src/control/control_plane.h`),
@@ -30,7 +30,7 @@ plus logical closed-system Ising/QUBO quantum annealing (`src/algorithms/quantum
 The stable C ABI is 1.0.0 (`src/applications/moonlab_export.h` and `docs/STABLE_ABI.md`),
 with matching Python, Rust, and JavaScript/WASM surfaces. States created with
 `quantum_state_create_gpu()` (`src/quantum/state.h`) retain the same gate API used by CPU states,
-while distributed gates (`src/distributed/distributed_gates.h`) exchange bounded chunks rather than
+while distributed gates (`src/distributed/distributed_gates.h`) exchange bounded chunks without
 allocating full remote shards. For Tier-1 vs. experimental Tier-2 v1.4.0 maturity boundaries
 (including K0–K6 and D1–D11), see `docs/release/v1.4.0-release-notes.md`.
 
@@ -61,13 +61,13 @@ the simulator.
 - [Binding parity matrix](PARITY_MATRIX.md)
 - [libirrep and SbNN integration](INTEGRATION_libirrep_SbNN.md)
 
-Language-specific guides live with their packages:
+Language-specific guides are maintained alongside their respective packages:
 
 - [Python](../bindings/python/README.md)
 - [Rust](../documents/api/rust/index.md)
 - [JavaScript/WASM](../bindings/javascript/README.md)
 
-## Deployment and operations
+## Deployment and Operations
 
 - [Control plane](CONTROL_PLANE.md)
 - [Docker deployment](../deploy/docker/README.md)
@@ -75,9 +75,9 @@ Language-specific guides live with their packages:
 - [WebSocket gateway](../tools/gateway/README.md)
 - [Stable ABI](STABLE_ABI.md)
 
-## Documentation lifecycle
+## Documentation Lifecycle
 
-Release notes and current guides describe shipping behavior. Older release
+Release notes and current guides describe released behavior. Older release
 notes under `docs/release/README.md` and dated audit reports are historical
 records; version numbers in them intentionally remain pinned to the release
 they audited. `PLATFORM.md` is a prescriptive design contract and labels

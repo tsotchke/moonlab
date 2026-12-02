@@ -1,13 +1,13 @@
-# Utilities, Windows/MSVC Compatibility Shims, and Noise Channels — API reference
+# Utilities, Windows/MSVC Compatibility Shims, and Noise Channels API Reference
 
-This reference covers the utility headers under `src/utils/config.h`,
+Utility headers under `src/utils/config.h`,
 `src/utils/constants.h`, `src/utils/entropy.h`, `src/utils/matrix_math.h`,
 `src/utils/moonlab_status.h`, `src/utils/performance_monitor.h`,
 `src/utils/quantum_entropy.h`, `src/utils/secure_memory.h`, and
-`src/utils/validation.h`, the platform compatibility shims under
+`src/utils/validation.h`, platform compatibility shims under
 `src/compat/complex.h`, `src/compat/pthread.h`, `src/compat/time.h`,
 and `src/compat/unistd.h`, and the pure-state Kraus noise-channel API in
-`src/quantum/noise.h`.
+`src/quantum/noise.h` provide shared infrastructure across Moonlab.
 
 ## Shared-library visibility (`MOONLAB_API`)
 
@@ -66,8 +66,8 @@ noise_model_t* model = noise_model_create_realistic(50.0, 30.0, 0.001, 0.01);
 
 ## Input validation (`src/utils/validation.h`)
 
-`src/utils/validation.h` (include guard `VALIDATION_H`) supplies twelve
-early-return validation macros and six inline predicates.  When
+`src/utils/validation.h` (include guard `VALIDATION_H`) supplies
+early-return validation macros and inline predicates.  When
 ENABLE_VALIDATION_MESSAGES is defined, `VALIDATE_NOT_NULL_MSG` logs
 to standard error before returning (`src/utils/validation.h`).
 
@@ -116,11 +116,11 @@ hardware RNG, OS entropy, and CPU timing-jitter fallback.
 | `ENTROPY_UTIL_SOURCE_MIXED` | XOR mixture of multiple sources |
 | `ENTROPY_UTIL_SOURCE_QUANTUM` | Quantum RNG source (when available) |
 
-Note on extraction vs conditioning: `entropy_util_extract` in
-`src/utils/entropy.h` is explicitly documented as a non-cryptographic
-SplitMix64 + XorShift128+ folding helper rather than a strong
-randomness extractor; `entropy_util_jitter_bytes` is a fallback sampler
-used when platform RNG sources are unavailable.
+In `src/utils/entropy.h`, `entropy_util_extract` is documented as a
+non-cryptographic SplitMix64 and XorShift128+ folding helper and does
+not act as a cryptographic randomness extractor, whereas
+`entropy_util_jitter_bytes` serves as a fallback sampler when platform
+RNG sources are unavailable.
 
 | Category | Functions in `src/utils/entropy.h` | `MOONLAB_API` |
 |----------|------------------------------------|---------------|
@@ -187,7 +187,7 @@ if (perf_monitor_init(&mon) == 0) {
 }
 ```
 
-Full function list in `src/utils/performance_monitor.h`:
+The functions declared in `src/utils/performance_monitor.h` are
 `perf_monitor_init`, `perf_monitor_free`, `perf_monitor_reset`,
 `perf_monitor_start_operation`, `perf_monitor_end_operation`,
 `perf_monitor_record_bytes`, `perf_monitor_get_stats`,
@@ -202,7 +202,7 @@ presets, environment variables, and API functions.
 
 ## Windows / MSVC / clang-cl compatibility shims (src/compat/)
 
-The four headers under `src/compat/complex.h`, `src/compat/pthread.h`,
+The headers `src/compat/complex.h`, `src/compat/pthread.h`,
 `src/compat/time.h`, and `src/compat/unistd.h` bridge C99 complex
 arithmetic and POSIX APIs on Windows while forwarding via include_next
 on GCC/Clang/MinGW hosts:
@@ -239,9 +239,9 @@ clock_gettime(CLOCK_MONOTONIC, &ts);
 
 ## See also
 
-- [Configuration options](configuration-options.md) — full documentation
+- [Configuration options](configuration-options.md): full documentation
   of `src/utils/config.h` (`UTILS_CONFIG_H`).
-- [Error codes](error-codes.md) — `src/utils/moonlab_status.h` and
+- [Error codes](error-codes.md): `src/utils/moonlab_status.h` and
   return-code conventions across subsystems.
-- [MPDO API](mpdo-api.md) — tensor-network noisy density-matrix simulator
+- [MPDO API](mpdo-api.md): tensor-network noisy density-matrix simulator
   sharing channel conventions with `src/quantum/noise.h`.

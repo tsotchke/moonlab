@@ -1,16 +1,16 @@
-# Quantum annealing — v1.2.1
+# Quantum Annealing (v1.2.1)
 
 Moonlab v1.2.1 implements closed-system transverse-field quantum annealing (`src/algorithms/quantum_annealing.h`, `src/algorithms/quantum_annealing.c`) as
-a real statevector evolution. It is suitable for algorithm research,
-small-instance ground-truth validation, schedule studies, QUBO/Ising
+statevector evolution. It supports algorithm research,
+small-instance ground-truth validation, schedule studies, quadratic unconstrained binary optimization (QUBO) and Ising
 cross-checking, and validation before submitting an embedded problem to a
 hardware provider.
 
-It does not claim to emulate a particular D-Wave processor. Hardware graph
+It does not emulate a particular D-Wave processor. Hardware graph
 minor embedding, freeze-out, calibration bias, finite-temperature bath
-dynamics, chain breaks, and provider timing are separate backend concerns.
+dynamics, chain breaks, and provider timing fall outside closed-system statevector evolution.
 
-## Hamiltonian and evolution
+## Hamiltonian and Time Evolution
 
 The engine starts in the exact ground state of the driver, |+>^n (`src/algorithms/quantum_annealing.c`), and evolves
 
@@ -45,7 +45,7 @@ Built-in schedules in `src/algorithms/quantum_annealing.c` all enforce A(0)=1, B
 | Quadratic | `1-s^2` | `s^2` |
 | Cosine | `cos^2(pi s/2)` | `sin^2(pi s/2)` |
 
-## QUBO convention
+## QUBO Convention
 
 The QUBO API uses the complete row-major matrix:
 
@@ -54,11 +54,11 @@ E(x) = offset + sum_i sum_j x_i Q[i,j] x_j,  x_i in {0,1}.
 ```
 
 Q may be asymmetric. During the exact map x_i=(1-z_i)/2, Moonlab combines
-Q[i,j]+Q[j,i]; no triangle is silently ignored. `moonlab_qubo_to_ising` (`src/algorithms/quantum_annealing.c`)
+Q[i,j]+Q[j,i] so that no triangle is silently ignored. `moonlab_qubo_to_ising` (`src/algorithms/quantum_annealing.c`)
 exposes the conversion, and the unit oracle checks equality for every
 bitstring of an asymmetric three-variable example.
 
-## Results and honesty boundary
+## Results and Diagnostic Boundary
 
 The quantum evolution produces the state and sample distribution. Moonlab then
 enumerates the already-materialized computational basis to report:
@@ -79,7 +79,7 @@ ground-state metadata.
 ## C
 
 The full module is `src/algorithms/quantum_annealing.h` (installed under the `quantumsim` include tree per `CMakeLists.txt`). The stable
-ABI (`src/applications/moonlab_export.h`, `moonlab_anneal_qubo_v1`) also provides plain-array one-shots:
+ABI (`src/applications/moonlab_export.h`, `moonlab_anneal_qubo_v1`) also provides plain-array one-shot entry points:
 
 ```c
 /* Full C header when installed: #include <quantumsim/algorithms/quantum_annealing.h> */
@@ -136,9 +136,9 @@ const result = await annealQubo([-1, 1, 1, -1], 1, {
 Bitstrings and seeds are bigint in JavaScript (`bindings/javascript/packages/core/src/annealing.ts`) so values above 2^53 are
 never rounded.
 
-## Verification contract
+## Verification Contract
 
-The focused native gate (`scripts/run_quantum_annealing_gate.sh`) proves:
+The focused native gate (`scripts/run_quantum_annealing_gate.sh`) verifies:
 
 1. every schedule endpoint, monotonicity, and partition-of-unity identity;
 2. exact QUBO/Ising parity on all bitstrings of an asymmetric matrix;
