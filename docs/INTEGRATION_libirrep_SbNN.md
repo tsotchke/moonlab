@@ -16,14 +16,15 @@ opt-in bridges documented here.
 
 | Bridge      | Build flag                 | Default | Without flag                       |
 |-------------|----------------------------|---------|------------------------------------|
-| libirrep    | `QSIM_ENABLE_LIBIRREP=ON`  | OFF     | every call returns `MOONLAB_LIBIRREP_NOT_BUILT` (-201) |
-| SBNN decoder| `QSIM_ENABLE_SBNN=ON`      | OFF     | `decoder_bench` dispatcher returns "not built" for the SBNN slot |
+| libirrep    | QSIM_ENABLE_LIBIRREP=ON    | OFF     | every call returns `MOONLAB_LIBIRREP_NOT_BUILT` (-201) |
+| SBNN decoder| QSIM_ENABLE_SBNN=ON        | OFF     | `src/applications/decoder_bench.h` dispatcher returns "not built" for the SBNN slot |
 
-Both bridges are **always linkable** from C, Python, Rust, JS.  The
-opt-in flag controls whether the bridge actually does work or returns
-the explicit "not built" status.  This is a deliberate design choice:
-moonlab does not silently degrade.  Callers `if (rc == -201) ...` to
-detect a build-time opt-out and fall back as they choose.
+Both bridges are **always linkable** from C, Python, Rust, and JS (`src/integration/libirrep_bridge.h`
+and `src/applications/decoder_bench.h`).  The opt-in flag controls whether the
+bridge actually does work or returns the explicit "not built" status.  This is a
+deliberate design choice: moonlab does not silently degrade.  Callers check for
+`MOONLAB_LIBIRREP_NOT_BUILT` (-201) to detect a build-time opt-out and fall back
+as they choose.
 
 ## libirrep coverage
 
@@ -45,35 +46,36 @@ libirrep's sparse-LANCZOS budget, not moonlab).
 
 ### QEC code zoo
 
-| Family                | Factory                                       |
-|-----------------------|-----------------------------------------------|
-| Surface (rotated)     | `moonlab_libirrep_surface_code_new(d, out)`   |
-| Toric (Lx × Ly)       | `moonlab_libirrep_toric_code_new(Lx, Ly, out)`|
-| 2D color (Steane)     | `moonlab_libirrep_color_steane_new(out)`      |
-| 2D color (Hamming)    | `moonlab_libirrep_color_hamming_15_7_3_new(out)` |
-| Bivariate bicycle     | `moonlab_libirrep_bb_72_12_6_new(out)`        |
-|                       | `moonlab_libirrep_bb_144_12_12_new(out)`      |
-|                       | `moonlab_libirrep_bb_288_12_18_new(out)`      |
-| Hypergraph product    | `moonlab_libirrep_hgp_repetition_new(d, out)` |
+| Family                | Factory (`src/integration/libirrep_bridge.h`)     |
+|-----------------------|---------------------------------------------------|
+| Surface (rotated)     | `moonlab_libirrep_surface_code_new` (d, out)      |
+| Toric (Lx × Ly)       | `moonlab_libirrep_toric_code_new` (Lx, Ly, out)   |
+| 2D color (Steane)     | `moonlab_libirrep_color_steane_new` (out)         |
+| 2D color (Hamming)    | `moonlab_libirrep_color_hamming_15_7_3_new` (out) |
+| Bivariate bicycle     | `moonlab_libirrep_bb_72_12_6_new` (out)           |
+|                       | `moonlab_libirrep_bb_144_12_12_new` (out)         |
+|                       | `moonlab_libirrep_bb_288_12_18_new` (out)         |
+| Hypergraph product    | `moonlab_libirrep_hgp_repetition_new` (d, out)    |
 
-Each opaque `moonlab_libirrep_qec_t` exposes:
+Each opaque handle in `src/integration/libirrep_bridge.h` exposes:
 
-- `n_qubits` -- physical qubit count
-- `n_x_stabs`, `n_z_stabs` -- stabilizer counts
-- `logical_qubits` -- k
-- (no `distance` getter yet -- callers compute via decoder shoot-out)
+- `moonlab_libirrep_qec_n_qubits` -- physical qubit count
+- `moonlab_libirrep_qec_n_x_stabs`, `moonlab_libirrep_qec_n_z_stabs` -- stabilizer counts
+- `moonlab_libirrep_qec_logical_qubits` -- logical qubit count k
+- `moonlab_libirrep_qec_distance` -- code distance d (cached after the first call)
 
-The factories validate against the published `[[n, k, d]]` shape via
-`tests/integration/test_libirrep_qec_*`.  Failure to load libirrep at
+The factories validate against the published code parameters via
+`tests/unit/test_libirrep_css.c` (with sector ED validated in
+`tests/unit/test_libirrep_sector_ed.c`).  Failure to load libirrep at
 runtime is reported with an explicit error, not a silent fallback.
 
 ### Cross-language coverage
 
-| Capability                   | C   | Python              | Rust                | JS                  |
-|------------------------------|-----|---------------------|---------------------|---------------------|
-| libirrep bridge availability check | ✅ | `libirrep_qec.py`  | `libirrep_qec.rs`  | `libirrep-qec.ts`  |
-| 6 QEC code factories         | ✅  | `libirrep_qec.py`   | `libirrep_qec.rs`   | `libirrep-qec.ts`   |
-| Sector ED                    | ✅  | `algorithms.py` ¹  | -                   | -                   |
+| Capability                         | C   | Python                                    | Rust                                   | JS                                                 |
+|------------------------------------|-----|-------------------------------------------|----------------------------------------|----------------------------------------------------|
+| libirrep bridge availability check | ✅  | `bindings/python/moonlab/libirrep_qec.py` | `bindings/rust/moonlab/src/libirrep_qec.rs` | `bindings/javascript/packages/core/src/libirrep-qec.ts` |
+| 8 QEC code factories               | ✅  | `bindings/python/moonlab/libirrep_qec.py` | `bindings/rust/moonlab/src/libirrep_qec.rs` | `bindings/javascript/packages/core/src/libirrep-qec.ts` |
+| Sector ED                          | ✅  | `bindings/python/moonlab/algorithms.py` ¹ | -                                      | -                                                  |
 
 ¹ Python wraps the `moonlab_libirrep_kagome12_e0` and Heisenberg
 sector ED calls; Rust / JS do not -- the use case is research-grade,
@@ -81,24 +83,24 @@ not cloud-runtime.
 
 ## SBNN coverage
 
-The decoder zoo in `src/applications/decoder_bench.{c,h}` dispatches
-between five decoders:
+The decoder zoo in `src/applications/decoder_bench.h` and
+`src/applications/decoder_bench.c` dispatches between five decoders:
 
 | Slot                 | C tag                      | Built by default? |
 |----------------------|----------------------------|-------------------|
 | GREEDY (in-tree)     | `MOONLAB_DECODER_GREEDY`   | yes               |
-| MWPM (exact)         | `MOONLAB_DECODER_MWPM_EXACT` | yes             |
-| MWPM (approx)        | `MOONLAB_DECODER_MWPM_APPROX`| yes             |
+| MWPM (exact + 2-opt) | `MOONLAB_DECODER_MWPM_EXACT` | yes             |
 | SBNN (learned)       | `MOONLAB_DECODER_SBNN`     | `-DQSIM_ENABLE_SBNN=ON` |
 | LIBIRREP_SS (single-shot) | `MOONLAB_DECODER_LIBIRREP_SS` | `-DQSIM_ENABLE_LIBIRREP=ON` |
 | PYMATCHING (subprocess) | `MOONLAB_DECODER_PYMATCHING` | yes (no compile-time linkage) |
 
-When `QSIM_ENABLE_SBNN=ON`, moonlab links against SbNN's
-`qec_decoder_*` API.  The SBNN slot then handles syndrome decoding
-in the moonlab harness as just-another-decoder.
+When QSIM_ENABLE_SBNN=ON (`CMakeLists.txt`), moonlab links against SbNN's
+qec_decoder C API (`src/applications/decoder_bench.c`).  The SBNN slot then
+handles syndrome decoding in the moonlab harness as just-another-decoder.
 
-Without `QSIM_ENABLE_SBNN`, `moonlab_decoder_decode(..., MOONLAB_DECODER_SBNN, ...)`
-returns `MOONLAB_DECODER_NOT_BUILT = -601`.  Same explicit-status
+Without QSIM_ENABLE_SBNN, `moonlab_decoder_decode` (called as
+moonlab_decoder_decode(MOONLAB_DECODER_SBNN, &in) per `src/applications/decoder_bench.h`)
+returns `MOONLAB_DECODER_NOT_BUILT` (-401).  Same explicit-status
 convention as the libirrep bridge.
 
 ## Build matrix
@@ -106,18 +108,18 @@ convention as the libirrep bridge.
 | Configuration                | Capabilities                                          |
 |------------------------------|-------------------------------------------------------|
 | default (no flags)           | core simulator + control plane + 3 decoder slots      |
-| `+libirrep`                  | + 6 QEC code factories + sector ED + LIBIRREP_SS slot |
-| `+SBNN`                      | + SBNN learned-decoder slot                           |
-| `+libirrep + SBNN`           | full sibling-library coverage                         |
-| `+MPI`                       | distributed state-vector (orthogonal axis)            |
-| `+TLS`                       | control-plane TLS + mTLS (orthogonal axis)            |
+| +libirrep                    | + 8 QEC code factories + sector ED + LIBIRREP_SS slot |
+| +SBNN                        | + SBNN learned-decoder slot                           |
+| +libirrep + SBNN             | full sibling-library coverage                         |
+| +MPI                         | distributed state-vector (orthogonal axis)            |
+| +TLS                         | control-plane TLS + mTLS (orthogonal axis)            |
 
 ## Sample integration code
 
 C consumer that opts in cleanly:
 
 ```c
-#include "moonlab/integration/libirrep_bridge.h"
+#include <quantumsim/integration/libirrep_bridge.h>
 #include <stdio.h>
 
 int main(void) {
@@ -142,9 +144,10 @@ int main(void) {
 }
 ```
 
-## Deferred to v1.1
+## Scope boundaries (historical v1.0 baseline)
 
-The following integration depth did NOT ship in v1.0:
+The following integration boundaries applied in v1.0 (see `docs/PARITY_MATRIX.md`
+and `docs/release/v1.4.0-release-notes.md` for the current v1.4.0 surface):
 
 - **SBNN training-time bridge.**  v1.0 only consumes a *pre-trained*
   SBNN model at inference; you cannot train an SBNN network from the
@@ -155,7 +158,7 @@ The following integration depth did NOT ship in v1.0:
 - **Hardware-aware QEC code factories.**  The current factories take
   pure code parameters (d, Lx, Ly, ...); hardware-noise-tailored
   variants are deferred until QGTL ships its noise-model bridge.
-- **JS topological-LGT.**  `bindings/javascript/.../topology.ts` does
+- **JS topological-LGT.**  `bindings/javascript/packages/core/src/topology.ts` does
   not yet expose the Z2 1+1D lattice gauge theory routines.  This is
   not a hard constraint -- the bridge is C-side -- but the use case
   is research, not browser-runtime.

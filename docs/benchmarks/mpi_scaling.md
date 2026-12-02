@@ -2,8 +2,12 @@
 
 Distributed-state-vector sharding across MPI ranks, measured on the
 random-RZ + CNOT-chain circuit (`examples/distributed/large_state_random_circuit.c`)
-across the (N, ranks) grid below.  Archived under
-`benchmarks/results/mpi_scaling_2026-05-20/scaling.json`.
+across the (N, ranks) grid below.  Archived as scaling.json under
+benchmarks/results/mpi_scaling_2026-05-20 (`examples/distributed/large_state_random_circuit.c`).
+
+```text
+benchmarks/results/mpi_scaling_2026-05-20/scaling.json
+```
 
 ## Setup
 
@@ -11,9 +15,10 @@ across the (N, ranks) grid below.  Archived under
   `cmake --build build-mpi --target large_state_random_circuit`.
 - Runtime: Open MPI 5.0.9 on macOS arm64 (single host, `--oversubscribe`).
 - Circuit: 4 layers of `RZ` on every qubit + alternating-parity
-  CNOT-chain.  Total gates per N qubits: `4 * (N + N - 1)` = `8N - 4`.
-- Verification: unitary evolution must preserve the global L2 norm.
-- Single trial per cell (timing is wall-clock, not averaged).
+  CNOT-chain (`examples/distributed/large_state_random_circuit.c`).
+  Total gates per N qubits: `4 * (N + N - 1)` = `8N - 4`, with global
+  L2 norm verification and single-trial wall-clock timing archived in
+  scaling.json (`examples/distributed/large_state_random_circuit.c`).
 
 ## Results
 
@@ -33,13 +38,15 @@ communication patterns preserve unitarity.
 
 - **MPI sharding works correctly across ranks.**  The norm column
   is 1.0 to all 10 reported digits at every (N, ranks); the
-  `MPI_Sendrecv` pattern in `dist_cnot` (when the target qubit
-  spans the rank boundary) does not corrupt amplitudes.
+  MPI_Sendrecv pattern used by `dist_cnot` (`src/distributed/distributed_gates.c`,
+  via `mpi_exchange_amplitudes` in `src/distributed/mpi_bridge.c`)
+  when the target qubit spans the rank boundary does not corrupt amplitudes.
 - **Parallel efficiency ~60% at 4 ranks.**  Speedup at 4 ranks
   ranges 2.27-2.53 across the four N values, vs the ideal 4.0.
   The remaining ~40% is communication cost in cross-rank gates
   -- when one of the two operands is a partition qubit, the rank
-  has to `MPI_Sendrecv` the relevant amplitude block.  The
+  has to exchange the relevant amplitude block via MPI_Sendrecv
+  (`src/distributed/mpi_bridge.c`).  The
   efficiency is essentially constant across N because the
   communication is dominated by the data-volume per gate, not by
   N (each cross-rank gate moves O(local_dim) amplitudes).
@@ -50,18 +57,20 @@ communication patterns preserve unitarity.
 
 ## Scaling beyond N=28 on this host
 
-Each rank holds `2^(N - log2(ranks)) * 16` bytes of complex
-amplitudes.  On a 32 GB host:
+As partitioned in `src/distributed/state_partition.h`, each rank holds
+$2^{N - \log_2(\text{ranks})} \times 16$ bytes of complex amplitudes.
+On a 32 GB host (`src/distributed/state_partition.h`):
 
 - 1 rank: N <= 31 fits (16 GB state).
 - 4 ranks: N <= 33 fits (4 GB per rank).
 - 16 ranks: N <= 35 fits (2 GB per rank).
 
-Pushing to N = 34..40 requires either a 128 GB host or a
-multi-host MPI deployment.  The harness ships unchanged; the
-limitation is RAM, not the code.  The (N, ranks) grid above is
-the largest cell that fits comfortably on a workstation while
-keeping wall-time per cell under a minute.
+Pushing to N = 34..40 in `examples/distributed/large_state_random_circuit.c`
+requires either a 128 GB host or a multi-host MPI deployment.  The harness
+in `examples/distributed/large_state_random_circuit.c` ships unchanged; the
+limitation is RAM, not the code.  The (N, ranks) grid above is the largest
+cell that fits comfortably on a workstation while keeping wall-time per cell
+under a minute.
 
 ## Reproduce
 

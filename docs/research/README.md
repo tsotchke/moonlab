@@ -8,4 +8,5 @@ Design notes and retrospectives state the status of their date, not today's; cur
 - [ca_mps.md](ca_mps.md) — Clifford-Assisted Matrix Product States (CA-MPS)
 - [ca_mps_paper_outline.md](ca_mps_paper_outline.md) — Paper outline: variational-D Clifford-augmented MPS
 - [quantum_geometry_tensor.md](quantum_geometry_tensor.md) — QGT module — design notes
+- [state-preparation-arena.md](state-preparation-arena.md) — Moonlab state-preparation arena (introduced in v1.3.0)
 - [var_d_lattice_gauge_theory.md](var_d_lattice_gauge_theory.md) — Variational-D CA-MPS for 1+1D Z₂ lattice gauge theory

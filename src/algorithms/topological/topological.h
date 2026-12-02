@@ -216,8 +216,8 @@ typedef struct {
     anyon_model_t type;
     uint32_t num_charges;           // Number of distinct charges
     uint32_t level;                 // Level k for SU(2)_k
-    double complex **F_matrices;    // F-symbols (6j-symbols)
-    double complex **R_matrices;    // R-symbols (braiding phases)
+    double _Complex **F_matrices;    // F-symbols (6j-symbols)
+    double _Complex **R_matrices;    // R-symbols (braiding phases)
     uint32_t ***fusion_rules;       // N^c_{ab} fusion multiplicities
 } anyon_system_t;
 
@@ -334,7 +334,7 @@ typedef struct {
     uint32_t num_anyons;            // Number of external anyons
     anyon_charge_t total_charge;    // Total fused charge
     fusion_node_t *root;            // Root of fusion tree
-    double complex *amplitudes;     // Amplitudes for each fusion path
+    double _Complex *amplitudes;     // Amplitudes for each fusion path
     uint32_t num_paths;             // Number of valid fusion paths
     anyon_charge_t *labels;         // num_paths x num_vertices internal charges
     uint32_t num_vertices;          // num_anyons - 1 (row stride of `labels`)
@@ -533,7 +533,7 @@ MOONLAB_API qs_error_t anyon_forced_measurement_braid(fusion_tree_t *tree,
  * @return F-matrix element
  * @stability evolving
  */
-MOONLAB_API double complex get_F_symbol(const anyon_system_t *sys,
+MOONLAB_API double _Complex get_F_symbol(const anyon_system_t *sys,
                             anyon_charge_t a, anyon_charge_t b,
                             anyon_charge_t c, anyon_charge_t d,
                             anyon_charge_t e, anyon_charge_t f);
@@ -550,7 +550,7 @@ MOONLAB_API double complex get_F_symbol(const anyon_system_t *sys,
  * @return R-matrix element (phase)
  * @stability evolving
  */
-MOONLAB_API double complex get_R_symbol(const anyon_system_t *sys,
+MOONLAB_API double _Complex get_R_symbol(const anyon_system_t *sys,
                             anyon_charge_t a, anyon_charge_t b,
                             anyon_charge_t c);
 
@@ -708,7 +708,7 @@ MOONLAB_API qs_error_t braid_word_matrix(const braid_word_t *w,
                                          const anyon_charge_t *charges,
                                          uint32_t num_anyons,
                                          anyon_charge_t total_charge,
-                                         double complex *out,
+                                         double _Complex *out,
                                          uint32_t *out_dim);
 
 /**
@@ -719,8 +719,8 @@ MOONLAB_API qs_error_t braid_word_matrix(const braid_word_t *w,
  * most 2.  This is the metric every epsilon in this header is measured in.
  * @stability evolving
  */
-MOONLAB_API double su2_projective_distance(const double complex a[4],
-                                           const double complex b[4]);
+MOONLAB_API double su2_projective_distance(const double _Complex a[4],
+                                           const double _Complex b[4]);
 
 /**
  * @brief Exact single-qubit Clifford braid word for Ising anyons.
@@ -740,7 +740,7 @@ MOONLAB_API double su2_projective_distance(const double complex a[4],
  * @stability evolving
  */
 MOONLAB_API braid_word_t *ising_compile_clifford(anyon_system_t *sys,
-                                                 const double complex target[4],
+                                                 const double _Complex target[4],
                                                  double *achieved_error);
 
 /**
@@ -764,7 +764,7 @@ MOONLAB_API braid_word_t *ising_compile_clifford(anyon_system_t *sys,
  * @stability evolving
  */
 MOONLAB_API braid_word_t *ising_compile_clifford2(anyon_system_t *sys,
-                                                  const double complex target[16],
+                                                  const double _Complex target[16],
                                                   double *achieved_error);
 
 /**
@@ -799,7 +799,7 @@ MOONLAB_API uint32_t ising_braid_group_order(anyon_system_t *sys, uint32_t num_a
  * @stability evolving
  */
 MOONLAB_API braid_word_t *fibonacci_compile_su2(anyon_system_t *sys,
-                                                const double complex target[4],
+                                                const double _Complex target[4],
                                                 double epsilon,
                                                 double *achieved_error);
 
@@ -957,7 +957,7 @@ MOONLAB_API qs_error_t anyonic_T_gate(anyonic_register_t *reg, uint32_t qubit,
  * @stability evolving
  */
 MOONLAB_API qs_error_t anyonic_apply_unitary(anyonic_register_t *reg, uint32_t qubit,
-                                             const double complex target[4],
+                                             const double _Complex target[4],
                                              double epsilon, double *achieved);
 
 /**
@@ -1003,7 +1003,7 @@ MOONLAB_API qs_error_t anyonic_entangle(anyonic_register_t *reg,
  * @stability evolving
  */
 MOONLAB_API double anyonic_register_logical_state(const anyonic_register_t *reg,
-                                                  double complex *out);
+                                                  double _Complex *out);
 
 // ============================================================================
 // SURFACE CODE
@@ -1403,7 +1403,7 @@ MOONLAB_API double kitaev_preskill_entropy(const quantum_state_t *state,
  * @stability evolving
  */
 MOONLAB_API void compute_modular_S_matrix(const anyon_system_t *sys,
-                               double complex *S_matrix);
+                               double _Complex *S_matrix);
 
 /**
  * @brief Compute modular T-matrix
@@ -1415,7 +1415,7 @@ MOONLAB_API void compute_modular_S_matrix(const anyon_system_t *sys,
  * @stability evolving
  */
 MOONLAB_API void compute_modular_T_matrix(const anyon_system_t *sys,
-                               double complex *T_matrix);
+                               double _Complex *T_matrix);
 
 /**
  * @brief Compute topological spin
@@ -1427,7 +1427,7 @@ MOONLAB_API void compute_modular_T_matrix(const anyon_system_t *sys,
  * @return Topological spin e^{2πi θ}
  * @stability evolving
  */
-MOONLAB_API double complex topological_spin(const anyon_system_t *sys,
+MOONLAB_API double _Complex topological_spin(const anyon_system_t *sys,
                                  anyon_charge_t charge);
 
 #ifdef __cplusplus

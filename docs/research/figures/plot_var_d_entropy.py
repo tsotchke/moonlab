@@ -65,7 +65,7 @@ def make_figure(points, out_basename: str = "var_d_entropy_reduction"):
     ax_l.set_xticks(x)
     ax_l.set_xticklabels(bar_labels, fontsize=7, rotation=30, ha="right")
     ax_l.set_ylabel("Half-cut entanglement entropy (nats)")
-    ax_l.set_title("variational-D drops |φ⟩ entropy by 4×–1430×")
+    ax_l.set_title("variational-D drops |φ⟩ entropy by 5.3×–1515.5×")
     ax_l.legend(fontsize=8, loc="lower right")
     ax_l.grid(True, alpha=0.3, which="both", axis="y")
 

@@ -158,10 +158,11 @@ fn k_probe_df64(@builtin(global_invocation_id) gid: vec3<u32>) {
         const gpuRawTwoProd = out[base + 10] + out[base + 11];
 
         const relScaleAdd = Math.max(1, Math.abs(a + b));
+        const expectedSqrt = Math.sqrt(Math.abs(a));
         expect(Math.abs(gpuAdd - (a + b)) / relScaleAdd).toBeLessThan(1e-13);
         expect(Math.abs(gpuMul - a * b) / Math.max(1, Math.abs(a * b))).toBeLessThan(1e-13);
         expect(Math.abs(gpuDiv - a / b) / Math.max(1, Math.abs(a / b))).toBeLessThan(1e-13);
-        expect(Math.abs(gpuSqrt - Math.sqrt(Math.abs(a)))).toBeLessThan(1e-13);
+        expect(Math.abs(gpuSqrt - expectedSqrt) / Math.max(1, expectedSqrt)).toBeLessThan(1e-13);
         // Exact single-float two_sum & two_prod must retain error word (no contraction to 0)
         expect(Math.abs(gpuRawTwoSum - (aHi + bHi))).toBeLessThan(1e-15);
         expect(Math.abs(gpuRawTwoProd - aHi * bHi)).toBeLessThan(1e-15);

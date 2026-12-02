@@ -1,28 +1,35 @@
 # Matrix-Product Density Operator (MPDO) — API reference
 
-`src/quantum/noise_mpdo.{c,h}` — polynomial-cost noisy circuit
-simulator using the matrix-product representation of the density
-matrix.  Suited to local-noise circuits in quasi-1D layouts up to
-~100 qubits at single-qubit error rates of 1e-3.
+`src/quantum/noise_mpdo.h` and `src/quantum/noise_mpdo.c` implement a
+polynomial-cost noisy circuit simulator using the matrix-product
+representation of the density matrix.  The design targets local-noise
+circuits in quasi-1D layouts up to ~100 qubits at single-qubit error
+rates near 1e-3 (`src/quantum/noise_mpdo.h`).
 
-Status: scaffold (v0.3.0).  Single-qubit Kraus channels exposed;
-two-qubit Kraus + SVD bond truncation deferred to v0.3.x.
+Status in `src/quantum/noise_mpdo.h`: scaffold (v0.3.0) exposing
+lifecycle functions (`moonlab_mpdo_create`, `moonlab_mpdo_free`,
+`moonlab_mpdo_clone`), introspection, single-site Pauli expectations
+(`moonlab_mpdo_expect_pauli_1q`), and single-qubit Kraus channels
+(`moonlab_mpdo_apply_kraus_1q`); two-qubit Kraus channels with SVD bond
+truncation are deferred.
 
 ## Concepts
 
-The MPDO stores a noisy n-qubit density matrix `rho` as an MPS-of-
-superoperators.  Each site tensor has a 4-dimensional physical leg
-holding the vectorised local 2x2 density block:
+`moonlab_mpdo_t` in `src/quantum/noise_mpdo.h` stores a noisy n-qubit
+density matrix rho as an MPS of superoperators.  Each site tensor in
+`src/quantum/noise_mpdo.c` has a 4-dimensional physical leg holding the
+vectorised local 2x2 density block:
 
 ```
 vec(rho_i) = (rho_00, rho_01, rho_10, rho_11)
 ```
 
-and a left/right virtual bond of dimension `chi` capturing site-site
-correlations.  A single-qubit Kraus channel acts as a 4x4
-superoperator on the physical leg in O(chi^2) time without changing
-the bond.  Two-qubit channels and gates require local SVD truncation
-(landing in v0.3.x).
+and a left/right virtual bond of dimension chi capturing site-site
+correlations (`src/quantum/noise_mpdo.h`).  `moonlab_mpdo_apply_kraus_1q`
+acts as a 4x4 superoperator on the physical leg in O(chi^2) time without
+changing the bond dimension.  Two-qubit channels and two-qubit gates
+requiring local SVD truncation are not yet implemented in
+`src/quantum/noise_mpdo.h`.
 
 The bond-dim cap is fixed at `moonlab_mpdo_create` time; truncation
 during multi-site operations (when implemented) will not exceed it.
@@ -46,8 +53,10 @@ void            moonlab_mpdo_free(moonlab_mpdo_t* m);
 moonlab_mpdo_t* moonlab_mpdo_clone(const moonlab_mpdo_t* m);
 ```
 
-Initial state is `|0...0><0...0|` at chi = 1.  Recommended
-`max_bond_dim = 32` for ~50-qubit local-noise circuits.
+`moonlab_mpdo_create` initializes the state in the all-zero product state
+$|0\ldots 0\rangle\langle 0\ldots 0|$ at bond dimension chi = 1.  A cap
+of max_bond_dim = 32 is recommended in `src/quantum/noise_mpdo.h` for
+~50-qubit local-noise circuits.
 
 ## Introspection
 
@@ -58,8 +67,9 @@ uint32_t moonlab_mpdo_current_bond_dim(const moonlab_mpdo_t*);
 double   moonlab_mpdo_trace(const moonlab_mpdo_t*);
 ```
 
-`Tr(rho)` should always equal 1 to within roundoff for a CPTP-evolved
-state; deviations indicate truncation error or implementation bugs.
+`moonlab_mpdo_trace` computes $\mathrm{Tr}(\rho)$, which should equal 1 to
+within roundoff for a CPTP-evolved state; deviations indicate truncation
+error or implementation bugs (`src/quantum/noise_mpdo.h`).
 
 ## General Kraus channels
 
@@ -72,23 +82,25 @@ mpdo_error_t moonlab_mpdo_apply_kraus_1q(moonlab_mpdo_t* state,
                                           uint32_t num_kraus);
 ```
 
-Kraus operators stored as a flat row-major `[num_kraus, 2, 2]` array.
-The channel is `rho -> sum_a K_a rho K_a^dagger`.  Caller must ensure
-`sum_a K_a^dag K_a = I` (use
-`noise_kraus_completeness_deviation` from `noise.h` to verify).
+`moonlab_mpdo_apply_kraus_1q` takes Kraus operators stored as a flat
+row-major array of shape num_kraus x 2 x 2 (`src/quantum/noise_mpdo.h`).
+The applied superoperator channel is $\rho \mapsto \sum_a K_a \rho K_a^\dagger$
+(`src/quantum/noise_mpdo.h`).  The caller must ensure completeness
+$\sum_a K_a^\dagger K_a = I$, which can be checked numerically using
+`noise_kraus_completeness_deviation` from `src/quantum/noise.h`.
 
 ## Named single-qubit channels
 
-Each wraps the right Kraus rep using conventions from
-`src/quantum/noise.h`:
+Each named helper in `src/quantum/noise_mpdo.h` builds the Kraus
+representation using the parameter conventions from `src/quantum/noise.h`:
 
 ```c
-mpdo_error_t moonlab_mpdo_apply_depolarizing_1q     (state, qubit, p);
-mpdo_error_t moonlab_mpdo_apply_amplitude_damping_1q(state, qubit, gamma);
-mpdo_error_t moonlab_mpdo_apply_phase_damping_1q    (state, qubit, lambda);
-mpdo_error_t moonlab_mpdo_apply_bit_flip_1q         (state, qubit, p);
-mpdo_error_t moonlab_mpdo_apply_phase_flip_1q       (state, qubit, p);
-mpdo_error_t moonlab_mpdo_apply_bit_phase_flip_1q   (state, qubit, p);
+mpdo_error_t moonlab_mpdo_apply_depolarizing_1q(moonlab_mpdo_t* state, uint32_t qubit, double p);
+mpdo_error_t moonlab_mpdo_apply_amplitude_damping_1q(moonlab_mpdo_t* state, uint32_t qubit, double gamma);
+mpdo_error_t moonlab_mpdo_apply_phase_damping_1q(moonlab_mpdo_t* state, uint32_t qubit, double lambda);
+mpdo_error_t moonlab_mpdo_apply_bit_flip_1q(moonlab_mpdo_t* state, uint32_t qubit, double p);
+mpdo_error_t moonlab_mpdo_apply_phase_flip_1q(moonlab_mpdo_t* state, uint32_t qubit, double p);
+mpdo_error_t moonlab_mpdo_apply_bit_phase_flip_1q(moonlab_mpdo_t* state, uint32_t qubit, double p);
 ```
 
 | channel | Kraus | physical effect |
@@ -109,13 +121,14 @@ mpdo_error_t moonlab_mpdo_expect_pauli_1q(const moonlab_mpdo_t* state,
                                            double*  out_expval);
 ```
 
-`pauli_code` ∈ {0=I, 1=X, 2=Y, 3=Z}.  Returns `Tr(rho * P_q)` as a
-real number.
+`moonlab_mpdo_expect_pauli_1q` accepts pauli_code in {0=I, 1=X, 2=Y, 3=Z}
+and returns $\mathrm{Tr}(\rho P_q)$ as a real number in
+`src/quantum/noise_mpdo.h`.
 
 ## Example
 
 ```c
-#include "moonlab/quantum/noise_mpdo.h"
+#include "quantum/noise_mpdo.h"
 #include <stdio.h>
 
 int main(void) {
@@ -138,30 +151,31 @@ int main(void) {
 
 ## Language bindings
 
-- **Python** (`moonlab.mpdo.Mpdo`): full parity with the C
-  single-qubit surface.  Supports the six named channels, arbitrary
-  user-supplied Kraus operators via NumPy complex arrays, and Pauli
-  expectations selected by string or integer code.  Validated by
+- **Python** (`bindings/python/moonlab/mpdo.py`): the Mpdo class wraps the
+  single-qubit C surface (`moonlab_mpdo_apply_kraus_1q`, named channels,
+  and `moonlab_mpdo_expect_pauli_1q`), validated by
   `bindings/python/tests/test_mpdo.py` (10 cases at 1e-12).
-- **Rust** (`moonlab::mpdo`): the `Mpdo` struct exposes the same
-  surface with RAII handle management; tests in
-  `bindings/rust/moonlab/src/mpdo.rs`.
+- **Rust** (`bindings/rust/moonlab/src/mpdo.rs`): the Mpdo struct exposes
+  the same C surface in `src/quantum/noise_mpdo.h` with RAII handle
+  management and unit tests in `bindings/rust/moonlab/src/mpdo.rs`.
 
 ## Roadmap
 
-- Two-qubit Kraus channels with SVD-based bond truncation.
-- Wrappers for the existing two-qubit composite-Pauli channel.
-- A high-level entry point
-  `moonlab_mpdo_simulate_noisy(circuit, noise_model, shots)` driven
-  by a calibrated noise model.
+- Two-qubit Kraus channels with SVD-based bond truncation are planned for
+  `src/quantum/noise_mpdo.h`.
+- Wrappers for `noise_correlated_two_qubit_pauli` in `src/quantum/noise.h`
+  are planned for `src/quantum/noise_mpdo.h`.
+- A high-level noisy circuit runner driven by a calibrated noise model
+  from `src/quantum/noise.h` is not yet implemented in
+  `src/quantum/noise_mpdo.h`.
 
 ## See also
 
 - `src/quantum/noise.h` — pure-state Kraus channel reference
-  implementation; conventions are identical, enabling small-system
-  cross-checks.
-- `tests/unit/test_mpdo_smoke.c` — nine-case smoke at 1e-12.
-- `docs/tutorials/mpdo_noise.md` — worked tutorial with primary-
-  source citations.
-- `docs/reference/qgt-api.md` — sister v0.3 module (quantum
-  geometric tensor).
+  implementation; conventions match `src/quantum/noise_mpdo.h`, enabling
+  small-system cross-checks.
+- `tests/unit/test_mpdo_smoke.c` — nine-case smoke test at 1e-12.
+- `docs/tutorials/mpdo_noise.md` — worked tutorial with primary-source
+  citations.
+- `docs/reference/qgt-api.md` — sister v0.3 module (quantum geometric
+  tensor).

@@ -52,7 +52,7 @@ typedef struct {
     uint64_t local_count;            /**< Number of local amplitudes */
 
     /* Local amplitude storage */
-    double complex* amplitudes;      /**< Local amplitude array */
+    double _Complex* amplitudes;      /**< Local amplitude array */
     size_t amplitudes_size;          /**< Size in bytes */
     int owns_memory;                 /**< Did we allocate amplitudes? */
 
@@ -61,8 +61,8 @@ typedef struct {
     uint32_t local_qubits;           /**< Qubits represented locally */
 
     /* Communication buffers */
-    double complex* send_buffer;     /**< Pre-allocated send buffer */
-    double complex* recv_buffer;     /**< Pre-allocated recv buffer */
+    double _Complex* send_buffer;     /**< Pre-allocated send buffer */
+    double _Complex* recv_buffer;     /**< Pre-allocated recv buffer */
     size_t buffer_size;              /**< Buffer capacity */
 
     /* Optional GPU backing for the LOCAL shard.  When non-NULL, the
@@ -143,7 +143,7 @@ MOONLAB_API partitioned_state_t* partition_state_create(distributed_ctx_t* dist_
  */
 MOONLAB_API partitioned_state_t* partition_state_wrap(distributed_ctx_t* dist_ctx,
                                           uint32_t num_qubits,
-                                          double complex* amplitudes,
+                                          double _Complex* amplitudes,
                                           const partition_config_t* config);
 
 /**
@@ -294,7 +294,7 @@ MOONLAB_API int partition_get_owner(const partitioned_state_t* state, uint64_t g
  * @return Amplitude value (0 if not local)
  * @stability evolving
  */
-MOONLAB_API double complex partition_get_amplitude(const partitioned_state_t* state,
+MOONLAB_API double _Complex partition_get_amplitude(const partitioned_state_t* state,
                                        uint64_t global_index);
 
 /**
@@ -308,7 +308,7 @@ MOONLAB_API double complex partition_get_amplitude(const partitioned_state_t* st
  */
 MOONLAB_API partition_error_t partition_set_amplitude(partitioned_state_t* state,
                                           uint64_t global_index,
-                                          double complex value);
+                                          double _Complex value);
 
 // ============================================================================
 // EXCHANGE PLANNING
@@ -398,7 +398,7 @@ MOONLAB_API partition_error_t partition_execute_exchange(partitioned_state_t* st
 MOONLAB_API partition_error_t partition_fetch_remote(partitioned_state_t* state,
                                          const uint64_t* global_indices,
                                          uint64_t count,
-                                         double complex* buffer);
+                                         double _Complex* buffer);
 
 /**
  * @brief Scatter amplitudes to remote ranks
@@ -414,7 +414,7 @@ MOONLAB_API partition_error_t partition_fetch_remote(partitioned_state_t* state,
  */
 MOONLAB_API partition_error_t partition_scatter_updates(partitioned_state_t* state,
                                             const uint64_t* global_indices,
-                                            const double complex* values,
+                                            const double _Complex* values,
                                             uint64_t count);
 
 // ============================================================================
@@ -458,7 +458,7 @@ MOONLAB_API partition_error_t partition_normalize(partitioned_state_t* state);
  */
 MOONLAB_API partition_error_t partition_inner_product(const partitioned_state_t* state,
                                           const partitioned_state_t* other,
-                                          double complex* result);
+                                          double _Complex* result);
 
 /**
  * @brief Gather full state to root
@@ -471,7 +471,7 @@ MOONLAB_API partition_error_t partition_inner_product(const partitioned_state_t*
  * @stability evolving
  */
 MOONLAB_API partition_error_t partition_gather_to_root(const partitioned_state_t* state,
-                                           double complex* full_state);
+                                           double _Complex* full_state);
 
 /**
  * @brief Scatter state from root
@@ -484,7 +484,7 @@ MOONLAB_API partition_error_t partition_gather_to_root(const partitioned_state_t
  * @stability evolving
  */
 MOONLAB_API partition_error_t partition_scatter_from_root(partitioned_state_t* state,
-                                              const double complex* full_state);
+                                              const double _Complex* full_state);
 
 // ============================================================================
 // UTILITIES

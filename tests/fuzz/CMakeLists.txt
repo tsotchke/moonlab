@@ -121,7 +121,15 @@ set(QSIM_FUZZ_SPECS
     "config_parse_fuzz|fuzz_target_config_parse.c"
     "mlkem_decode_fuzz|fuzz_target_mlkem_decode.c"
     "entropy_input_fuzz|fuzz_target_entropy_input.c"
-    "abi_boundary_fuzz|fuzz_target_abi_boundary.c")
+    "abi_boundary_fuzz|fuzz_target_abi_boundary.c"
+    "qasm3_qir_fuzz|fuzz_target_qasm3_qir.c"
+    "zx_gridsynth_fuzz|fuzz_target_zx_gridsynth.c"
+    "pqc_suite_fuzz|fuzz_target_pqc_suite.c"
+    "qldpc_decode_fuzz|fuzz_target_qldpc_decode.c"
+    "limdd_state_fuzz|fuzz_target_limdd_state.c"
+    "pauli_sparse_spd_fuzz|fuzz_target_pauli_sparse_spd.c"
+    "compressed_ooc_fuzz|fuzz_target_compressed_ooc.c"
+    "dem_sparse_blossom_fuzz|fuzz_target_dem_sparse_blossom.c")
 
 foreach(_spec IN LISTS QSIM_FUZZ_SPECS)
     string(REPLACE "|" ";" _pair "${_spec}")

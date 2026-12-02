@@ -186,8 +186,8 @@ MOONLAB_API tn_mpo_t* mpo_kpm_mpo_to_tn_mpo(const mpo_t* H);
  * @stability evolving
  */
 MOONLAB_API tn_mps_state_t* mpo_kpm_mps_combine(
-    const tn_mps_state_t* A, double complex alpha,
-    const tn_mps_state_t* B, double complex beta);
+    const tn_mps_state_t* A, double _Complex alpha,
+    const tn_mps_state_t* B, double _Complex beta);
 
 /**
  * @brief Streaming Chebyshev moments
@@ -219,7 +219,7 @@ MOONLAB_API int mpo_kpm_chebyshev_moments(
     const tn_mps_state_t* bra,
     const tn_mps_state_t* ket,
     const mpo_kpm_params_t* params,
-    double complex* moments_out);
+    double _Complex* moments_out);
 
 /**
  * @brief Convenience: compute
@@ -228,7 +228,7 @@ MOONLAB_API int mpo_kpm_chebyshev_moments(
  *        @f$\hat{\tilde H} = (\hat H - \mathtt{E\_shift}\mathbb{1})/\mathtt{E\_scale}@f$.
  * @stability evolving
  */
-MOONLAB_API double complex mpo_kpm_sign_matrix_element(
+MOONLAB_API double _Complex mpo_kpm_sign_matrix_element(
     const tn_mpo_t* H,
     const tn_mps_state_t* bra,
     const tn_mps_state_t* ket,
@@ -245,7 +245,7 @@ MOONLAB_API double complex mpo_kpm_sign_matrix_element(
  *        half-bandwidth used to place the spectrum in @f$(-1, 1)@f$.
  * @stability evolving
  */
-MOONLAB_API double complex mpo_kpm_projector_matrix_element(
+MOONLAB_API double _Complex mpo_kpm_projector_matrix_element(
     const tn_mpo_t* H,
     const tn_mps_state_t* bra,
     const tn_mps_state_t* ket,
@@ -316,7 +316,7 @@ MOONLAB_API tn_mps_state_t* mpo_kpm_apply_projector(
  */
 MOONLAB_API tn_mpo_t* mpo_kpm_diagonal_sum_mpo(
     uint32_t num_sites,
-    const double complex op[4],
+    const double _Complex op[4],
     const double* f_per_site);
 
 /**
@@ -385,8 +385,8 @@ tn_mpo_t* mpo_kpm_mpo_multiply(
  * on the first site exactly as in the MPS helper.
  */
 tn_mpo_t* mpo_kpm_mpo_combine(
-    const tn_mpo_t* A, double complex alpha,
-    const tn_mpo_t* B, double complex beta,
+    const tn_mpo_t* A, double _Complex alpha,
+    const tn_mpo_t* B, double _Complex beta,
     uint32_t max_bond_dim);
 
 /**
@@ -448,7 +448,7 @@ MOONLAB_API tn_mpo_t* mpo_kpm_projector_mpo(
  * @stability evolving
  */
 MOONLAB_API tn_mpo_t* mpo_kpm_mpo_from_dense(
-    const double complex* M,
+    const double _Complex* M,
     uint32_t num_sites,
     double svd_cutoff);
 

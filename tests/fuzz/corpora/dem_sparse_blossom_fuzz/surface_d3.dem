@@ -1,0 +1,8 @@
+error(0.01) D0
+error(0.02) D0 D1 L0
+error(0.01) D1 D2
+error(0.015) D2
+detector(0, 0, 0) D0
+detector(1, 0, 0) D1
+detector(2, 0, 0) D2
+logical_observable L0

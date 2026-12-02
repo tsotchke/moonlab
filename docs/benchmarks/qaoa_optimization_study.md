@@ -11,15 +11,17 @@ python3 benchmarks/qaoa_optimization_study.py --backend moonlab \
   --out benchmarks/results/qaoa_optimization_2026-09-09.json
 ```
 
-The harness evaluates weighted MaxCut on three fixed weighted instances
-(8, 10, and 12 vertices), using Moonlab's native CPU statevector backend at
-p=1 and p=2. The 10-vertex graph is a bipartite control, not a hard-instance
-claim. Native gate decomposition is checked against the independent NumPy
-reference, including full small-state probability vectors. The selected
+The harness (`benchmarks/qaoa_optimization_study.py`, results archived in
+qaoa_optimization_2026-09-09.json under benchmarks/results) evaluates weighted MaxCut
+on three fixed weighted instances (8, 10, and 12 vertices), using Moonlab's
+native CPU statevector backend at p=1 and p=2. The 10-vertex graph is a
+bipartite control, not a hard-instance claim. Native gate decomposition is
+checked against the independent NumPy reference, including full small-state
+probability vectors. In `benchmarks/qaoa_optimization_study.py`, the selected
 library path and hash, script hash, software versions, and requested thread
 environment are recorded; a changed or incorrectly selected library fails
-closed. `--backend numpy` explicitly selects a reference-only study instead.
-Each
+closed, while `--backend numpy` explicitly selects a reference-only study
+instead (`benchmarks/qaoa_optimization_study.py`). Each
 configuration uses three seeded Nelder–Mead starts and bounded objective
 evaluations; the reported parameters are the best point actually observed.
 Final held-out samples use a separate recorded deterministic RNG stream. Exact
@@ -54,19 +56,22 @@ as a precomputed lookup shortcut for the classical baselines.
 The p=2 run uses independent cold starts; it is not warm-started from p=1.
 The worse p=2 result on the 8-vertex instance is retained. A larger ansatz
 does not guarantee that this bounded optimizer finds better parameters.
-Angles are recorded as `[gamma_0, ..., gamma_(p-1), beta_0, ..., beta_(p-1)]`;
-vertex zero is the least-significant bit of a reported bitstring. Unlike the
-earlier distributed demonstration CLI, this study permits independent angles
-for each layer. Its arbitrary graph instances and optimizer are currently
-executed locally, not through a distributed optimization service.
+In `benchmarks/qaoa_optimization_study.py`, angles are recorded as
+`[gamma_0, ..., gamma_(p-1), beta_0, ..., beta_(p-1)]`; vertex zero is the
+least-significant bit of a reported bitstring. Unlike the earlier distributed
+demonstration CLI, this study permits independent angles for each layer. Its
+arbitrary graph instances and optimizer are currently executed locally, not
+through a distributed optimization service.
 
-The JSON records edges, integer RNG stream seeds, expected and sampled cuts,
-sampling-mean standard errors, exact-state optimum probabilities, approximation
-ratios, evaluation and shot counts, bitstrings, and wall times. The optimum
-probabilities are grading metrics; they are not used to select parameters.
-`communication` is explicitly
-`notmeasured`; no circuit count is converted into bytes. This study did not
-reopen the earlier paid GPU window or measure cross-host traffic. The earlier
-28-qubit distributed QAOA demonstration is documented separately in
+The JSON (qaoa_optimization_2026-09-09.json, produced by
+`benchmarks/qaoa_optimization_study.py`) records edges,
+integer RNG stream seeds, expected and sampled cuts, sampling-mean standard
+errors, exact-state optimum probabilities, approximation ratios, evaluation
+and shot counts, bitstrings, and wall times. The optimum probabilities are
+grading metrics; they are not used to select parameters. `communication` is
+explicitly "notmeasured" (`benchmarks/qaoa_optimization_study.py`);
+no circuit count is converted into bytes. This study did not reopen the earlier
+paid GPU window or measure cross-host traffic. The earlier 28-qubit distributed
+QAOA demonstration is documented separately in
 `examples/distributed/DISTRIBUTED_QAOA.md`; its timings are not mixed into this
 CPU study. No quantum-advantage, dominance, or distributed-timing claim is made.

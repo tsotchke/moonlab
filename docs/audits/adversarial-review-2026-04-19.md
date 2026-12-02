@@ -5,7 +5,7 @@ are ordered by "how embarrassing would this be at launch".
 
 ## Headline finding: the "Bell-verified QRNG" was a no-op
 
-`src/algorithms/bell_tests.c:256-257` (pre-patch):
+Pre-patch `src/algorithms/bell_tests.c` (lines 256-257):
 
 ```c
 // Reset to |00⟩ and create Bell state
@@ -13,7 +13,7 @@ quantum_state_reset(&test_state);
 create_bell_state_phi_plus(&test_state, qubit_a, qubit_b);
 ```
 
-Every invocation of `bell_test_chsh(state, ...)` cloned the caller's
+Every invocation of `bell_test_chsh` (`src/algorithms/bell_tests.c`) cloned the caller's
 state, **then immediately discarded it and rebuilt a hard-coded
 |Phi+>**.  The `state` parameter was a lie -- whatever you passed in,
 the function would measure CHSH on |Phi+> and return ~2.828.
@@ -25,8 +25,8 @@ part of the "Bell-verified" headline claim.
 Consequences audited:
 
 1. **`moonlab_qrng_bytes` BELL_VERIFIED mode was theatre.**
-   `src/applications/qrng.c:937` passes the QRNG's evolving
-   `ctx->quantum_state` (which is mutated by Hadamards, RZs, CNOTs,
+   `src/applications/qrng.c` passes the QRNG's evolving
+   quantum state (ctx->quantum_state, mutated by Hadamards, RZs, CNOTs,
    measurements across every entropy epoch) directly to
    `bell_test_chsh`.  Because `bell_test_chsh` silently overwrote it
    with |Phi+>, the health check always passed regardless of whether
@@ -35,10 +35,10 @@ Consequences audited:
    0.1.x.
 
 2. **Every README and badge referencing CHSH = 2.828 was "correct"
-   by accident.**  `bell_test_demo.c` prepares |Phi+> explicitly
+   by accident.**  `tests/bell_test_demo.c` prepares |Phi+> explicitly
    before calling `bell_test_chsh`; the overwrite was redundant but
    harmless in that path.  Every other caller (including the Python
-   `BellTest.chsh_test(state=|++>)`) got silently lied to.
+   `BellTest.chsh_test` in `bindings/python/moonlab/algorithms.py`) got silently lied to.
 
 3. **The xfail I added to `test_chsh_product_state_classical` in the
    previous commit was the first test case in Moonlab's history that
@@ -48,17 +48,17 @@ Consequences audited:
 
 ### Fix applied
 
-- `bell_tests.c`: removed the two clobber lines.  `bell_test_chsh`
+- `src/algorithms/bell_tests.c`: removed the two clobber lines.  `bell_test_chsh`
   now respects its input; `measure_correlation` already clones the
   state per setting, so the caller's state is preserved.
-- `qrng_v3_verify_quantum` (`qrng.c:926`): now constructs a
-  temporary `|Phi+>` state explicitly, runs the CHSH test there,
+- `qrng_v3_verify_quantum` (`src/applications/qrng.c`): now constructs a
+  temporary |Phi+> state explicitly, runs the CHSH test there,
   and frees it.  This preserves the health-check behaviour of the
-  pre-audit code (always ~2.828) but makes the semantics honest:
-  the function now verifies *that the quantum-simulation plumbing
+  pre-audit code (always ~2.828, i.e., 2*sqrt(2)) while making the semantics honest:
+  the function (`src/applications/qrng.c`, `src/algorithms/bell_tests.c`) now verifies *that the quantum-simulation plumbing
   produces CHSH = 2sqrt(2) on a freshly prepared Bell state*, not
   "the evolved state is still a Bell state" (which it never was).
-- Python xfail removed; test_chsh_product_state_classical passes.
+- Python xfail removed (`bindings/python/tests/test_algorithms.py`); test_chsh_product_state_classical passes.
 
 The "Bell-verified" language in README needs rewording.  Flagged
 below.
@@ -92,44 +92,43 @@ That's not proportionate to how much of the library leans on it.
 ### 2. "The full Chern-mosaic pipeline is closed" overclaims
 
 `docs/benchmarks/chern-mosaic-pipeline.md` describes six steps.  This
-sprint shipped steps 1-4 (MPS/MPO Chebyshev, position operators,
+sprint shipped steps 1-4 (`src/algorithms/topology_realspace/mpo_kpm.h`: MPS/MPO Chebyshev, position operators,
 projector as MPO) and a generic dense->MPO adapter that technically
 closes step 5 at O(2^L) storage -- i.e., it is *not* what the paper
 needs, because the paper needs QTCI-compressed position operators
 and a direct finite-automaton QWZ MPO to reach 10^6 sites.
 
-The commit message and the doc update correctly call this out, but
+The commit message and `docs/benchmarks/chern-mosaic-pipeline.md` correctly call this out, but
 the cross-document phrasing is loose enough that a reviewer reading
 only the audit summary will think the 10^6-site hero capability
 ships in 0.2.  It does not.
 
-Recommendation: reword chern-mosaic-pipeline.md so the distinction
+Recommendation: reword `docs/benchmarks/chern-mosaic-pipeline.md` so the distinction
 between "scalar Bianco-Resta pipeline works end-to-end on generic
 small H" (true) and "lattice Chern mosaic at paper-scale sites"
 (false, blocked on QTCI) is impossible to miss.
 
 ### 3. `tn_apply_mpo` bugfix is not directly tested
 
-I fixed the axis-order bug in `tn_apply_mpo` this sprint.  No
+I fixed the axis-order bug in `tn_apply_mpo` (`src/algorithms/tensor_network/tn_gates.c`) this sprint.  No
 ctest target exercises the fixed path; the code-level verification
-is inductive ("the transpose pattern matches
-`mpo_kpm_site_apply_mpo`, which is tested").
+is inductive (the transpose pattern matches `mpo_kpm_apply_mpo` and its internal helper in `src/algorithms/topology_realspace/mpo_kpm.c`, which is tested -- note: there is no symbol named mpo_kpm_site_apply_mpo; the static helper is `site_apply_mpo`).
 
 Anyone who touches `tn_apply_mpo` again has zero regression
 protection.  The right move is a direct test that builds a small MPO
-(e.g., sigma_z on site 0), applies it to `|+...+>` via
+(e.g., sigma_z on site 0), applies it to |+...+> via
 `tn_apply_mpo`, and compares to the analytic result.
 
 ### 4. OOM-path memory fixes are not test-driven
 
-The six memory-safety patches in `chemistry.c` and `measurement.c`
-return early on `malloc`/`realloc` failure.  I have no test that
+The six memory-safety patches in `src/algorithms/chemistry/chemistry.c` and `src/quantum/measurement.c`
+return early on allocation (malloc / realloc) failure.  I have no test that
 injects an allocator failure.  I claim the fixes work; I cannot
 prove it.
 
-At minimum, this warrants a comment in the code noting that the path
+At minimum, this warrants a comment in `src/algorithms/chemistry/chemistry.c` and `src/quantum/measurement.c` noting that the path
 is untested, and a follow-up that hooks a failing allocator (e.g.,
-via `malloc_zone` or `LD_PRELOAD`) into one CI tier.
+via malloc_zone or LD_PRELOAD) into one CI tier.
 
 ### 5. Performance numbers are single-run, single-host
 
@@ -161,9 +160,9 @@ that they are *unexercised*, which is the key fact a reviewer needs.
 
 ### 8. WebGPU excluded from the default ctest run
 
-`webgpu_unified_smoke` is gated behind the existence of
-`dist/index.mjs`, which a fresh-clone build does not produce.
-Result: the default `ctest` on a clean checkout gives zero WebGPU
+`webgpu_unified_smoke` (`CMakeLists.txt`) is gated behind the existence of
+dist/index.mjs, which a fresh-clone build does not produce.
+Result: the default ctest invocation (`CMakeLists.txt`) on a clean checkout gives zero WebGPU
 coverage.  The README mentions "WebGPU/JS front-end" as a
 first-class capability without this caveat.
 
@@ -171,8 +170,8 @@ first-class capability without this caveat.
 
 These were all landed in the same audit commit earlier today.  But
 the severity is worth highlighting: every Python user of
-`solve_maxcut`, `grover.search`, `bell_test.chsh_test`, or
-`vqe.solve_h2` since 0.1.x hit ctypes reading off-offset field data.
+`QAOA.solve_maxcut`, `Grover.search`, `BellTest.chsh_test`, or
+`VQE.solve_h2` in `bindings/python/moonlab/algorithms.py` since 0.1.x hit ctypes reading off-offset field data.
 Most produced segfaults (users had no way to reach a "hello world").
 This means the "Python bindings are complete" narrative in the
 README was never even tested by *one* downstream consumer.
@@ -182,27 +181,27 @@ was never exercised.  The answer is: probably more than we know.
 
 ### 10. Shor-ECDLP resource estimator numbers are uncross-checked
 
-The estimator lives in `src/algorithms/shor_ecdlp/` and has a test
-of its own.  None of those tests cross-check against Gidney-Drake-
+The estimator lives in `src/algorithms/shor_ecdlp/shor_ecdlp.h` and has a test
+of its own (`tests/unit/test_shor_ecdlp.c`).  None of those tests cross-check against Gidney-Drake-
 Boneh's published figures.  If the estimator is off by a constant
 factor we will not know until a reviewer checks it against
-`arXiv:2603.28846`.
+arXiv:2603.28846 (`src/algorithms/shor_ecdlp/shor_ecdlp.h`).
 
 ---
 
 ## Recommended gate for v0.2.0
 
-The "two remaining items" framing in `v0.2.0-readiness.md` was
+The "two remaining items" framing in `docs/audits/v0.2.0-readiness.md` was
 optimistic.  Hard gates before a tag:
 
-1. ~~**bell_test_chsh correctly honours its input**~~ **(fixed this
+1. ~~**`bell_test_chsh` (`src/algorithms/bell_tests.c`) correctly honours its input**~~ **(fixed this
    audit)**
 2. README rewording to stop claiming "Bell-verified QRNG" in the
    sense readers would assume (fixed: the "verification" is a
    plumbing health check, not a proof of quantum advantage in the
    emitted bytes).
-3. Direct test for `tn_apply_mpo` on a hand-computable case.
-4. Rewording of `chern-mosaic-pipeline.md` so the 10^6-site
+3. Direct test for `tn_apply_mpo` (`src/algorithms/tensor_network/tn_gates.c`) on a hand-computable case.
+4. Rewording of `docs/benchmarks/chern-mosaic-pipeline.md` so the 10^6-site
    capability is visibly *future work*, not shipped.
 5. A "limitations" section in README that documents what this
    release explicitly does NOT do: MPI scaling, non-Metal GPU

@@ -9,6 +9,22 @@ import type {
   WebGPUDeviceOptions,
 } from './types';
 
+// Process-lifetime cache of Dawn Node GPU instances keyed by dawnArgs.
+// Retaining the GPU (wgpu::Instance) handle prevents V8 from garbage-collecting
+// Dawn's C++ AsyncRunner while GPUDevices are still active, which otherwise
+// causes SIGSEGV (exit 139) during mapAsync / onSubmittedWorkDone callbacks.
+const dawnGpuCache = new Map<string, GPU>();
+
+function createIdempotentDisposer(device: GPUDevice): () => void {
+  let disposed = false;
+  return () => {
+    if (!disposed) {
+      disposed = true;
+      device.destroy();
+    }
+  };
+}
+
 function extractCapabilities(
   device: GPUDevice,
   adapter: GPUAdapter | null
@@ -105,9 +121,7 @@ export async function createWebGPUDevice(
       adapter: options.adapter,
       source: 'injected',
       capabilities: extractCapabilities(device, options.adapter),
-      dispose: () => {
-        device.destroy();
-      },
+      dispose: createIdempotentDisposer(device),
     };
   }
 
@@ -131,9 +145,7 @@ export async function createWebGPUDevice(
       adapter,
       source: 'navigator',
       capabilities: extractCapabilities(device, adapter),
-      dispose: () => {
-        device.destroy();
-      },
+      dispose: createIdempotentDisposer(device),
     };
   }
 
@@ -166,7 +178,14 @@ export async function createWebGPUDevice(
     }
   }
 
-  const gpu = dawnMod.create(options.dawnArgs ?? []);
+  const dawnArgs = options.dawnArgs ?? [];
+  const cacheKey = JSON.stringify(dawnArgs);
+  let gpu = dawnGpuCache.get(cacheKey);
+  if (!gpu) {
+    gpu = dawnMod.create(dawnArgs);
+    dawnGpuCache.set(cacheKey, gpu);
+  }
+
   const adapter = await gpu.requestAdapter({
     powerPreference: options.powerPreference ?? 'high-performance',
   });
@@ -180,8 +199,6 @@ export async function createWebGPUDevice(
     adapter,
     source: 'dawn-node',
     capabilities: extractCapabilities(device, adapter),
-    dispose: () => {
-      device.destroy();
-    },
+    dispose: createIdempotentDisposer(device),
   };
 }

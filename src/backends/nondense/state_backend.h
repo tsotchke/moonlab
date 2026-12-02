@@ -229,65 +229,95 @@ _Static_assert(sizeof(moonlab_nd_vtable_t) == sizeof(void*) * 15u, "ABI 1.0.0 lo
 
 /* ---- Public K0 API -------------------------------------------------- */
 
+/** @stability beta */
 MOONLAB_API void moonlab_nd_config_default(moonlab_nd_config_t* out);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_state_t* moonlab_nd_state_create(
     size_t num_qubits, moonlab_state_rep_t rep, const moonlab_nd_config_t* cfg);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_state_t* moonlab_nd_state_create_sector(
     size_t num_qubits, size_t n_particles, bool spin_conserved,
     size_t n_up, size_t n_down, const moonlab_nd_config_t* cfg);
 
+/** @stability beta */
 MOONLAB_API void moonlab_nd_state_free(moonlab_nd_state_t* state);
+/** @stability beta */
 MOONLAB_API moonlab_nd_state_t* moonlab_nd_state_clone(const moonlab_nd_state_t* state);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_set_basis(
     moonlab_nd_state_t* state, const moonlab_bitvec_t* basis);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_get_amplitude(
     moonlab_nd_state_t* state, const moonlab_bitvec_t* basis, moonlab_nd_complex_t* out);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_1q(
     moonlab_nd_state_t* state, size_t q,
     moonlab_nd_complex_t u00, moonlab_nd_complex_t u01,
     moonlab_nd_complex_t u10, moonlab_nd_complex_t u11);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_2q(
     moonlab_nd_state_t* state, size_t q0, size_t q1, const moonlab_nd_complex_t u4[16]);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_x(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_y(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_z(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_h(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_s(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_t(moonlab_nd_state_t* state, size_t q);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_rx(moonlab_nd_state_t* state, size_t q, double theta);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_ry(moonlab_nd_state_t* state, size_t q, double theta);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_rz(moonlab_nd_state_t* state, size_t q, double theta);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_cnot(moonlab_nd_state_t* state, size_t ctrl, size_t target);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_cz(moonlab_nd_state_t* state, size_t q0, size_t q1);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_swap(moonlab_nd_state_t* state, size_t q0, size_t q1);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_givens(moonlab_nd_state_t* state, size_t q0, size_t q1, double theta);
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_apply_mcx(
     moonlab_nd_state_t* state, const size_t* ctrls, size_t n_ctrls, size_t target);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_flush(moonlab_nd_state_t* state);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_expectation_pauli(
     moonlab_nd_state_t* state, const moonlab_nd_pauli_t* ops,
     const size_t* qubits, size_t n_ops, double* out_val);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_norm_sq(moonlab_nd_state_t* state, double* out_norm_sq);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_inner_product(
     moonlab_nd_state_t* a, moonlab_nd_state_t* b, moonlab_nd_complex_t* out_inner);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_sample(
     moonlab_nd_state_t* state, size_t num_shots, uint64_t seed, moonlab_bitvec_t* out_shots);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_convert(
     moonlab_nd_state_t* state, moonlab_state_rep_t target_rep);
 
+/** @stability beta */
 MOONLAB_API moonlab_nd_status_t moonlab_nd_telemetry(
     moonlab_nd_state_t* state, moonlab_nd_telemetry_t* out);
 

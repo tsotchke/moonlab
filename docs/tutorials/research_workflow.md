@@ -54,9 +54,11 @@ N=16: E_0 = -27.646949, E_0/N = -1.727934
 N=20: E_0 = -34.729893, E_0/N = -1.736495
 ```
 
-For comparison, the Bethe-ansatz value `E/N -> -ln(2) - 1/4 + 1/4 = 1/4 - ln(2)`
-in the antiferromagnetic XXX limit is around `-1.773` for the open chain.
-The N = 20 number is ~2% above that; tightening `max_bond_dim` to 128 and
+For comparison, the Bethe-ansatz value $E/N \to 1 - 4\ln(2) \approx -1.7726$
+in the antiferromagnetic XXX limit (Pauli normalization in
+`bindings/python/moonlab/dmrg.py` via `moonlab_dmrg_heisenberg_energy`)
+is around -1.773 for the open chain.
+The N = 20 number is ~2% above that; tightening max_bond_dim to 128 and
 running 40 sweeps closes most of the gap.
 
 ## Stage 2: Two-site TDVP imag-time MPS preparation (Rust)
@@ -64,11 +66,11 @@ running 40 sweeps closes most of the gap.
 For when you need the prepared *state*, not just the energy.
 
 ```rust
-use moonlab::tdvp::{TdvpConfig, TdvpEngine, EvolutionType, MpoHeisenberg, RandomMps};
+use moonlab::tdvp::{TdvpConfig, TdvpEngine, EvolutionType, Mpo, Mps};
 
 fn main() -> moonlab::Result<()> {
-    let mpo = MpoHeisenberg::new(16, 1.0, 1.0, 0.0)?;
-    let mps = RandomMps::new(16, 8, 32)?;
+    let mpo = Mpo::heisenberg(16, 1.0, 1.0, 0.0)?;
+    let mps = Mps::random(16, 8, 32, 1e-12)?;
 
     let mut cfg = TdvpConfig::adaptive(1e-3);
     cfg.evolution_type = EvolutionType::ImaginaryTime;
@@ -136,18 +138,22 @@ as a sanity check before pushing the same code to the real
 research problem.
 
 ```python
-from moonlab.topology import chern_kpm_create, chern_kpm_local_marker
+from moonlab.topology import ChernKPM
 
-# QWZ with m = -1 (Chern = -1 phase).
-ck = chern_kpm_create(L=24, m=-1.0, n_cheby=100)
-c_center = chern_kpm_local_marker(ck, x=12, y=12)
+# QWZ with m = -1.0 (Chern = +1 phase; m = +1.0 gives Chern = -1).
+ck = ChernKPM(L=24, m=-1.0, n_cheby=100)
+c_center = ck.local_marker(x=12, y=12)
 print(f"Local Chern marker at bulk site: {c_center:.4f}")
-assert abs(c_center - (-1.0)) < 0.1, "QWZ Chern marker should be -1"
+assert abs(c_center - 1.0) < 0.1, "QWZ Chern marker should be +1"
 ```
 
 For a true mosaic of the 2D Chern landscape under quasi-crystalline
 modulation, use the C-side `bench_chern_mosaic_hq` harness; the
-Python binding exposes the same `chern_kpm_*` API but caps out at
+Python binding (`bindings/python/moonlab/topology.py`) exposes the public
+`ChernKPM` class (with methods `local_marker`, `bulk_sum`, `bulk_map`, and
+`set_cn_modulation`), wrapping the C `chern_kpm_create`, `chern_kpm_local_marker`,
+and `chern_kpm_bulk_map` surface declared in
+`src/algorithms/topology_realspace/chern_kpm.h` and capping out at
 ~L = 300 on the sparse-stencil backend.
 
 ## Stage 5: Vendor-noise pre-flight (Python)
@@ -219,10 +225,11 @@ c.add_gate(GateType.CNOT, target=1, control=0)
 c.add_gate(GateType.CNOT, target=2, control=1)
 c.add_gate(GateType.CNOT, target=3, control=2)
 
+# deploy/docker/docker-compose.yml exposes moonlab-control on port 7070.
+# For TLS-enabled servers, use submit_circuit_tls in bindings/python/moonlab/control_plane.py.
 probs = submit_circuit(
-    host="127.0.0.1", port=8765,
+    host="127.0.0.1", port=7070,
     circuit_text=c.serialize(),
-    insecure=False,            # set True if using a self-signed cert
 )
 print(probs[0], probs[15])     # |0000> and |1111> for the GHZ_4
 ```
@@ -243,7 +250,7 @@ pre-flights without re-uploading their code.
 - A reproducible cloud submission path for collaborators (stage 6).
 
 Every stage produces JSON-archivable artefacts you can attach to
-a paper draft or commit to the repo via `benchmarks/results/`.
+a paper draft or commit to the repo per `benchmarks/results/MANIFEST.md`.
 
 ## Where to next
 
@@ -256,6 +263,7 @@ a paper draft or commit to the repo via `benchmarks/results/`.
 - `docs/INTEGRATION_libirrep_SbNN.md` -- the libirrep + SbNN
   bridge contract for QEC code factories and learned-decoder
   routing.
-- `examples/qgtl_hardware_demo/` -- the QGTL hardware-bridge
+- `examples/qgtl_hardware_demo/qgtl_bridge_demo.py` (see
+  `examples/qgtl_hardware_demo/README.md`) -- the QGTL hardware-bridge
   template that QGTL sibling-library users adapt for vendor
   SDKs (IBM Qiskit, Rigetti pyquil, etc.).

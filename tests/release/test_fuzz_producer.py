@@ -245,7 +245,7 @@ class AbortedLaneContractTest(unittest.TestCase):
 
     def test_lane_start_is_marked_wherever_the_trace_is_truncated(self) -> None:
         # Truncating the trace is the point at which the lane owes a verdict.
-        truncations = re.findall(r"^\s*: > \"\$TRACE\"\s*$", self.producer, re.M)
+        truncations = re.findall(r'^\s*: > "\$\{?TRACE(?::\?[^"}]+)?\}?"\s*$', self.producer, re.M)
         marks = re.findall(r"^\s*LANE_STARTED=1\s*$", self.producer, re.M)
         self.assertTrue(truncations)
         self.assertEqual(len(marks), len(truncations))

@@ -1,0 +1,162 @@
+# Proposed ICC release-stream configuration for Moonlab's 13 feature surfaces
+# (including both surface-src-control and surface-src-crypto).
+# Generated for M4.4 under scripts/readiness/ while .icc/ is leased by 418958df.
+# After lease release, promote into .icc/release-streams.yaml and merge
+# scripts/readiness/proposed_stream_oracles.yaml into .icc/completion-oracles.yaml.
+schema_version: "1.0"
+streams:
+  - id: surface-bindings
+    name: "Feature surface: bindings"
+    description: "Language bindings (Python, Rust, JS/WASM/Node, docs assets) and version/ABI sync"
+    target: moonlab-stream-surface-bindings
+    path_prefixes:
+      - bindings
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-bindings.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-algorithms
+    name: "Feature surface: src/algorithms"
+    description: "Quantum algorithms, tensor networks, CA-MPS/CA-PEPS, topology, chemistry, QML, and diff"
+    target: moonlab-stream-surface-src-algorithms
+    path_prefixes:
+      - src/algorithms
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-algorithms.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-optimization
+    name: "Feature surface: src/optimization"
+    description: "SIMD dispatch, aligned memory, gate fusion, and GPU backend/kernel execution"
+    target: moonlab-stream-surface-src-optimization
+    path_prefixes:
+      - src/optimization
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-optimization.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-benchmarks
+    name: "Feature surface: benchmarks"
+    description: "Performance, decoder shootout, surface-code scaling, dominance, and fleet benchmarks"
+    target: moonlab-stream-surface-benchmarks
+    path_prefixes:
+      - benchmarks
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-benchmarks.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-examples
+    name: "Feature surface: examples"
+    description: "C, CUDA, and Python quantum computing examples and CTest smoke targets"
+    target: moonlab-stream-surface-examples
+    path_prefixes:
+      - examples
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-examples.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-applications
+    name: "Feature surface: src/applications"
+    description: "QRNG, Bell certification, stable ABI exports, QGTL, PQC/ML-KEM, and domain applications"
+    target: moonlab-stream-surface-src-applications
+    path_prefixes:
+      - src/applications
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-applications.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-backends
+    name: "Feature surface: src/backends"
+    description: "Clifford tableau, Pauli frame, sparse/symmetry/LIMDD/OOC nondense backends, and CUDA statevec"
+    target: moonlab-stream-surface-src-backends
+    path_prefixes:
+      - src/backends
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-backends.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-quantum
+    name: "Feature surface: src/quantum"
+    description: "Core dense statevector, quantum gates, measurement, entanglement, noise/MPDO, and GPU routing"
+    target: moonlab-stream-surface-src-quantum
+    path_prefixes:
+      - src/quantum
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-quantum.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-utils
+    name: "Feature surface: src/utils"
+    description: "Entropy pool, matrix/eigen math, manifest, token bucket, audit buffer, config, and status codes"
+    target: moonlab-stream-surface-src-utils
+    path_prefixes:
+      - src/utils
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-utils.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-distributed
+    name: "Feature surface: src/distributed"
+    description: "Distributed scheduler, MPI bridge, partitioned state, collective ops, and vendor noise"
+    target: moonlab-stream-surface-src-distributed
+    path_prefixes:
+      - src/distributed
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-distributed.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-qec
+    name: "Feature surface: src/qec"
+    description: "DEM graph, MWPM, sparse blossom, union-find, Stim circuit/DEM, and qLDPC decoders"
+    target: moonlab-stream-surface-src-qec
+    path_prefixes:
+      - src/qec
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-qec.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-control
+    name: "Feature surface: src/control"
+    description: "HTTP/TLS/mTLS control plane server, auth/tenant isolation, metrics, and rate limiting"
+    target: moonlab-stream-surface-src-control
+    path_prefixes:
+      - src/control
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-control.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml
+
+  - id: surface-src-crypto
+    name: "Feature surface: src/crypto"
+    description: "Post-quantum cryptography (ML-KEM, ML-DSA, SLH-DSA, FN-DSA, HQC), SHA3, AES, and DRBG"
+    target: moonlab-stream-surface-src-crypto
+    path_prefixes:
+      - src/crypto
+    exclude_path_prefixes: []
+    trace_files:
+      - scripts/icc_traces/moonlab_stream_surface-src-crypto.jsonl
+    oracle_files:
+      - scripts/readiness/proposed_stream_oracles.yaml

@@ -99,7 +99,7 @@ typedef enum {
  * Use tensor_sync_to_gpu() and tensor_sync_to_cpu() to synchronize.
  */
 typedef struct {
-    double complex *data;           /**< Complex amplitude data (SIMD-aligned) */
+    double _Complex *data;           /**< Complex amplitude data (SIMD-aligned) */
     uint32_t rank;                  /**< Number of dimensions (0 = scalar) */
     uint32_t dims[TENSOR_MAX_RANK]; /**< Size of each dimension */
     uint64_t strides[TENSOR_MAX_RANK]; /**< Stride for each dimension */
@@ -195,7 +195,7 @@ MOONLAB_API tensor_t *tensor_create(uint32_t rank, const uint32_t *dims);
  * @return New tensor or NULL on failure
  */
 tensor_t *tensor_create_with_data(uint32_t rank, const uint32_t *dims,
-                                   const double complex *data);
+                                   const double _Complex *data);
 
 /**
  * @brief Create a tensor as a view of existing data
@@ -209,7 +209,7 @@ tensor_t *tensor_create_with_data(uint32_t rank, const uint32_t *dims,
  * @return New tensor view or NULL on failure
  */
 tensor_t *tensor_create_view(uint32_t rank, const uint32_t *dims,
-                              double complex *data);
+                              double _Complex *data);
 
 /**
  * @brief Create a scalar tensor (rank 0)
@@ -217,7 +217,7 @@ tensor_t *tensor_create_view(uint32_t rank, const uint32_t *dims,
  * @param value Scalar value
  * @return New scalar tensor or NULL on failure
  */
-tensor_t *tensor_create_scalar(double complex value);
+tensor_t *tensor_create_scalar(double _Complex value);
 
 /**
  * @brief Create a rank-1 tensor (vector)
@@ -310,7 +310,7 @@ void tensor_get_multi_index(const tensor_t *tensor, uint64_t linear_idx,
  * @return Element value
  * @stability evolving
  */
-MOONLAB_API double complex tensor_get(const tensor_t *tensor, const uint32_t *indices);
+MOONLAB_API double _Complex tensor_get(const tensor_t *tensor, const uint32_t *indices);
 
 /**
  * @brief Set element at indices
@@ -322,7 +322,7 @@ MOONLAB_API double complex tensor_get(const tensor_t *tensor, const uint32_t *in
  * @stability evolving
  */
 MOONLAB_API tensor_error_t tensor_set(tensor_t *tensor, const uint32_t *indices,
-                          double complex value);
+                          double _Complex value);
 
 /**
  * @brief Get element by linear index
@@ -331,7 +331,7 @@ MOONLAB_API tensor_error_t tensor_set(tensor_t *tensor, const uint32_t *indices,
  * @param idx Linear index
  * @return Element value
  */
-double complex tensor_get_linear(const tensor_t *tensor, uint64_t idx);
+double _Complex tensor_get_linear(const tensor_t *tensor, uint64_t idx);
 
 /**
  * @brief Set element by linear index
@@ -342,7 +342,7 @@ double complex tensor_get_linear(const tensor_t *tensor, uint64_t idx);
  * @return TENSOR_SUCCESS or error code
  */
 tensor_error_t tensor_set_linear(tensor_t *tensor, uint64_t idx,
-                                  double complex value);
+                                  double _Complex value);
 
 // ============================================================================
 // SHAPE OPERATIONS
@@ -439,7 +439,7 @@ tensor_t *tensor_sub(const tensor_t *a, const tensor_t *b);
  * @return Scaled tensor or NULL on failure
  * @stability evolving
  */
-MOONLAB_API tensor_t *tensor_scale(const tensor_t *tensor, double complex scalar);
+MOONLAB_API tensor_t *tensor_scale(const tensor_t *tensor, double _Complex scalar);
 
 /**
  * @brief Multiply two tensors element-wise (Hadamard product)
@@ -465,7 +465,7 @@ tensor_t *tensor_conj(const tensor_t *tensor);
  * @param scalar Scalar multiplier
  * @return TENSOR_SUCCESS or error code
  */
-tensor_error_t tensor_scale_inplace(tensor_t *tensor, double complex scalar);
+tensor_error_t tensor_scale_inplace(tensor_t *tensor, double _Complex scalar);
 
 /**
  * @brief In-place addition (tensor += other)
@@ -505,7 +505,7 @@ double tensor_norm_max(const tensor_t *tensor);
  * @param tensor Tensor
  * @return Sum
  */
-double complex tensor_sum(const tensor_t *tensor);
+double _Complex tensor_sum(const tensor_t *tensor);
 
 /**
  * @brief Sum along an axis
@@ -525,7 +525,7 @@ tensor_t *tensor_sum_axis(const tensor_t *tensor, uint32_t axis);
  * @param b Second tensor
  * @return Inner product value
  */
-double complex tensor_inner(const tensor_t *a, const tensor_t *b);
+double _Complex tensor_inner(const tensor_t *a, const tensor_t *b);
 
 /**
  * @brief Check if tensors have same shape
@@ -611,7 +611,7 @@ tensor_t *tensor_kron(const tensor_t *a, const tensor_t *b);
  * @param mat Square matrix
  * @return Trace value
  */
-double complex tensor_trace(const tensor_t *mat);
+double _Complex tensor_trace(const tensor_t *mat);
 
 /**
  * @brief Hermitian conjugate (conjugate transpose)
@@ -738,7 +738,7 @@ MOONLAB_API void tensor_zero(tensor_t *tensor);
  * @param tensor Tensor
  * @param value Value to fill
  */
-void tensor_fill(tensor_t *tensor, double complex value);
+void tensor_fill(tensor_t *tensor, double _Complex value);
 
 /**
  * @brief Copy data from one tensor to another

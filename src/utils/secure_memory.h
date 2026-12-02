@@ -5,10 +5,10 @@
 #include <string.h>
 #if defined(_WIN32) || defined(_WIN64)
 #include <windows.h>
-#ifdef __cplusplus
-extern "C" {
 #endif
 
+#ifdef __cplusplus
+extern "C" {
 #endif
 
 /**

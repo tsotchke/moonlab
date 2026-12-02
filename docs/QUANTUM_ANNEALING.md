@@ -1,6 +1,6 @@
 # Quantum annealing — v1.2.1
 
-Moonlab v1.2.1 implements closed-system transverse-field quantum annealing as
+Moonlab v1.2.1 implements closed-system transverse-field quantum annealing (`src/algorithms/quantum_annealing.h`, `src/algorithms/quantum_annealing.c`) as
 a real statevector evolution. It is suitable for algorithm research,
 small-instance ground-truth validation, schedule studies, QUBO/Ising
 cross-checking, and validation before submitting an embedded problem to a
@@ -12,7 +12,7 @@ dynamics, chain breaks, and provider timing are separate backend concerns.
 
 ## Hamiltonian and evolution
 
-The engine starts in the exact ground state of the driver, `|+>^n`, and evolves
+The engine starts in the exact ground state of the driver, |+>^n (`src/algorithms/quantum_annealing.c`), and evolves
 
 ```text
 H(s) = -A(s) driver_strength sum_i X_i
@@ -33,11 +33,11 @@ exp(-i dt B H_problem)
 exp(-i dt A H_driver / 2).
 ```
 
-Moonlab implements the driver with `RX` rotations and each `ZZ` problem term
-with `CNOT-RZ-CNOT`, reusing the same tested exponentials as QAOA. Set
-`second_order=false` to select the first-order product formula explicitly.
+Moonlab implements the driver with `RX` rotations (`src/algorithms/quantum_annealing.c`) and each ZZ problem term
+with CNOT-RZ-CNOT, reusing the same tested exponentials as QAOA. Set
+second_order=false in `src/algorithms/quantum_annealing.h` to select the first-order product formula explicitly.
 
-Built-in schedules all enforce `A(0)=1`, `B(0)=0`, `A(1)=0`, `B(1)=1`:
+Built-in schedules in `src/algorithms/quantum_annealing.c` all enforce A(0)=1, B(0)=0, A(1)=0, B(1)=1:
 
 | Schedule | `A(s)` | `B(s)` |
 |---|---:|---:|
@@ -53,8 +53,8 @@ The QUBO API uses the complete row-major matrix:
 E(x) = offset + sum_i sum_j x_i Q[i,j] x_j,  x_i in {0,1}.
 ```
 
-`Q` may be asymmetric. During the exact map `x_i=(1-z_i)/2`, Moonlab combines
-`Q[i,j]+Q[j,i]`; no triangle is silently ignored. `moonlab_qubo_to_ising`
+Q may be asymmetric. During the exact map x_i=(1-z_i)/2, Moonlab combines
+Q[i,j]+Q[j,i]; no triangle is silently ignored. `moonlab_qubo_to_ising` (`src/algorithms/quantum_annealing.c`)
 exposes the conversion, and the unit oracle checks equality for every
 bitstring of an asymmetric three-variable example.
 
@@ -78,10 +78,11 @@ ground-state metadata.
 
 ## C
 
-The full module is `<quantumsim/algorithms/quantum_annealing.h>`. The stable
-ABI 0.8.0 also provides plain-array one-shots:
+The full module is `src/algorithms/quantum_annealing.h` (installed under the `quantumsim` include tree per `CMakeLists.txt`). The stable
+ABI (`src/applications/moonlab_export.h`, `moonlab_anneal_qubo_v1`) also provides plain-array one-shots:
 
 ```c
+/* Full C header when installed: #include <quantumsim/algorithms/quantum_annealing.h> */
 #include <moonlab/moonlab_export.h>
 
 double Q[4] = {-1, 1, 1, -1};       /* (x0+x1-1)^2, with offset 1 */
@@ -132,12 +133,12 @@ const result = await annealQubo([-1, 1, 1, -1], 1, {
 });
 ```
 
-Bitstrings and seeds are `bigint` in JavaScript so values above `2^53` are
+Bitstrings and seeds are bigint in JavaScript (`bindings/javascript/packages/core/src/annealing.ts`) so values above 2^53 are
 never rounded.
 
 ## Verification contract
 
-The focused native gate proves:
+The focused native gate (`scripts/run_quantum_annealing_gate.sh`) proves:
 
 1. every schedule endpoint, monotonicity, and partition-of-unity identity;
 2. exact QUBO/Ising parity on all bitstrings of an asymmetric matrix;
@@ -151,5 +152,5 @@ The focused native gate proves:
 8. Python, Rust, and JavaScript marshalling/result parity;
 9. ASan/UBSan ABI-boundary replay for bounded fuzzed QUBOs.
 
-The ICC `moonlab-v1.2.1-quantum-annealing` target additionally requires a
+The ICC moonlab-v1.2.1-quantum-annealing target (`scripts/run_quantum_annealing_gate.sh`) additionally requires a
 clean-tree runtime trace before release certification.

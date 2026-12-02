@@ -520,7 +520,7 @@ int tdvp_single_step(tn_mps_state_t *mps,
  */
 int lanczos_expm(const effective_hamiltonian_t *H_eff,
                   const tensor_t *x,
-                  double complex alpha,
+                  double _Complex alpha,
                   uint32_t max_iter,
                   double tol,
                   tensor_t *y);

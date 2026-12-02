@@ -138,7 +138,7 @@ typedef enum {
 typedef struct {
     pauli_type_t *ops;     // Array of Pauli operators
     uint32_t num_qubits;   // Number of qubits
-    double complex coeff;  // Coefficient
+    double _Complex coeff;  // Coefficient
 } pauli_string_t;
 
 /**

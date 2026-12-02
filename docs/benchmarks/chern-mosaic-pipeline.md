@@ -17,7 +17,7 @@ already has or still needs.
 | MPS x MPO application                                  | shipped (`mpo_kpm_apply_mpo`)    |
 | Chebyshev moments <phi|T_n(H)|psi>                     | shipped (`mpo_kpm_chebyshev_moments`) |
 | Scalar <phi|sign(H)|psi>                               | shipped (`mpo_kpm_sign_matrix_element`) |
-| MPS-level sign(H)|ket> and P|ket>                      | shipped (`mpo_kpm_apply_sign`, `_apply_projector`) |
+| MPS-level sign(H)|ket> and P|ket>                      | shipped (`mpo_kpm_apply_sign`, `mpo_kpm_apply_projector`) |
 | Diagonal single-site-sum MPO  sum_i f_i O_i            | shipped (`mpo_kpm_diagonal_sum_mpo`) |
 | Identity MPO                                           | shipped (`mpo_kpm_identity_mpo`) |
 | MPO x MPO multiplication                               | shipped (`mpo_kpm_mpo_multiply`) |
@@ -35,7 +35,7 @@ Fourteen commits on master took the pipeline from "MPS states only"
 to "every primitive on both MPS and MPO sides" with bidirectional
 validation closing on a generic Hermitian H:
 
-- `apply_sign` / `apply_projector` at the MPS level produce P|ket> to
+- `mpo_kpm_apply_sign` / `mpo_kpm_apply_projector` (`src/algorithms/topology_realspace/mpo_kpm.h`, validated in `tests/unit/test_mpo_kpm.c`) at the MPS level produce P|ket> to
   a Jackson-KPM error of ~3e-6 against dense LAPACK at N_c = 1000.
 - `mpo_kpm_diagonal_sum_mpo` gives X-hat, Y-hat, number operator as
   bond-2 MPOs.
@@ -67,22 +67,25 @@ Moonlab already has the finite-automaton builder for
 Heisenberg + DMI (`mpo_2d_create`) and a TFIM builder; neither fits
 QWZ's hop matrices `T_x = (sigma_z + i sigma_x) / 2`.  Either:
 
-- Build a new `mpo_qwz_create` finite-automaton MPO following the
-  pattern of `mpo_tfim_create`: on-site  `m sigma_z`, forward and
+- Planned API (roadmap): build a new mpo_qwz_create finite-automaton MPO following the
+  pattern of `mpo_tfim_create` (`src/algorithms/tensor_network/dmrg.h`): on-site $m \sigma_z$, forward and
   adjoint hops between adjacent MPS sites, long-range y-hops
   spanning one row of the snake.
 - Or cast QWZ into the existing bond-list interface
-  (`mpo_from_bond_list`) after extending it to accept general 2x2
+  (`mpo_from_bond_list` in `src/algorithms/tensor_network/mpo_2d.h`) after extending it to accept general 2x2
   hop matrices rather than Pauli-pair interactions.
 
-Either approach is ~200 LOC.  A verification test diagonalises the
-resulting MPO dense and compares to a direct construction of QWZ on
-a 2x2 or 3x3 lattice.
+Following the dense-comparison verification pattern in `tests/unit/test_mpo_kpm.c`
+and `src/algorithms/topology_realspace/mpo_kpm.h`, a verification test for
+either Planned API (roadmap) builder diagonalises the resulting MPO dense and
+compares to a direct construction of QWZ on a 2x2 or 3x3 lattice.
 
 ### Step 6: QTCI for X, Y and final lattice loop
 
-With step 5, the full pipeline is literally:
+Once the Planned API (roadmap) QWZ builder is added on top of
+`src/algorithms/topology_realspace/mpo_kpm.h`, the full pipeline becomes:
 
+```text
     H_mpo  = mpo_qwz_create(L, m, params);
     X_mpo  = mpo_kpm_diagonal_sum_mpo(N_sites, Z, x_per_site);
     Y_mpo  = mpo_kpm_diagonal_sum_mpo(N_sites, Z, y_per_site);
@@ -93,6 +96,7 @@ With step 5, the full pipeline is literally:
         |Q X Y P|a = apply_mpo(Q, apply_mpo(X, apply_mpo(Y, apply_mpo(P, alpha))))
         |P X Y Q|a = apply_mpo(P, apply_mpo(X, apply_mpo(Y, apply_mpo(Q, alpha))))
         C(alpha)   = 2 pi i (<alpha|Q X Y P|alpha> - <alpha|P X Y Q|alpha>)
+```
 
 Without QTCI the MPS chain length is the full site count -- fine
 for 16-64 sites, breaks past that.  QTCI compresses the chain to
@@ -101,8 +105,8 @@ structure (rank-linear for separable f(x, y); rank-O(1) for smooth
 modulations).  That's where the 10^6-to-10^8 capability the paper
 headlines actually lives.
 
-`src/algorithms/topology_realspace/mpo_kpm.*` is structured so the
-QTCI position operators become drop-in replacements for
+`src/algorithms/topology_realspace/mpo_kpm.h` and `src/algorithms/topology_realspace/mpo_kpm.c`
+are structured so the QTCI position operators become drop-in replacements for
 `mpo_kpm_diagonal_sum_mpo` -- same call site, smaller chain length,
 bigger bond dim per tensor.
 
@@ -110,7 +114,7 @@ bigger bond dim per tensor.
 
 Every bench in this module writes a provenance manifest (see
 `docs/benchmarks/reproducible-benchmarks.md`).  The sparse-stencil
-Chern mosaic is already reproducible:
+Chern mosaic in `tests/performance/bench_chern_mosaic_hq.c` is already reproducible:
 
 ```
 MOONLAB_CHERN_OUT_PPM=/tmp/chern.ppm \

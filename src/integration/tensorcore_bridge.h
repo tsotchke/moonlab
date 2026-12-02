@@ -16,8 +16,14 @@
  * order, `find_package(tensorcore CONFIG)`, then `pkg-config tensorcore`,
  * then `-DQSIM_TENSORCORE_ROOT=<path>` / `$TENSORCORE_ROOT`.  When TensorCore
  * is found, CMake defines `MOONLAB_HAS_TENSORCORE=1` and links `libtensorcore`;
- * otherwise the bridge compiles cleanly to NOT_BUILT stubs so callers can
- * query `moonlab_tensorcore_available()` unconditionally.
+ * @section precision  Numeric precision
+ *
+ * TensorCore's state-vector and density-matrix kernels stage complex128
+ * amplitudes through interleaved FP32 buffers and write results back to
+ * `quantum_state_t`, introducing ~1e-8 single-precision roundoff per call.
+ *
+ * @stability beta
+ * @since v1.4.0
  */
 
 #ifndef MOONLAB_TENSORCORE_BRIDGE_H
@@ -41,12 +47,14 @@ extern "C" {
 /**
  * @brief  Indicates whether moonlab was compiled with TensorCore linkage active.
  * @return `1` if `MOONLAB_HAS_TENSORCORE=1`, `0` otherwise.
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_available(void);
 
 /**
  * @brief  Return the linked TensorCore semantic version string (e.g. "0.1.23"),
  *         or "not-built" when compiled without TensorCore.
+ * @stability beta
  */
 MOONLAB_API const char *moonlab_tensorcore_version(void);
 
@@ -62,6 +70,7 @@ MOONLAB_API const char *moonlab_tensorcore_version(void);
  * @param[in]     gate_type  TensorCore `tc_gate_type_t` enum value.
  * @param[in]     qubits     Target/control qubit indices (1, 2, or 3 ints).
  * @param[in]     params     Optional rotation parameters (may be NULL).
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_apply_gate(
     quantum_state_t *state,
@@ -74,6 +83,7 @@ MOONLAB_API int moonlab_tensorcore_apply_gate(
  *         bits using `tc_quantum_entanglement_entropy`.
  *
  * Returns 0.0 for product states and 1.0 for maximally entangled qubits.
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_entanglement_entropy(
     const quantum_state_t *state,
@@ -83,6 +93,7 @@ MOONLAB_API int moonlab_tensorcore_entanglement_entropy(
 /**
  * @brief  Compute Born-rule overlap |<psi_q | psi_k>|^2 between two equal-qubit
  *         pure states via `tc_quantum_attention_score`.
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_born_overlap(
     const quantum_state_t *state_q,
@@ -103,6 +114,7 @@ MOONLAB_API int moonlab_tensorcore_born_overlap(
  * @param[in]  d_v          Value feature dimension (>= 1).
  * @param[in]  temperature  Softmax temperature (> 0.0f).
  * @param[out] out          Row-major `[n_q, d_v]` fp32 output matrix.
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_quantum_attention(
     const quantum_state_t *const *queries,
@@ -120,6 +132,7 @@ MOONLAB_API int moonlab_tensorcore_quantum_attention(
  *         and real trace Re(tr(rho)).
  *
  * Pass `trace_out_qubit < 0` to evaluate purity & trace on the full state.
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_density_purity_and_trace(
     const quantum_state_t *state,
@@ -139,6 +152,7 @@ MOONLAB_API int moonlab_tensorcore_density_purity_and_trace(
  * @param[in]  n_kraus       Number of Kraus operators (>= 1).
  * @param[out] out_purity    Resulting purity tr(rho^2) (may be NULL).
  * @param[out] out_trace_re  Resulting real trace Re(tr(rho)) (may be NULL).
+ * @stability beta
  */
 MOONLAB_API int moonlab_tensorcore_apply_kraus_1q(
     const quantum_state_t *state,

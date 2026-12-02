@@ -12,10 +12,8 @@ use moonlab_sys::{
 };
 use std::ffi::CString;
 use std::process::Command;
-use std::sync::atomic::{AtomicU16, Ordering};
-use std::sync::Arc;
 use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn run(args: &[&str]) {
     let st = Command::new(args[0]).args(&args[1..]).status().expect("spawn");
@@ -63,10 +61,9 @@ fn bell_round_trips_over_mtls() {
     let ca_crt_c  = CString::new(ca_crt.clone()).unwrap();
     let srv_crt_c = CString::new(srv_crt).unwrap();
     let srv_key_c = CString::new(srv_key).unwrap();
-    let bind_port = Arc::new(AtomicU16::new(0));
+    let (tx, rx) = std::sync::mpsc::channel::<Result<u16, String>>();
 
     let runner = {
-        let bp = Arc::clone(&bind_port);
         thread::spawn(move || -> i32 {
             let mut handle: *mut moonlab_control_server_t = std::ptr::null_mut();
             let mut port_out: u16 = 0;
@@ -77,12 +74,16 @@ fn bell_round_trips_over_mtls() {
                     &mut port_out as *mut u16,
                 )
             };
-            if rc != 0 { return rc; }
+            if rc != 0 {
+                let _ = tx.send(Err(format!("moonlab_control_server_open failed with rc={rc}")));
+                return rc;
+            }
             let rc_tls = unsafe {
                 moonlab_control_server_use_tls(handle, srv_crt_c.as_ptr(), srv_key_c.as_ptr())
             };
             if rc_tls != 0 {
                 unsafe { moonlab_control_server_close(handle); }
+                let _ = tx.send(Err(format!("moonlab_control_server_use_tls failed with rc={rc_tls}")));
                 return rc_tls;
             }
             let rc_req = unsafe {
@@ -90,21 +91,20 @@ fn bell_round_trips_over_mtls() {
             };
             if rc_req != 0 {
                 unsafe { moonlab_control_server_close(handle); }
+                let _ = tx.send(Err(format!("moonlab_control_server_require_client_cert failed with rc={rc_req}")));
                 return rc_req;
             }
-            bp.store(port_out, Ordering::SeqCst);
+            let _ = tx.send(Ok(port_out));
             let run_rc = unsafe { moonlab_control_server_run(handle, 2) };
             unsafe { moonlab_control_server_close(handle); }
             run_rc
         })
     };
 
-    let deadline = Instant::now() + Duration::from_secs(3);
-    let port = loop {
-        let p = bind_port.load(Ordering::SeqCst);
-        if p != 0 { break p; }
-        if Instant::now() >= deadline { panic!("bind timeout"); }
-        thread::sleep(Duration::from_millis(20));
+    let port = match rx.recv_timeout(Duration::from_secs(5)) {
+        Ok(Ok(p)) => p,
+        Ok(Err(msg)) => panic!("control-plane mTLS server startup failed: {msg}"),
+        Err(e) => panic!("control-plane mTLS server startup timed out: {e}"),
     };
 
     let mut c = QgtlCircuit::new(2).unwrap();

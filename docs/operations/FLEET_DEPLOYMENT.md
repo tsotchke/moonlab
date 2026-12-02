@@ -77,7 +77,7 @@ docker push myregistry.example/moonlab/control-plane:1.0.3
 ```
 
 The Community Edition image carries no proprietary code; the CI
-hygiene gate (see `.github/workflows/ci.yml`) blocks proprietary
+hygiene gate (see [CI/CD pipelines](../CI_CD.md) and `docs/operations/RUNBOOK.md`) blocks proprietary
 markers from landing in the public source the image is built from.
 
 Image SHA pinning is recommended for fleet upgrades:
@@ -96,7 +96,7 @@ Four distinct secrets must reach every replica:
 | Secret                       | Where it lives in the image           | Rotated by              |
 |------------------------------|---------------------------------------|-------------------------|
 | `hmac.bin`                   | `/etc/moonlab/hmac.bin` (raw bytes)   | rotation procedure §4   |
-| `tls.crt` + `tls.key`        | `/etc/moonlab/server.{crt,key}`       | cert-manager / manual   |
+| `tls.crt` + `tls.key`        | /etc/moonlab/server.crt and server.key | cert-manager / manual   |
 | (optional) `clients-ca.crt`  | `/etc/moonlab/clients-ca.crt`         | client-CA rotation      |
 | (optional) overlay creds     | overlay-defined                       | overlay-defined         |
 
@@ -115,7 +115,7 @@ kubectl create secret generic moonlab-client-ca \
         --from-file=ca.crt=/path/to/clients-ca.crt
 ```
 
-Reference the secrets in `values.yaml`:
+Reference the secrets in `deploy/helm/moonlab/values.yaml` (consumed by `deploy/helm/moonlab/templates/control-plane.yaml`):
 
 ```yaml
 controlPlane:
@@ -125,8 +125,7 @@ controlPlane:
   tls:
     enabled: true
     secretName: moonlab-tls
-    requireClientCert: true                  # mTLS
-    clientCaSecretName: moonlab-client-ca
+    requireClientCert: true                  # mTLS (Secret must contain ca.crt)
 ```
 
 Rotate by replacing the Secret and triggering a rolling restart:
@@ -138,13 +137,13 @@ kubectl rollout restart deployment/moonlab-control-plane
 kubectl rollout status  deployment/moonlab-control-plane
 ```
 
-The old secret is honored until the last old-image pod terminates.
+The old secret is honored until the last old-image pod terminates (`src/control/control_plane.c`).
 Plan a 30-second overlap window for in-flight requests; clients
-that re-use a stale secret receive `ERR -405` and must reconnect.
+that re-use a stale secret receive `MOONLAB_CONTROL_REJECTED` (ERR -405) and must reconnect.
 
 ## 4. Per-replica state vs shared state
 
-Moonlab v1.0.3 has these stateful surfaces in the control plane:
+Moonlab v1.0.3 has these stateful surfaces in the control plane (`src/control/control_plane.c`):
 
 | Surface                   | Per-replica or shared?            | Implication for fleet     |
 |---------------------------|-----------------------------------|---------------------------|
@@ -158,21 +157,21 @@ Moonlab v1.0.3 has these stateful surfaces in the control plane:
 
 ### Rate-limit math
 
-The per-IP token bucket lives in process memory.  With N replicas:
+The per-IP token bucket (`src/utils/token_bucket.h`, `src/control/control_plane.c`) lives in process memory.  With N replicas:
 
-- Effective per-IP burst capacity = `N * burst`.
-- Effective per-IP refill rate = `N * rate_rps`.
+- Effective per-IP burst capacity = N * burst (`--rate-limit-burst` in `tools/moonlab-control-server.c` / Helm key controlPlane.rateLimitBurst in `deploy/helm/moonlab/values.yaml`).
+- Effective per-IP refill rate = N * rate_rps (`--rate-limit-rps` in `tools/moonlab-control-server.c` / Helm key controlPlane.rateLimitRps in `deploy/helm/moonlab/values.yaml`).
 
 This is intentional: a tenant's burst budget scales with the fleet
 size, which is desirable for legitimate clients hitting the load
 balancer.  If you need a strict fleet-wide cap, install an
-admission hook (Section 5) backed by a shared store (Redis,
+admission hook (`moonlab_control_server_set_admission_hook` in `src/control/control_plane.h`, Section 5) backed by a shared store (Redis,
 etcd, your billing service).
 
 ### Concurrent-cap math
 
-`MOONLAB_CONTROL_MAX_CONCURRENT` caps in-flight jobs per replica.
-With three replicas at `max_concurrent: 32`, the fleet handles
+The `--max-concurrent` flag in `tools/moonlab-control-server.c` (configured via Helm key controlPlane.maxConcurrent in `deploy/helm/moonlab/values.yaml` and `moonlab_control_server_set_max_concurrent` in `src/control/control_plane.h`) caps in-flight jobs per replica.
+With three replicas at maxConcurrent=32, the fleet handles
 96 simultaneous jobs.  Memory budget on a single host is bounded
 by the *replica* cap, not the fleet cap; consult
 `docs/operations/RUNBOOK.md` Section 9 for sizing.
@@ -227,19 +226,23 @@ Or use kubernetes_sd for auto-discovery.
 
 ### Fleet alerts
 
-- `sum(rate(moonlab_control_rejected_total[5m])) > 5` -- a tenant
-  may be misconfigured.
-- `sum(rate(moonlab_control_rate_limited_total[5m])) > 10` -- the
-  per-IP bucket is firing fleet-wide; consider raising the cap or
-  scaling out.
-- `avg(moonlab_control_active_workers) > 0.8 * max_concurrent` --
-  the fleet is at 80% saturation; add replicas before customers
-  see `ERR -409`.
+Alerts built on the metrics exported by `tools/exporter/moonlab_control_exporter.py` and `src/control/control_plane.c`:
+
+```promql
+# Tenant misconfiguration / auth failures
+sum(rate(moonlab_control_rejected_total[5m])) > 5
+
+# Per-IP token bucket firing fleet-wide; raise controlPlane.rateLimitRps or scale out
+sum(rate(moonlab_control_rate_limited_total[5m])) > 10
+
+# Fleet at 80% saturation; add replicas before customers see ERR -409
+avg(moonlab_control_active_workers) > 0.8 * max_concurrent
+```
 
 ## 7. Rolling upgrade
 
-The control plane has no on-disk state to migrate, so a rolling
-upgrade is the standard Kubernetes rollout:
+The control plane has no on-disk state to migrate (`src/control/control_plane.h`), so a rolling
+upgrade is the standard Kubernetes rollout (`deploy/helm/moonlab/templates/control-plane.yaml`):
 
 ```bash
 # 1. Push the new image
@@ -255,9 +258,9 @@ kubectl rollout status deployment/moonlab-control-plane
 ```
 
 The default rolling strategy keeps `replicas - 1` pods serving while
-one pod restarts.  In-flight requests on the restarting pod are
-held until the request timeout fires (`MOONLAB_CONTROL_REQUEST_TIMEOUT`)
-and then the connection closes with `ERR -403`.  Tenants typically
+one pod restarts (`deploy/helm/moonlab/values.yaml`).  In-flight requests on the restarting pod are
+held until the request timeout fires (`--request-timeout` in `tools/moonlab-control-server.c` / Helm key controlPlane.requestTimeoutSec in `deploy/helm/moonlab/values.yaml`, backed by `moonlab_control_server_set_request_timeout` in `src/control/control_plane.h`)
+and then the connection closes with `MOONLAB_CONTROL_IO_ERROR` (ERR -403).  Tenants typically
 retry; their next connection reaches a healthy replica.
 
 For zero-cutoff upgrades, use blue/green: bring up a parallel
@@ -309,11 +312,11 @@ memory at high qubit counts (see RUNBOOK §9).
 
 | Symptom on a replica          | Likely cause                              | First action                                  |
 |------------------------------|-------------------------------------------|-----------------------------------------------|
-| `ERR -405 bad token` spike    | HMAC drift between replicas               | Re-apply Secret, rolling restart              |
-| `ERR -409 server busy` spike  | One replica's `MAX_CONCURRENT` saturated  | Add replica, raise cap, or shed load          |
+| ERR -405 bad token spike     | HMAC drift between replicas               | Re-apply Secret, rolling restart              |
+| ERR -409 server busy spike   | One replica's `--max-concurrent` saturated | Add replica, raise `controlPlane.maxConcurrent`, or shed load |
 | TLS handshake failures        | Cert about to expire / drifted across LB  | Run cert-renew + rolling restart              |
 | Replica missing from metrics  | Pod fell out; LB still routes to it       | `kubectl describe pod ...` + `kubectl logs`   |
-| Replica accepting but slow    | Worker thread oversubscribed              | Check `active_workers` metric                 |
+| Replica accepting but slow    | Worker thread oversubscribed              | Check active_workers metric (`src/control/control_plane.c`) |
 
 ## See also
 

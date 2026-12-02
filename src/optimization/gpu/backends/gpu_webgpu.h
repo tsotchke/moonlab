@@ -260,7 +260,7 @@ int webgpu_sum_squared_magnitudes(webgpu_compute_ctx_t* ctx,
  */
 int webgpu_mps_apply_gate_theta(webgpu_compute_ctx_t* ctx,
                                 void* theta_host_ptr,
-                                const double complex* gate_4x4,
+                                const double _Complex* gate_4x4,
                                 uint32_t chi_l,
                                 uint32_t chi_r,
                                 int* used_native_out);

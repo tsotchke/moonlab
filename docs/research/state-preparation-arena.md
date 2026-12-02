@@ -1,11 +1,14 @@
-# Moonlab v1.3.0 state-preparation arena
+# Moonlab state-preparation arena (introduced in v1.3.0)
 
-The first arena slice is local and verifier-first. It accepts no executable
-submission code: a proposal is canonical JSON containing a bounded gate list
-and a small typed arithmetic expression tree. Expressions may use `kx`, `ky`,
-declared parameters, constants, arithmetic, and elementary trigonometric
-functions. Unknown keys, duplicate JSON keys, non-finite values, unsupported
-gates, and resource-limit violations are rejected before scoring.
+The first arena slice (shipped in v1.3.0, retained in current v1.4.0 per
+`VERSION.txt`, and implemented in `scripts/moonlab_arena.py`) is local
+and verifier-first. It accepts no executable submission code: a proposal
+is canonical JSON containing a bounded gate list and a small typed
+arithmetic expression tree. Expressions in `scripts/moonlab_arena.py`
+may use $k_x$, $k_y$, declared parameters, constants, arithmetic, and
+elementary trigonometric functions. Unknown keys, duplicate JSON keys,
+non-finite values, unsupported gates, and resource-limit violations are
+rejected before scoring.
 
 ## Haldane challenge
 

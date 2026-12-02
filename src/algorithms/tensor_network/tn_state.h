@@ -175,8 +175,8 @@ typedef struct {
  * Pre-allocated buffers for norm/overlap calculations to avoid repeated allocation.
  */
 typedef struct {
-    double complex *transfer_buffer; /**< Pre-allocated transfer matrix buffer */
-    double complex *local_buffer;    /**< Pre-allocated local contraction buffer */
+    double _Complex *transfer_buffer; /**< Pre-allocated transfer matrix buffer */
+    double _Complex *local_buffer;    /**< Pre-allocated local contraction buffer */
     uint64_t buffer_capacity;        /**< Current buffer capacity in elements */
     bool valid;                      /**< Whether workspace is initialized */
 } tn_mps_workspace_t;
@@ -301,7 +301,7 @@ MOONLAB_API tn_mps_state_t *tn_mps_create_basis(uint32_t num_qubits,
  * @stability evolving
  */
 MOONLAB_API tn_mps_state_t *tn_mps_create_product(uint32_t num_qubits,
-                                       const double complex (*qubit_states)[2],
+                                       const double _Complex (*qubit_states)[2],
                                        const tn_state_config_t *config);
 
 /**
@@ -316,7 +316,7 @@ MOONLAB_API tn_mps_state_t *tn_mps_create_product(uint32_t num_qubits,
  * @return MPS state or NULL on failure
  * @stability evolving
  */
-MOONLAB_API tn_mps_state_t *tn_mps_from_statevector(const double complex *amplitudes,
+MOONLAB_API tn_mps_state_t *tn_mps_from_statevector(const double _Complex *amplitudes,
                                          uint32_t num_qubits,
                                          const tn_state_config_t *config);
 
@@ -410,7 +410,7 @@ void tn_mps_print_info(const tn_mps_state_t *state);
  * @return Complex amplitude
  * @stability evolving
  */
-MOONLAB_API double complex tn_mps_amplitude(const tn_mps_state_t *state, uint64_t basis_state);
+MOONLAB_API double _Complex tn_mps_amplitude(const tn_mps_state_t *state, uint64_t basis_state);
 
 /**
  * @brief Get multiple amplitudes efficiently
@@ -424,7 +424,7 @@ MOONLAB_API double complex tn_mps_amplitude(const tn_mps_state_t *state, uint64_
 tn_state_error_t tn_mps_amplitudes(const tn_mps_state_t *state,
                                     const uint64_t *basis_states,
                                     uint32_t num_states,
-                                    double complex *amplitudes);
+                                    double _Complex *amplitudes);
 
 /**
  * @brief Convert MPS to full state vector
@@ -437,7 +437,7 @@ tn_state_error_t tn_mps_amplitudes(const tn_mps_state_t *state,
  * @stability evolving
  */
 MOONLAB_API tn_state_error_t tn_mps_to_statevector(const tn_mps_state_t *state,
-                                        double complex *amplitudes);
+                                        double _Complex *amplitudes);
 
 // ============================================================================
 // CANONICAL FORM OPERATIONS
@@ -707,7 +707,7 @@ tn_state_error_t tn_mps_grow_bond(tn_mps_state_t *state,
  * @return Complex overlap
  * @stability evolving
  */
-MOONLAB_API double complex tn_mps_overlap(const tn_mps_state_t *state1,
+MOONLAB_API double _Complex tn_mps_overlap(const tn_mps_state_t *state1,
                                const tn_mps_state_t *state2);
 
 /**

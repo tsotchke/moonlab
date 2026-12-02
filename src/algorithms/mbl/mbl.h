@@ -118,11 +118,11 @@ typedef struct {
 typedef struct {
     uint32_t dim;               // Matrix dimension (2^num_sites)
     uint32_t nnz;               // Number of non-zero elements
-    double complex *values;     // Non-zero values
+    double _Complex *values;     // Non-zero values
     uint32_t *col_indices;      // Column indices
     uint32_t *row_ptr;          // Row pointers (size dim+1)
     double *eigenvalues;        // Cached eigenvalues (if computed)
-    double complex *eigenvectors; // Cached eigenvectors (if computed)
+    double _Complex *eigenvectors; // Cached eigenvectors (if computed)
     bool eigensystem_computed;  // Flag for cached eigensystem
 } sparse_hamiltonian_t;
 
@@ -368,7 +368,11 @@ MOONLAB_API int classify_phase_from_imbalance(const imbalance_dynamics_t *dyn,
  */
 typedef struct {
     uint32_t site;              // Primary site (center of LIOM)
-    double complex *operator;   // Full operator in computational basis
+#ifdef __cplusplus
+    double _Complex *op_matrix; // Full operator in computational basis (C++ keyword-safe alias)
+#else
+    double _Complex *operator;  // Full operator in computational basis
+#endif
     double *locality_profile;   // |⟨τᶻᵢ|Oⱼ⟩| vs distance |i-j|
     double localization_length; // Exponential decay length
     uint32_t num_sites;         // System size

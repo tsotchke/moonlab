@@ -348,11 +348,11 @@ typedef struct {
  * allocates lazily.
  */
 typedef struct {
-    double complex *temp1;       /**< x contracted with R */
+    double _Complex *temp1;       /**< x contracted with R */
     size_t          temp1_cap;
-    double complex *temp2;       /**< + W2 */
+    double _Complex *temp2;       /**< + W2 */
     size_t          temp2_cap;
-    double complex *temp3;       /**< + W1 */
+    double _Complex *temp3;       /**< + W1 */
     size_t          temp3_cap;
 } effective_hamiltonian_workspace_t;
 

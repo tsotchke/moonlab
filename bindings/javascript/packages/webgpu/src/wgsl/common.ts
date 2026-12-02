@@ -152,16 +152,27 @@ export const WGSL_RESERVED_WORDS: readonly string[] = [
 ];
 
 export const DF64_MATH_WGSL = /* wgsl */ `
+// Zero-initialized workgroup atomic provides a runtime-opaque 1.0 so aggressive
+// GPU compilers (notably Apple Metal -ffast-math) cannot constant-fold fma(a, 1.0, b)
+// into a + b and reassociate (a + b) - a -> b, which would drop the df64 error word.
+var<workgroup> df_wg_zero: atomic<u32>;
+
+fn df_one() -> f32 {
+  return f32(atomicLoad(&df_wg_zero) + 1u);
+}
+
 fn df_quick_two_sum(a: f32, b: f32) -> vec2<f32> {
-  let s = fma(a, 1.0, b);
-  let e = fma(b, 1.0, -fma(s, 1.0, -a));
+  let one = df_one();
+  let s = fma(a, one, b);
+  let e = fma(b, one, -fma(s, one, -a));
   return vec2<f32>(s, e);
 }
 
 fn df_two_sum(a: f32, b: f32) -> vec2<f32> {
-  let s = fma(a, 1.0, b);
-  let v = fma(s, 1.0, -a);
-  let e = fma(fma(a, 1.0, -fma(s, 1.0, -v)), 1.0, fma(b, 1.0, -v));
+  let one = df_one();
+  let s = fma(a, one, b);
+  let v = fma(s, one, -a);
+  let e = fma(fma(a, one, -fma(s, one, -v)), one, fma(b, one, -v));
   return vec2<f32>(s, e);
 }
 
@@ -171,11 +182,12 @@ fn df_two_prod(a: f32, b: f32) -> vec2<f32> {
 }
 
 fn df_add(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+  let one = df_one();
   let s = df_two_sum(a.x, b.x);
   let t = df_two_sum(a.y, b.y);
-  let c = fma(s.y, 1.0, t.x);
+  let c = fma(s.y, one, t.x);
   let v = df_quick_two_sum(s.x, c);
-  let w = fma(t.y, 1.0, v.y);
+  let w = fma(t.y, one, v.y);
   return df_quick_two_sum(v.x, w);
 }
 
@@ -209,12 +221,11 @@ fn df_sqrt(a: vec2<f32>) -> vec2<f32> {
   if (a.x <= 0.0) {
     return vec2<f32>(0.0, 0.0);
   }
-  let x0 = inverseSqrt(a.x);
-  let ax = a.x * x0;
-  let ax_sq = df_two_prod(ax, ax);
-  let diff = df_sub(a, ax_sq);
-  let corr = diff.x * (x0 * 0.5);
-  return df_quick_two_sum(ax, corr);
+  let x0 = sqrt(a.x);
+  let x0_sq = df_two_prod(x0, x0);
+  let diff = df_sub(a, x0_sq);
+  let corr = diff.x / (2.0 * x0);
+  return df_quick_two_sum(x0, corr);
 }
 
 fn r_zero() -> vec2<f32> {

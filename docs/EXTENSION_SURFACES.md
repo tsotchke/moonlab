@@ -1,22 +1,24 @@
 # Extension Surfaces
 
 This document is the integration guide for the four runtime registries
-that moonlab v1.0.3 exposes for private overlays, sibling libraries
-(QGTL, libirrep, SbNN), and customer applications.
+introduced in moonlab v1.0.3 for private overlays, sibling libraries
+(QGTL, libirrep, SbNN), and customer applications (`src/distributed/scheduler.h`,
+`src/applications/vendor_noise_backend.h`, and `src/applications/decoder_bench.h`).
 
-The C ABI is the contract.  All four surfaces are reachable from
+The C ABI (`docs/STABLE_ABI.md`) is the contract. All four surfaces are reachable from
 Python, Rust, and JavaScript / WebAssembly through the in-tree
 bindings.  No language-specific reservations -- if you can call a C
 function pointer, you can extend moonlab.
 
 For a working executable that uses every surface in one program, see
 `examples/extensions/open_core_overlay_demo.c` (built and tested by
-default under `example_open_core_overlay_demo`).
+default as the CTest target example_open_core_overlay_demo).
 
 ## Surface 1: Execution backends
 
-`moonlab_register_backend(const moonlab_backend_t *)` adds a new
-execution backend that any job pinned to its name dispatches to.
+`moonlab_register_backend` (`src/distributed/scheduler.h`, taking
+const moonlab_backend_t pointer) adds a new execution backend that any job
+pinned to its name dispatches to.
 Use cases: live hardware (IBM Quantum, Rigetti, IonQ), GPU clusters,
 alternative simulators, deterministic mocks for testing.
 
@@ -70,8 +72,8 @@ r = j.execute()
 
 ## Surface 2: Vendor-noise profile registry
 
-`moonlab_register_vendor_noise_profile(name, profile)` decouples
-calibration data from backend registration.  Live-calibration
+`moonlab_register_vendor_noise_profile` (`src/applications/vendor_noise_backend.h`)
+decouples calibration data from backend registration.  Live-calibration
 scrapers push today's IBM Falcon / Rigetti Aspen / IonQ Forte
 snapshot under a name; backends look profiles up by name at
 execute time, so updates take effect in place without re-registering
@@ -93,10 +95,10 @@ moonlab_register_vendor_noise_backend_with_profile(
 ```
 
 To update in place from a daily scraper, call
-`moonlab_register_vendor_noise_profile()` again with the same
-`name`.  The registry replaces the profile and the next
-`scheduler_run` against the matching backend picks up the new
-numbers.
+`moonlab_register_vendor_noise_profile` (`src/applications/vendor_noise_backend.h`)
+again with the same name.  The registry replaces the profile and the next
+`moonlab_scheduler_run` (`src/distributed/scheduler.h`) against the matching
+backend picks up the new numbers.
 
 ### Python
 
@@ -151,12 +153,11 @@ await registerVendorNoiseProfile('ibm-falcon-2026-05-20-snapshot', {
 
 ## Surface 3: Decoder runtime registry
 
-`moonlab_register_decoder(name, fn, ctx, description)` plugs custom
-QEC decoders into the same dispatcher as the five built-ins
-(`greedy`, `mwpm_exact`, `sbnn`, `libirrep_single_shot`,
-`pymatching`).  The enum surface
-(`moonlab_decoder_decode(MOONLAB_DECODER_GREEDY, ...)`) routes
-through the registry too, so re-registering `"greedy"` with a
+`moonlab_register_decoder` (`src/applications/decoder_bench.h`) plugs custom
+QEC decoders into the same dispatcher as the five built-ins (greedy,
+mwpm_exact, sbnn, libirrep_single_shot, pymatching).  The enum surface
+(`moonlab_decoder_decode` with MOONLAB_DECODER_GREEDY) routes
+through the registry too, so re-registering "greedy" with a
 proprietary BP-OSD takes over both dispatch paths.
 
 ### C
@@ -234,9 +235,9 @@ const corr = await decodeByName('my-bp-osd', {
 
 ## Surface 4: Scheduler completion hook
 
-`moonlab_scheduler_set_completion_hook(fn, ctx)` installs a callback
-that fires after every successful `scheduler_run`.  Failed runs
-(`MOONLAB_SCHED_BACKEND_NOT_FOUND`, backend execute errors) do not
+`moonlab_scheduler_set_completion_hook` (`src/distributed/scheduler.h`) installs
+a callback that fires after every successful `moonlab_scheduler_run`.  Failed
+runs (`MOONLAB_SCHED_BACKEND_NOT_FOUND`, backend execute errors) do not
 fire the hook.  Single-slot.  Synchronous on the caller thread.
 
 The hook is the primary integration point for commercial
@@ -317,61 +318,70 @@ overlay authors don't have to cross-reference.
 
 1. **The community edition must stay useful without a commercial
    license.**  Every surface above is fully functional on the
-   public C ABI with the built-in implementations.
+   public C ABI (`src/distributed/scheduler.h`,
+   `src/applications/vendor_noise_backend.h`,
+   `src/applications/decoder_bench.h`) with the built-in implementations.
 
 2. **Public extension points should be stable, documented, and
-   tested.**  All four registries are exercised by ctest +
-   pytest + cargo test + vitest (vitest auto-skips pending WASM
-   rebuild).
+   tested.**  All four registries are exercised by ctest (`tests/unit/test_scheduler.c`,
+   `tests/unit/test_vendor_noise_backend.c`), pytest (`bindings/python/tests/test_decoder.py`,
+   `bindings/python/tests/test_scheduler.py`), cargo test (`bindings/rust/moonlab/src/decoder.rs`,
+   `bindings/rust/moonlab/src/scheduler.rs`), and vitest
+   (`bindings/javascript/packages/core/src/__tests__/registry.integration.test.ts`,
+   which auto-skips pending WASM rebuild).
 
 3. **Optional commercial or sibling-library behavior must fail
    with explicit status codes when unavailable.**  Decoder slots
    that need libirrep / SbNN return
-   `MOONLAB_DECODER_NOT_BUILT` when the link-time flag is off,
-   never silently degrade.
+   `MOONLAB_DECODER_NOT_BUILT` (`src/applications/decoder_bench.h`) when the
+   link-time flag is off, never silently degrade.
 
 4. **Public examples must not require private credentials or
-   customer data.**  The overlay demo uses an in-memory
-   deterministic backend and toy pricing for the billing hook.
+   customer data.**  The overlay demo (`examples/extensions/open_core_overlay_demo.c`)
+   uses an in-memory deterministic backend and toy pricing for the billing hook.
 
 5. **Real-hardware claims require provider-path evidence, not
    simulator or emulator output.**  The vendor-noise emulators
-   are explicitly labeled `-emu`; the bare `ibm-falcon` /
-   `rigetti-aspen` / `ionq-forte` names are legacy aliases.  QGTL
-   Commercial is the path to live submission.
+   (`src/applications/vendor_noise_backend.h`) are explicitly labeled with an
+   -emu suffix; the bare ibm-falcon, rigetti-aspen, and ionq-forte names are
+   legacy aliases.  QGTL Commercial is the path to live submission.
 
 6. **Billing, audit, dashboards, and enterprise auth attach
    through scheduler hooks and private deployment code; the
    public runtime remains clean.**  No proprietary code lives in
-   this repository.  The public-CI hygiene grep enforces this on
+   this repository (`COMMUNITY_EDITION.md`).  The public-CI hygiene grep enforces this on
    every PR.
 
 ## Lifetime and threading
 
-- All four registries are mutex-protected and thread-safe.
+- All four registries (`src/distributed/scheduler.h`,
+  `src/applications/vendor_noise_backend.h`,
+  `src/applications/decoder_bench.h`) are mutex-protected and thread-safe.
 - Registry entries copy the name and description strings; caller
   storage may be freed after registration.
-- Backend / decoder `ctx` pointers are stored as-is and dereferenced
-  inside the user's `fn`.  The overlay owns the ctx lifetime.
+- Backend and decoder ctx pointers are stored as-is and dereferenced
+  inside the user's callback fn (`src/distributed/scheduler.h`,
+  `src/applications/decoder_bench.h`).  The overlay owns the ctx lifetime.
 - The completion hook is single-slot and fires on the caller thread.
   It must not block (a long-running hook stalls the scheduler).
 - Re-registering an existing name replaces the prior entry in place.
-  Backends and decoders registered against the old `ctx` are
+  Backends and decoders registered against the old ctx are
   silently re-routed; transients in-flight at the swap moment
   continue on the old implementation until they return.
-- Unregistering a decoder does not invalidate the registered
-  function pointer in any racing scheduler call.  In Rust this
-  manifests as leak-by-design: the slot stays alive for program
-  lifetime so the C ABI never dereferences freed memory.
+- Unregistering a decoder (`moonlab_unregister_decoder`) does not invalidate
+  the registered function pointer in any racing scheduler call.  In Rust
+  (`bindings/rust/moonlab/src/decoder.rs`) this manifests as leak-by-design:
+  the slot stays alive for program lifetime so the C ABI never dereferences
+  freed memory.
 
 ## See also
 
 - `examples/extensions/open_core_overlay_demo.c` -- end-to-end
   reference exercising all four surfaces.
 - `bindings/python/tests/test_decoder.py` and
-  `test_scheduler.py` -- runnable Python parity tests.
-- `bindings/rust/moonlab/src/decoder.rs` and `scheduler.rs`
-  (`#[cfg(test)] mod tests`) -- runnable Rust parity tests.
+  `bindings/python/tests/test_scheduler.py` -- runnable Python parity tests.
+- `bindings/rust/moonlab/src/decoder.rs` and `bindings/rust/moonlab/src/scheduler.rs`
+  (unit test modules) -- runnable Rust parity tests.
 - `bindings/javascript/packages/core/src/__tests__/registry.integration.test.ts`
   -- runnable JS / WASM parity tests (auto-skip until WASM rebuild).
 - `COMMUNITY_EDITION.md` -- the public / commercial product

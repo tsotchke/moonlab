@@ -228,7 +228,7 @@ static inline braid_config_t braid_config_default(void) {
  * @brief Braiding result
  */
 typedef struct {
-    double complex phase;       /**< Total accumulated phase */
+    double _Complex phase;       /**< Total accumulated phase */
     double *times;              /**< Time array */
     double *energies;           /**< Energy at each time */
     double *charges;            /**< Total topological charge */
@@ -305,8 +305,8 @@ typedef struct {
     mpo_t *mpo;             /**< Hamiltonian */
     skyrmion_t sky1;        /**< First skyrmion */
     skyrmion_t sky2;        /**< Second skyrmion */
-    double complex alpha;   /**< |0⟩ amplitude */
-    double complex beta;    /**< |1⟩ amplitude */
+    double _Complex alpha;   /**< |0⟩ amplitude */
+    double _Complex beta;    /**< |1⟩ amplitude */
 } topo_qubit_t;
 
 /**
@@ -365,8 +365,8 @@ int topo_qubit_measure_z(const topo_qubit_t *qubit);
  * @return Fidelity (0 to 1)
  */
 double topo_qubit_fidelity(const topo_qubit_t *qubit,
-                            double complex target_alpha,
-                            double complex target_beta);
+                            double _Complex target_alpha,
+                            double _Complex target_beta);
 
 // ============================================================================
 // PHASE EXTRACTION
@@ -382,7 +382,7 @@ double topo_qubit_fidelity(const topo_qubit_t *qubit,
  * @param mps_final Final MPS state after braiding
  * @return Geometric phase
  */
-double complex extract_geometric_phase(const tn_mps_state_t *mps_initial,
+double _Complex extract_geometric_phase(const tn_mps_state_t *mps_initial,
                                         const tn_mps_state_t *mps_final);
 
 /**

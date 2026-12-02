@@ -1,0 +1,13 @@
+# libFuzzer/AFL dictionary for Stim Detector Error Model (.dem) fuzzing.
+err="error("
+det="detector("
+obs="logical_observable "
+shift="shift_detectors "
+rep="repeat "
+d0="D0 "
+d1="D1 "
+l0="L0 "
+decomp="^ "
+lbrace="{\x0a"
+rbrace="}\x0a"
+nl="\x0a"

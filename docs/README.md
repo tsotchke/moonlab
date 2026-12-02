@@ -1,7 +1,7 @@
 # MoonLab documentation
 
 **Current release:** 1.4.0 (2026-08-22)
-**Stable C ABI:** 0.8.0
+**Stable C ABI:** 1.0.0 (`MOONLAB_ABI_VERSION_MAJOR` in `src/applications/moonlab_export.h`, matching `VERSION.txt`)
 **Supported release platforms:** Linux x86-64/ARM64, macOS Apple
 Silicon/Intel, and Windows x64/ARM64
 
@@ -22,22 +22,25 @@ documents that describe the current build, API, architecture, and operations.
 | Understand the implementation | [Architecture](../ARCHITECTURE.md) |
 | Understand platform design commitments | [Platform specification](../PLATFORM.md) |
 
-## Current v1.2 surface
+## Current v1.4 surface
 
-MoonLab 1.4.0 retains bounded CUDA/MPI sharding beyond 32 qubits and adds
-attributable seeded SHOTS over wire protocol 1.1 plus logical closed-system
-Ising/QUBO quantum annealing. The stable ABI is 0.8.0, with matching Python,
-Rust, and JavaScript/WASM annealing surfaces. States created with
-`quantum_state_create_gpu()` retain the same gate API used by CPU states,
-while distributed gates exchange bounded chunks rather than allocating full
-remote shards.
+MoonLab 1.4.0 retains bounded CUDA/MPI sharding beyond 32 qubits, attributable
+seeded SHOTS over wire protocol 1.1, and the wire v1.2 QRNG verb (`src/control/control_plane.h`),
+plus logical closed-system Ising/QUBO quantum annealing (`src/algorithms/quantum_annealing.h`).
+The stable C ABI is 1.0.0 (`src/applications/moonlab_export.h` and `docs/STABLE_ABI.md`),
+with matching Python, Rust, and JavaScript/WASM surfaces. States created with
+`quantum_state_create_gpu()` (`src/quantum/state.h`) retain the same gate API used by CPU states,
+while distributed gates (`src/distributed/distributed_gates.h`) exchange bounded chunks rather than
+allocating full remote shards. For Tier-1 vs. experimental Tier-2 v1.4.0 maturity boundaries
+(including K0–K6 and D1–D11), see `docs/release/v1.4.0-release-notes.md`.
 
 The distributable CPU library remains the broad compatibility target. Official
-release archives are built with native-CPU tuning disabled and contain the
-shared library, public headers, CMake package metadata, pkg-config metadata,
-license, changelog, and README. Windows archives are native ZIP packages built
-with ClangCL because MSVC's C frontend does not implement the C99 complex
-arithmetic used by the simulator.
+release archives disable native-CPU tuning in `CMakeLists.txt` (`QSIM_NATIVE_ARCH`)
+and install the shared library, public headers, CMake package metadata,
+pkg-config metadata, license, changelog, and README. Windows archives are native
+ZIP packages built with ClangCL (`docs/WINDOWS.md` and `scripts/build_windows_artifact.ps1`)
+because MSVC's C frontend does not implement the C99 complex arithmetic used by
+the simulator.
 
 ## Tutorials
 
@@ -74,8 +77,8 @@ Language-specific guides live with their packages:
 
 ## Documentation lifecycle
 
-Release notes and current guides describe shipping behavior. Files under
-`docs/release/` for older versions and dated audit reports are historical
+Release notes and current guides describe shipping behavior. Older release
+notes under `docs/release/README.md` and dated audit reports are historical
 records; version numbers in them intentionally remain pinned to the release
 they audited. `PLATFORM.md` is a prescriptive design contract and labels
 historical roadmap language explicitly. `CHANGELOG.md` is the authoritative

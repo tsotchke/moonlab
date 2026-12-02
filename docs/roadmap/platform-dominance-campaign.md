@@ -22,7 +22,7 @@ gate-bound benchmark.
 
 ## Phases
 
-- **Phase 0 -- Foundation (in progress).** The v1.2.0 completion campaign: make
+- **Phase 0 -- Foundation (in progress).** The v1.2.0 completion campaign (`docs/release/v1.2.0-release-notes.md`, `CHANGELOG.md`): make
   every documented surface real (bindings, examples), ABI 0.6.0 -> 0.7.0,
   full evidence rebind, ICC readiness green. You cannot lead a front while the
   API is aspirational. Prerequisite for everything below.
@@ -39,7 +39,7 @@ Grounded in the ICC feature map (real product surfaces named per front).
 
 | # | Front | Incumbent SOTA | Defining metric | MoonLab today | Gate |
 |---|---|---|---|---|---|
-| F1 | Dense state vector (1+multi GPU) | cuQuantum/cuStateVec, Qiskit Aer GPU | gate throughput, max qubits, time-to-solution | `src/optimization` (SIMD/AVX512/SVE, fusion), `src/backends/moonlab` CUDA, N=33 MPI | competitive, not ahead |
+| F1 | Dense state vector (1+multi GPU) | cuQuantum/cuStateVec, Qiskit Aer GPU | gate throughput, max qubits, time-to-solution | `src/optimization/simd_dispatch.h` (SIMD/AVX512/SVE, fusion), `src/backends/cuda_statevec.h` CUDA, N=33 MPI | competitive, not ahead |
 | F2 | Tensor networks | quimb+cotengra, ITensor, TeNPy | contraction time, max bond dim, 2D system size | `tensor.c`/`dmrg.c`/`tn_measurement.c`, MPS/MPO/PEPS/TDVP, CA-MPS hybrid | strong, needs cotengra-class contraction |
 | F3 | Clifford / stabilizer / QEC | Stim + PyMatching | Clifford qubit scale, decoder accuracy/speed, threshold | `src/backends/clifford` pauli-frame, surface codes, `libirrep_bridge` | present, must match Stim scale + best decoders |
 | F4 | Open quantum systems | QuTiP | Lindblad/MPDO system size | noise channels, ZNE/PEC, MPDO | wedge via MPDO; needs full Lindblad |
@@ -70,8 +70,10 @@ Grounded in the ICC feature map (real product surfaces named per front).
 
 ## Standing rules
 
-- Every "beyond SOTA" statement is gate-provable or it does not ship.
-- Benchmark in the open against the named incumbent per front; no self-referential wins.
+Enforced by the dominance harness (`benchmarks/dominance/README.md`, `benchmarks/dominance/run_dominance.py`):
+
+- Every "beyond SOTA" statement is gate-provable via `benchmarks/dominance/harness.py` and `scripts/moonlab_source_identity.py`, or it does not ship.
+- Benchmark in the open against the named incumbent per front (`benchmarks/dominance/README.md`); no self-referential wins.
 - One improvement to the shared substrate must lift every front that consumes it
   -- prefer substrate wins over per-front point fixes.
-- No stubs, no fixtures, no loosened tolerances to manufacture a win.
+- No stubs, no fixtures, no loosened tolerances to manufacture a win (`benchmarks/dominance/README.md`).

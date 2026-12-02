@@ -10,27 +10,31 @@ boundary obtained from the original literature.
 
 Prerequisites:
 
-- A Release build of `libquantumsim` configured with
-  `-DQSIM_BUILD_TESTS=ON -DQSIM_BUILD_BENCHMARKS=ON`.
+- A Release build of the quantumsim library (`CMakeLists.txt`)
+  configured with -DQSIM_BUILD_TESTS=ON and -DQSIM_BUILD_BENCHMARKS=ON
+  for `src/algorithms/quantum_geometry/qgt.h`.
 - Working familiarity with single-particle tight-binding Hamiltonians
   and Berry-phase topology at the level of Bernevig and Hughes [1].
 
-The exposition is in C, which is the canonical surface for these
-primitives.  Python and Rust bindings reach feature parity in
-v0.3.0; equivalent code in those languages appears at the end of
-each section where applicable.
+The exposition below uses the canonical C API in
+`src/algorithms/quantum_geometry/qgt.h` (installed under the `quantumsim`
+include directory during `cmake --install`, `CMakeLists.txt`, as included
+below).  Python and Rust bindings reach feature parity
+in `bindings/python/moonlab/topology.py` and
+`bindings/rust/moonlab/src/topology.rs`.
 
 ## 1. Su-Schrieffer-Heeger chain (1D winding)
 
-The Su-Schrieffer-Heeger (SSH) model [2] is the simplest 1D model
-exhibiting a topological transition: a bipartite chain with
-intra-cell hopping `t1` and inter-cell hopping `t2`.  Chiral symmetry
-gives an integer winding number `W in Z`; the chain is topologically
-non-trivial (`W = 1`) for `|t2| > |t1|` and trivial (`W = 0`)
+The Su-Schrieffer-Heeger (SSH) model [2], constructed by `qgt_model_ssh`
+(`src/algorithms/quantum_geometry/qgt.h`), is the simplest 1D model
+exhibiting a topological transition: a bipartite chain with intra-cell
+hopping t1 and inter-cell hopping t2.  Chiral symmetry gives an integer
+winding number W in Z computed by `qgt_winding_1d`; the chain is
+topologically non-trivial (W = 1) for |t2| > |t1| and trivial (W = 0)
 otherwise.
 
 ```c
-#include "moonlab/algorithms/quantum_geometry/qgt.h"
+#include <quantumsim/algorithms/quantum_geometry/qgt.h>
 #include <stdio.h>
 
 int main(void) {
@@ -43,16 +47,18 @@ int main(void) {
 }
 ```
 
-The integer winding is computed from the discrete Zak phase [3]
-along the 1D Brillouin zone.  Setting `t1 = 1.0, t2 = 0.5` returns
-`W = 0`, recovering the trivial phase.
+The integer winding is computed from the discrete Zak phase [3] along the
+1D Brillouin zone via `qgt_winding_1d`.  Setting t1 = 1.0, t2 = 0.5 in
+`qgt_model_ssh` returns W = 0, recovering the trivial phase.
 
 ## 2. Qi-Wu-Zhang model: 2D Chern insulator
 
-The Qi-Wu-Zhang (QWZ) model [4] is the minimal two-band Chern
-insulator on a square lattice.  Its Chern number takes integer
-values that change by unity at the gap closings `m in {-2, 0, 2}`,
-giving a piecewise-constant phase diagram on `m in [-3, 3]`.
+The Qi-Wu-Zhang (QWZ) model [4], constructed by `qgt_model_qwz`
+(`src/algorithms/quantum_geometry/qgt.h`), is the minimal two-band Chern
+insulator on a square lattice.  Its Chern number takes integer values that
+change by unity at the gap closings m in {-2, 0, 2}, giving a
+piecewise-constant phase diagram on m in [-3, 3] verified in
+`tests/unit/test_qgt_phase_diagram.c`.
 
 ```c
 qgt_system_t* sys = qgt_model_qwz(/*m=*/-1.5);
@@ -67,19 +73,20 @@ qgt_free(sys);
 which is manifestly gauge-invariant; `qgt_berry_grid` (Fukui-
 Hatsugai-Suzuki link variables [5]) and `qgt_berry_grid_pt`
 (parallel-transport gauge) compute the same integer through
-different gauge prescriptions.  At the gap-closing points
-`m in {-2, 0, 2}` the Chern number is mathematically undefined; the
-half-step BZ sampling assigns an integer artifact of the chosen
-discretisation.
+different gauge prescriptions.  At the gap-closing points m in {-2, 0, 2}
+of `qgt_model_qwz`, the Chern number is mathematically undefined; the
+half-step BZ sampling in `qgt_berry_grid_proj` assigns an integer artifact
+of the chosen discretisation.
 
 ## 3. Haldane model: honeycomb Chern insulator
 
-Haldane's seminal model [6] was the first demonstration that a
-Chern insulator can arise without a uniform magnetic field, via
-complex next-nearest-neighbour hopping that breaks time-reversal
-locally while preserving zero net flux.  The phase boundary is
-`|M| = 3 sqrt(3) |t_2 sin(phi)|`; at `phi = pi/2` and `t_2 = 0.06`
-the analytic boundary is `M ~= 0.31177`:
+Haldane's seminal model [6], constructed by `qgt_model_haldane`
+(`src/algorithms/quantum_geometry/qgt.h`), was the first demonstration
+that a Chern insulator can arise without a uniform magnetic field, via
+complex next-nearest-neighbour hopping that breaks time-reversal locally
+while preserving zero net flux.  In `qgt_model_haldane`, the phase boundary
+is |M| = 3 sqrt(3) |t_2 sin(phi)|; at phi = pi/2 and t_2 = 0.06 the
+analytic boundary is M ~= 0.31177:
 
 ```c
 for (double M = 0.0; M <= 0.5; M += 0.05) {
@@ -109,9 +116,9 @@ Haldane M=0.45 -> C = +0
 Haldane M=0.50 -> C = +0
 ```
 
-The numerical transition lands within one grid spacing of the
-analytic boundary `0.31177`, consistent with the half-step
-discretisation error.
+The numerical transition from `qgt_model_haldane` and
+`qgt_berry_grid_proj` lands within one grid spacing of the analytic
+boundary 0.31177, consistent with the half-step discretisation error.
 
 ## 4. Kane-Mele model: quantum spin Hall insulator
 
@@ -132,20 +139,22 @@ printf("Kane-Mele lambda_v=0.10: Z_2 = %d (expected 1, QSH)\n", z2);
 qgt_free_nband(sys);
 ```
 
-In the S_z-conserving regime (Rashba coupling off) the Z_2
-invariant reduces to `|C_up| mod 2`, where `C_up` is the Chern
-number of the spin-up sub-block.  The invariant equals `1` (QSH
-phase) for `|lambda_v| < 3 sqrt(3) |lambda_so|`.
+In the S_z-conserving regime (Rashba coupling off) of
+`qgt_model_kane_mele`, `qgt_z2_invariant` reduces to |C_up| mod 2, where
+C_up is the Chern number of the spin-up sub-block.  As verified in
+`tests/unit/test_qgt_kane_mele.c`, `qgt_z2_invariant` returns 1 (QSH
+phase) for |lambda_v| < 3 sqrt(3) |lambda_so|.
 
 ## 5. Bernevig-Hughes-Zhang model: HgTe quantum well
 
-The Bernevig-Hughes-Zhang (BHZ) model [8] describes the HgTe/CdTe
-quantum well that hosts the experimentally observed two-dimensional
-topological insulator.  On a square lattice the regularised model
-has a QSH window `0 < M / B < 8`: the gap closings at the X-corners
-of the Brillouin zone (at `M = 4B`) cancel pairwise, and the
-M-corner closing at `M = 8B` returns the system to the trivial
-phase.
+The Bernevig-Hughes-Zhang (BHZ) model [8] (`qgt_model_bhz` in
+`src/algorithms/quantum_geometry/qgt.h`) describes the HgTe/CdTe quantum
+well that hosts the experimentally observed two-dimensional topological
+insulator.  On a square lattice the regularised `qgt_model_bhz` model
+verified in `tests/unit/test_qgt_bhz.c` has a QSH window 0 < M / B < 8:
+the gap closings at the X-corners of the Brillouin zone (at M = 4B) cancel
+pairwise, and the M-corner closing at M = 8B returns the system to the
+trivial phase.
 
 ```c
 qgt_system_n_t* sys = qgt_model_bhz(/*A=*/1.0, /*B=*/1.0, /*M=*/3.0);
@@ -157,12 +166,13 @@ qgt_free_nband(sys);
 
 ## 6. Hofstadter model: magnetic sub-band Chern numbers
 
-Hofstadter [9] showed that a square-lattice tight-binding model in
-a uniform flux `phi = p/q` per plaquette decomposes into a `q`-band
+Hofstadter [9] showed that a square-lattice tight-binding model in a
+uniform flux phi = p/q per plaquette (`qgt_model_hofstadter` in
+`src/algorithms/quantum_geometry/qgt.h`) decomposes into a q-band
 magnetic-Bloch Hamiltonian; the resulting spectrum is the celebrated
-"Hofstadter butterfly".  The Thouless-Kohmoto-Nightingale-den Nijs
-(TKNN) Diophantine equation `t_r p + s_r q = r` [10] determines the
-integer Chern number of each magnetic sub-band.
+"Hofstadter butterfly".  The Thouless-Kohmoto-Nightingale-den Nijs (TKNN)
+Diophantine equation t_r p + s_r q = r [10] determines the integer Chern
+number of each magnetic sub-band computed by `qgt_berry_grid_nband`.
 
 ```c
 qgt_system_n_t* sys = qgt_model_hofstadter(/*t=*/1.0,
@@ -176,9 +186,10 @@ qgt_berry_grid_free(&g);
 qgt_free_nband(sys);
 ```
 
-For `q = 3` the three magnetic sub-bands carry Chern numbers
-`(+1, -2, +1)`, summing to zero as required.  Filling the lowest two
-bands therefore yields `n_occupied = 2` and a total Chern of `-1`.
+For q = 3 in `qgt_model_hofstadter` (`tests/unit/test_qgt_hofstadter.c`),
+the three magnetic sub-bands carry Chern numbers (+1, -2, +1), summing to
+zero as required.  Filling the lowest two bands (n_occupied = 2) in
+`qgt_berry_grid_nband` therefore yields a total Chern of -1.
 
 ## 7. Cross-check: real-space versus momentum-space invariants
 
@@ -188,7 +199,8 @@ Chern marker [11] in `src/algorithms/topology_realspace/chern_marker.h`.
 On QWZ the two representations must agree:
 
 ```c
-#include "moonlab/algorithms/topology_realspace/chern_marker.h"
+#include <quantumsim/algorithms/quantum_geometry/qgt.h>
+#include <quantumsim/algorithms/topology_realspace/chern_marker.h>
 
 double m = -1.5;
 qgt_system_t* sys_k = qgt_model_qwz(m);
@@ -211,16 +223,30 @@ representative QWZ phase point.
 
 ## Further reading
 
-- `./build_release/bench_topology_phase_diagrams
-  benchmarks/results/topology.json` dumps a complete phase-diagram
-  archive across all six models, suitable for plotting and
-  reproducibility.
-- `docs/reference/qgt-api.md` documents the full API surface.
-- `docs/research/quantum_geometry_tensor.md` derives the geometry
-  underlying the three Chern integrators and motivates the
-  projector-trace gauge-invariant formulation.
-- `tests/unit/test_qgt_*.c` provides ready-to-modify template
-  programs for each model and integrator combination.
+- Running `bench_topology_phase_diagrams`
+  (`tests/performance/bench_topology_phase_diagrams.c`) writes a complete
+  phase-diagram archive across all six models (checked-in JSON archive
+  path shown below):
+
+  ```sh
+  ./build_release/bench_topology_phase_diagrams \
+    benchmarks/results/topology_phase_diagrams_2026-05-08.json
+  ```
+
+- [`../reference/qgt-api.md`](../reference/qgt-api.md) documents the full
+  QGT API surface.
+- [`../research/quantum_geometry_tensor.md`](../research/quantum_geometry_tensor.md)
+  derives the geometry underlying the three Chern integrators and motivates
+  the projector-trace gauge-invariant formulation.
+- The unit tests under tests/unit provide ready-to-modify template
+  programs for each model and integrator combination: `tests/unit/test_qgt.c`,
+  `tests/unit/test_qgt_integrators.c`, `tests/unit/test_qgt_kane_mele.c`,
+  `tests/unit/test_qgt_kane_mele_rashba.c`, `tests/unit/test_qgt_bhz.c`,
+  `tests/unit/test_qgt_kitaev_chain.c`, `tests/unit/test_qgt_hofstadter.c`,
+  `tests/unit/test_qgt_phase_diagram.c`,
+  `tests/unit/test_qgt_phase_diagram_2d.c`,
+  `tests/unit/test_qgt_exact_curvature.c`, and
+  `tests/unit/test_qgt_vs_chern_marker.c`.
 
 ## References
 

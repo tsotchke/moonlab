@@ -52,14 +52,14 @@ typedef enum {
  * @brief 2x2 complex matrix for single-qubit gates
  */
 typedef struct {
-    double complex elements[2][2];
+    double _Complex elements[2][2];
 } tn_gate_1q_t;
 
 /**
  * @brief 4x4 complex matrix for two-qubit gates
  */
 typedef struct {
-    double complex elements[4][4];
+    double _Complex elements[4][4];
 } tn_gate_2q_t;
 
 // ============================================================================
@@ -514,7 +514,7 @@ void tn_gate_2q_print(const tn_gate_2q_t *gate, const char *name);
  * @param matrix Flat 4-element complex array (row-major)
  * @return Gate structure
  */
-tn_gate_1q_t tn_gate_from_matrix(const double complex *matrix);
+tn_gate_1q_t tn_gate_from_matrix(const double _Complex *matrix);
 
 /**
  * @brief Convert 4x4 matrix to gate structure
@@ -522,7 +522,7 @@ tn_gate_1q_t tn_gate_from_matrix(const double complex *matrix);
  * @param matrix Flat 16-element complex array (row-major)
  * @return Gate structure
  */
-tn_gate_2q_t tn_gate_2q_from_matrix(const double complex *matrix);
+tn_gate_2q_t tn_gate_2q_from_matrix(const double _Complex *matrix);
 
 #ifdef __cplusplus
 }

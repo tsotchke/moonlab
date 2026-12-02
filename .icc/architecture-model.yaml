@@ -60,10 +60,19 @@ public_output_contracts:
 components:
   - id: simulation-core
     role: simulation-core
-    modules: [src/algorithms/**, src/optimization/**]
+    modules: [src/algorithms/**, src/optimization/**, src/quantum/**, src/core/**, src/backends/**, src/ir/**]
+  - id: qec-and-mitigation
+    role: qec-and-mitigation
+    modules: [src/qec/**, src/mitigation/**]
+  - id: cryptography-and-qrng
+    role: security-crypto
+    modules: [src/crypto/**]
   - id: distributed-control-plane
     role: control-plane
-    modules: [src/distributed/**]
+    modules: [src/distributed/**, src/control/**]
+  - id: platform-runtime-support
+    role: runtime-support
+    modules: [src/utils/**, src/integration/**]
   - id: public-abi-bindings
     role: public-api
     modules: [src/applications/**, bindings/python/**]

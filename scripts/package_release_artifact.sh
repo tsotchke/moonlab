@@ -137,6 +137,26 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     fi
     mkdir -p "$STAGING_DIR/share/licenses/openssl"
     cp "$openssl_license" "$STAGING_DIR/share/licenses/openssl/LICENSE.txt"
+
+    # When built with QSIM_ENABLE_TENSORCORE=ON, stage the linked TensorCore
+    # dylib (and tensorcore.metallib if present) beside libquantumsim so the
+    # packaged archive relocates cleanly without build-tree rpaths.
+    tc_needed="$(otool -L "$STAGING_DIR/$LIBDIR"/libquantumsim.*.dylib 2>/dev/null \
+        | awk '/libtensorcore/{print $1; exit}')"
+    if [[ -n "$tc_needed" ]]; then
+        tc_cmake_dir="$(awk -F= '/^tensorcore_DIR:/{print $2; exit}' "$BUILD_DIR/CMakeCache.txt" 2>/dev/null || true)"
+        tc_lib_dir=""
+        if [[ -n "$tc_cmake_dir" ]]; then
+            tc_lib_dir="$(cd "$tc_cmake_dir/../.." 2>/dev/null && pwd || true)"
+        fi
+        tc_leaf="${tc_needed##*/}"
+        if [[ -n "$tc_lib_dir" && -f "$tc_lib_dir/$tc_leaf" ]]; then
+            cp -P "$tc_lib_dir"/libtensorcore*.dylib "$STAGING_DIR/$LIBDIR/"
+            if [[ -f "$tc_lib_dir/tensorcore.metallib" ]]; then
+                cp "$tc_lib_dir/tensorcore.metallib" "$STAGING_DIR/$LIBDIR/"
+            fi
+        fi
+    fi
 fi
 
 required=(

@@ -19,12 +19,14 @@ const expected = new Map([
   ['viz', '@tsotchkecorp/moonlab-viz'],
   ['react', '@tsotchkecorp/moonlab-react'],
   ['vue', '@tsotchkecorp/moonlab-vue'],
+  ['node', '@tsotchkecorp/moonlab-node'],
+  ['webgpu', '@tsotchkecorp/moonlab-webgpu'],
 ]);
 const tarballs = readdirSync(packDir)
   .filter((name) => name.endsWith('.tgz'))
   .map((name) => join(packDir, name));
 
-assert.equal(tarballs.length, expected.size, 'expected exactly five npm tarballs');
+assert.equal(tarballs.length, expected.size, `expected exactly ${expected.size} npm tarballs`);
 
 for (const [packageName, registryName] of expected) {
   const suffix = `${registryName.slice(1).replace('/', '-')}-${version}.tgz`;

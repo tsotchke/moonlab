@@ -3,7 +3,9 @@
 A curated set of self-contained walkthroughs covering the principal
 subsystems of the Moonlab quantum simulator.  Each tutorial states
 its prerequisites explicitly and pins every numerical claim to a
-unit test or benchmark in the source tree.
+unit test or benchmark registered in the CMake test configuration (`CMakeLists.txt`;
+for example, `tests/unit/test_mpdo_smoke.c`, `tests/unit/test_qgt_vs_chern_marker.c`,
+and `tests/unit/test_tdvp_adaptive_tfim_ground.c`).
 
 ## Index
 
@@ -18,11 +20,13 @@ unit test or benchmark in the source tree.
 ## Conventions
 
 - All examples target the C API; complete, compilable programs are
-  available under `examples/` in the source tree.  The Python and
-  Rust bindings track the C API one minor release behind unless
-  otherwise noted.
-- Build commands assume an out-of-tree build directory `build/` at
-  the repository root; adjust paths if a different layout is used.
+  available under examples/ in the source tree (enabled via
+  `-DQSIM_BUILD_EXAMPLES=ON` in `CMakeLists.txt`).
+  The Python and Rust bindings track the C API one minor release behind
+  unless otherwise noted.
+- Build commands assume an out-of-tree build directory (such as
+  build/) at the repository root configured from `CMakeLists.txt`;
+  adjust paths if a different layout is used.
 - Windows commands and official ZIP-package consumption are documented in
   [`../WINDOWS.md`](../WINDOWS.md); native Windows requires ClangCL.
 - Tutorials that give an analytical result also identify the unit
@@ -32,12 +36,13 @@ unit test or benchmark in the source tree.
 
 ## See also
 
-- `docs/reference/`: function-level API reference, organised one
-  file per module (gates, error codes, configuration, QGT, MPDO,
-  and others).
-- `docs/research/`: design notes and method derivations covering
-  CA-MPS variational-D, the quantum geometric tensor, and the Z_2
-  lattice gauge theory implementation.
-- `documents/index.md`: top-level documentation entry point with
-  the complete module map.
-- [`../README.md`](../README.md): current documentation map for MoonLab 1.2.
+- [`../reference/README.md`](../reference/README.md): function-level API
+  reference, organised one file per module (gates, error codes,
+  configuration, QGT, MPDO, TDVP, and others).
+- [`../research/README.md`](../research/README.md): design notes and
+  method derivations covering CA-MPS variational-D, the quantum
+  geometric tensor, adaptive-bond TDVP, and the Z_2 lattice gauge
+  theory implementation.
+- [`../../documents/index.md`](../../documents/index.md): top-level
+  documentation entry point with the complete module map.
+- [`../README.md`](../README.md): current documentation map for MoonLab 1.4.

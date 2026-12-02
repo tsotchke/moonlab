@@ -29,7 +29,7 @@ mesh (`scripts/run_mesh_release_smoke.sh`, `scripts/run_mpi_sharded_gpu.sh`)
 and their evidence is bound into the release certificate; hosted CI covers
 only the CPU fallbacks and the GPU/MPI code that compiles everywhere.
 
-GitLab also runs the repository's `.gitlab-ci.yml`; GitHub Actions is the
+GitLab also runs the repository's GitLab CI pipeline; the GitHub Actions CI workflow (listed in the Workflows table above, invoking `scripts/package_release_artifact.sh`) is the
 source of the public release assets described here.
 
 ## Routine CI matrix
@@ -57,27 +57,27 @@ measurement, aligned memory, reproducibility manifests, and stable ABI loading.
 The job then verifies a completely separate CMake consumer against the staged
 ZIP, catching missing DLL/import-library/header/export metadata before upload.
 
-Additional CI jobs build the Emscripten/WASM target and run the complete JS
-binding test suite against the freshly built module (the vitest unit lane plus
-the 200+ test integration lane), build and install-smoke the Python wheel
+Additional CI jobs (`CMakeLists.txt`) build the Emscripten/WASM target and run the complete JS
+binding test suite (`bindings/javascript/README.md`) against the freshly built module (the vitest unit lane plus
+the 200+ test integration lane), build and install-smoke the Python wheel (`bindings/python/pyproject.toml`)
 through the same scikit-build-core backend the release wheels use, smoke the
 Debian release container, and reject private markers or credential-shaped
 strings in the public tree.
 
-The unix matrix's ctest invocation runs the registered unit and integration
-tests without label filtering (minus the `long`/`memory_heavy` exclusions),
+The unix matrix's ctest invocation (`CMakeLists.txt`) runs the registered unit and integration
+tests without label filtering (minus the long and memory_heavy exclusions),
 which includes the bit-packed Clifford tableau tests (`unit_clifford`,
 `unit_clifford_rowsum`), the Pauli-frame batch sampler (`unit_pauli_frame`),
 the union-find decoder (`unit_uf_decoder`), and the Python binding pytest
 suite.
 
-The Linux compatibility workflow runs the universal source-build driver on
+The Linux compatibility workflow (`scripts/run_linux_portability_lane.py`, `scripts/build_linux_portability_lane.sh`) runs the universal source-build driver on
 Ubuntu 22.04/24.04/26.04 and Debian 12/13 on both hosted amd64 and ARM64
 runners. Each of those ten canonical lanes binds the clean Git source identity,
 resolved container-image digest, positive all-pass/zero-skip CTest counts, and
 hashes for its build/test logs, install tree, package, and both external
 consumer checks. A fail-closed aggregate requires exactly those ten profiles
-to describe the identical source before reporting `PASS`.
+to describe the identical source before reporting PASS.
 
 Additional clean-family smokes cover AlmaLinux 8/9/10, current Fedora, current
 Arch, current openSUSE Tumbleweed, and current Alpine; NixOS is verified on the
@@ -91,13 +91,13 @@ aggregate pass.
 
 ## Release workflow
 
-Release is a two-phase candidate-and-promotion protocol. A manual
-`workflow_dispatch` for an exact version builds and consumer-tests the complete
+The Release workflow (`scripts/verify_release_candidate.py`, `scripts/package_release_artifact.sh`) is a two-phase candidate-and-promotion protocol. A manual
+workflow_dispatch for an exact version builds and consumer-tests the complete
 24-artifact release inventory without reading publication credentials or
 mutating GitHub Releases, PyPI, npm, crates.io, or Homebrew. The candidate run
 also executes the full hosted platform and Linux-compatibility matrix, then
 seals the exact run ID, head SHA, artifact identities, sizes, and SHA-256
-digests in `moonlab-release-candidate.json`.
+digests in the moonlab-release-candidate manifest.
 
 After the local release oracle, MPI/mesh evidence, and external certificate are
 green, creating and pushing the annotated release tag is a separate explicit
@@ -108,24 +108,24 @@ Moonlab-Release-Candidate-Run: <positive GitHub Actions run ID>
 Moonlab-Release-Candidate-Head: <40-character lowercase commit SHA>
 ```
 
-The tag must target the same head. The tag-triggered promotion path resolves
+The tag must target the same head. The tag-triggered promotion path (`scripts/verify_release_candidate.py`) resolves
 only that run, verifies the repository, workflow, dispatch event, head,
 conclusion, complete job-name set, candidate manifest, and all 24 artifact
 hashes, then re-uploads the verified bytes for downstream publication. Missing
 or mismatched evidence is fatal; promotion never falls back to rebuilding.
 
 Because Cargo has no supported option to publish a supplied, pre-certified
-`.crate` archive, crates.io publication goes through the audited exact-byte
+crate archive, crates.io publication goes through the audited exact-byte
 uploader `scripts/publish_crate_exact_bytes.py` (design and protocol audit in
 `docs/release/rust-crate-exact-byte-publish.md`, tests in
-`scripts/test_publish_crate_exact_bytes.py`). The `publication-readiness` job
-fails closed if that uploader is absent, so no registry can be mutated through
+`scripts/test_publish_crate_exact_bytes.py`). The publication-readiness job
+fails closed if `scripts/publish_crate_exact_bytes.py` is absent, so no registry can be mutated through
 a path that would re-package the certified bytes. With readiness green, the
 exact tested wheels and npm tarballs are published, followed by the three
-certified Rust crates in dependency order: `moonlab-sys`, `moonlab`, then
-`moonlab-tui`. Stable tags then update and test Homebrew. The GitHub Release
+certified Rust crates in dependency order: `moonlab-sys` (`bindings/rust/moonlab-sys/Cargo.toml`), `moonlab` (`bindings/rust/moonlab/Cargo.toml`), then
+moonlab-tui (`bindings/rust/moonlab-tui/Cargo.toml`). Stable tags then update and test Homebrew. The GitHub Release
 leaves draft state only after all required registries succeed. Numbered
-`alpha`, `beta`, or `rc` versions use the npm `next` tag and do not update
+alpha, beta, or rc versions use the npm next tag and do not update
 Homebrew.
 
 ### Native archives
@@ -139,28 +139,28 @@ Homebrew.
 | `moonlab-<tag>-windows-x64.zip` | Windows x64 | ZIP |
 | `moonlab-<tag>-windows-arm64.zip` | Windows ARM64 | ZIP |
 
-The Unix and Windows archives are generated from `cmake --install`, not by
+The Unix and Windows archives are generated from `cmake --install` (`CMakeLists.txt`), not by
 copying a hand-maintained subset of build outputs. They therefore include the
-same exported `quantumsim::quantumsim` target, public header tree, build-info
+same exported quantumsim CMake target (`CMakeLists.txt`), public header tree, build-info
 headers, pkg-config metadata, and project documents.
 
 ### Other release outputs
 
-- Debian x86-64 and ARM64 packages
-- Self-contained `py3-none` Python wheels for macOS and Windows on x64/ARM64,
+- Debian x86-64 and ARM64 packages (`scripts/build-deb.sh`)
+- Self-contained py3-none Python wheels for macOS and Windows on x64/ARM64,
   plus a manylinux and a musllinux wheel for each of Linux x64/ARM64 (eight
-  wheels total), uploaded with `PYPI_API_TOKEN`
-- Five exact-tested JavaScript/WASM tarballs uploaded with `NPM_TOKEN`
-- Three SDK-tested Rust crates uploaded with `CARGO_REGISTRY_TOKEN`
-- Homebrew formula updates for stable tags with `HOMEBREW_TAP_TOKEN`
+  wheels total), uploaded with the PYPI_API_TOKEN secret
+- Five exact-tested JavaScript/WASM tarballs uploaded with the NPM_TOKEN secret
+- Three SDK-tested Rust crates uploaded with the CARGO_REGISTRY_TOKEN secret
+- Homebrew formula updates for stable tags with the HOMEBREW_TAP_TOKEN secret
 
 Missing credentials are release failures; publication is never silently
 skipped. The repository secret names are exact and case-sensitive.
 
-The Rust low-level crate discovers installed headers and libraries through
-`quantumsim.pc`. Custom relocatable SDKs can instead set
-`MOONLAB_INCLUDE_DIR` and `MOONLAB_LIB_DIR`; bindgen writes only to Cargo's
-`OUT_DIR`, so registry sources remain read-only.
+The Rust low-level crate (`bindings/rust/moonlab-sys/build.rs`) discovers installed headers and libraries through
+pkg-config (quantumsim.pc). Custom relocatable SDKs can instead set
+MOONLAB_INCLUDE_DIR and MOONLAB_LIB_DIR; bindgen writes only to Cargo's
+OUT_DIR, so registry sources remain read-only.
 
 ## Reproduce the gates locally
 
@@ -188,14 +188,14 @@ Windows package and consumer gate:
 
 ## Maintenance rules
 
-- Add Windows packaging behavior to the shared PowerShell driver rather than
-  duplicating it between `ci.yml` and `release.yml`.
+- Add Windows packaging behavior to the shared PowerShell driver (`scripts/build_windows_artifact.ps1`) rather than
+  duplicating it between the CI and Release GitHub Actions workflows.
 - Keep `QSIM_NATIVE_ARCH=OFF` for distributable binaries.
 - Keep `QSIM_FAST_MATH=OFF` for release and correctness validation; enabling it
   explicitly permits non-IEEE NaN/Inf transformations.
 - Preserve the external-consumer gate whenever install/export paths change.
 - Run `python3 scripts/version_tool.py check` before tagging. Use
   `scripts/sync-versions.sh 1.2.0-rc.1` to synchronize a numbered prerelease;
-  the tool maps it to the PEP 440 version `1.2.0rc1` for PyPI.
+  the tool maps it to the PEP 440 version 1.2.0rc1 for PyPI.
 - A new release architecture is complete only when routine CI and tagged
   release jobs both build it and the documentation lists its artifact name.

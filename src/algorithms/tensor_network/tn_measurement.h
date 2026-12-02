@@ -263,7 +263,7 @@ double tn_expectation_y(const tn_mps_state_t *state, uint32_t qubit);
  * @param op Operator (2x2 matrix)
  * @return Expectation value
  */
-double complex tn_expectation_1q(const tn_mps_state_t *state,
+double _Complex tn_expectation_1q(const tn_mps_state_t *state,
                                   uint32_t qubit,
                                   const tn_gate_1q_t *op);
 
@@ -345,7 +345,7 @@ MOONLAB_API double tn_zz_correlation_fast(tn_mps_state_t *state);
  * @return Expectation value
  * @stability evolving
  */
-MOONLAB_API double complex tn_expectation_2q(const tn_mps_state_t *state,
+MOONLAB_API double _Complex tn_expectation_2q(const tn_mps_state_t *state,
                                   uint32_t qubit1, uint32_t qubit2,
                                   const tn_gate_2q_t *op);
 
@@ -358,7 +358,7 @@ MOONLAB_API double complex tn_expectation_2q(const tn_mps_state_t *state,
  * @param paulis Array of Pauli indices [num_qubits]
  * @return Expectation value
  */
-double complex tn_expectation_pauli_string(const tn_mps_state_t *state,
+double _Complex tn_expectation_pauli_string(const tn_mps_state_t *state,
                                             const uint8_t *paulis);
 
 // ============================================================================
@@ -378,7 +378,7 @@ double complex tn_expectation_pauli_string(const tn_mps_state_t *state,
  */
 MOONLAB_API tn_measure_error_t tn_reduced_density_1q(const tn_mps_state_t *state,
                                           uint32_t qubit,
-                                          double complex *rho);
+                                          double _Complex *rho);
 
 /**
  * @brief Compute two-qubit reduced density matrix
@@ -391,7 +391,7 @@ MOONLAB_API tn_measure_error_t tn_reduced_density_1q(const tn_mps_state_t *state
  */
 tn_measure_error_t tn_reduced_density_2q(const tn_mps_state_t *state,
                                           uint32_t qubit1, uint32_t qubit2,
-                                          double complex *rho);
+                                          double _Complex *rho);
 
 /**
  * @brief Compute von Neumann entropy of single-qubit reduced density matrix

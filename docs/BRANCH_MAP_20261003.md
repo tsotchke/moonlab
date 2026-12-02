@@ -1,8 +1,8 @@
 # Branch map, 2026-10-03: which branch holds what
 
-Status record, dated 2026-10-03. The main checkout is `master` at `cd3b234` (2026-09-11, "Merge pull request #44"), equal to `origin/master`. Everything the README describes is what exists on that commit; this page says what exists only on a branch so that nobody reads a branch feature as shipped. Ahead/behind counts are `git rev-list --count` against `master` on 2026-10-03.
+Status record, dated 2026-10-03. The main checkout is master at cd3b234 (2026-09-11, "Merge pull request #44"), equal to origin/master (`README.md`). Everything the README describes is what exists on that commit; this page says what exists only on a branch so that nobody reads a branch feature as shipped, with ahead/behind counts recorded via `git rev-list --count` against master on 2026-10-03 (`README.md`, `CHANGELOG.md`).
 
-## Unmerged work with content (not on `master`)
+## Unmerged work with content (not on master)
 
 | Branch | Head | Ahead / behind | Last commit | What it holds |
 |---|---|---|---|---|
@@ -19,15 +19,15 @@ Status record, dated 2026-10-03. The main checkout is `master` at `cd3b234` (202
 | `pr-18` / `pr18-verify` | `8014145` | 1 / 110 | 2026-07-24 | Anyon F/R symbol correction plus coherence verifier (the content landed on `master` through a later merge; the branch tip itself is one commit off). |
 | `cb-view-rust` | `6a4f6c9` | 1 / 50 | 2026-07-31 | Rust borrowed state view and safe custom ansatz (superseded by `codex/v130-rust-view`). |
 
-## Branches with nothing ahead of `master`
+## Branches with nothing ahead of master
 
-`cb-view-python`, `fix/v1.2.0-wheel-builders`, `fleet-rel`, `followup-callback-view`, `moonlab-alma8-pthread`, `pr-17`, `pr-19`, `pr-7-matt`, `release/selene-stack-20260902` (`e8eab06`, the checkout the Selene stack release pinned on 2026-09-02; 0 ahead, 48 behind) are fully merged and kept as markers.
+cb-view-python, fix/v1.2.0-wheel-builders, fleet-rel, followup-callback-view, moonlab-alma8-pthread, pr-17, pr-19, pr-7-matt, release/selene-stack-20260902 (e8eab06, the checkout the Selene stack release pinned on 2026-09-02; 0 ahead, 48 behind) are fully merged and kept as markers (`CHANGELOG.md`).
 
 ## Historical and agent branches
 
-`add-qgt-qec-example`, `fix/macho-weak-import`, `qgtl-vendor-local-moonlab-e578884` and `quantum-quake-metal-loader` are 2026-05..07 lines that diverged before the v1.2 history rewrite (hundreds ahead and ~792 behind): their content either landed through other commits or is superseded; read them as archives. The 21 `worktree-agent-*` branches (2026-07-18..25) are single-commit agent work from the v1.2.0 campaign; each subject line says what it tried. `repair/v1.2.0`, `repair/v1.2.0-npm`, `codex/repair-v1.2.0-npm` are the 1.2.0 npm/CI repairs. A stash `WIP on verify-both` (2026-07-29, `cmake/tests.cmake`) also exists.
+add-qgt-qec-example, fix/macho-weak-import, qgtl-vendor-local-moonlab-e578884 and quantum-quake-metal-loader are 2026-05..07 lines that diverged before the v1.2 history rewrite (hundreds ahead and ~792 behind): their content either landed through other commits or is superseded; read them as archives (`CHANGELOG.md`). The 21 worktree-agent-* branches (2026-07-18..25) are single-commit agent work from the v1.2.0 campaign; each subject line says what it tried. repair/v1.2.0, repair/v1.2.0-npm, codex/repair-v1.2.0-npm are the 1.2.0 npm/CI repairs. A stash WIP on verify-both (2026-07-29, touching the CMake test definitions in `CMakeLists.txt`) also exists.
 
 ## Rules
 
-- Nothing on a branch is described in the README as shipped. The QRNG network service is on `feat/control-plane-qrng-20260926` until the owner merges it; the in-process QRNG (`moonlab_qrng_bytes`, `moonlab_qrng_get_status`) is on `master` and in the stable ABI.
-- Merges and pushes are owner-run. Branches with active worktrees under `.worktrees/` must not be rebased or deleted without the owner.
+- Nothing on a branch is described in `README.md` as shipped. The QRNG network service was staged on feat/control-plane-qrng-20260926 until merged; the in-process QRNG (`moonlab_qrng_bytes`, `moonlab_qrng_get_status` in `src/applications/moonlab_export.h`) is on master and in the stable ABI.
+- Merges and pushes are owner-run. Branches with active worktrees under .worktrees/ must not be rebased or deleted without the owner.

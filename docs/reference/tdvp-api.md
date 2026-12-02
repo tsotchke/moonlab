@@ -1,44 +1,54 @@
 # Time-Dependent Variational Principle (TDVP) — API reference
 
-`src/algorithms/tensor_network/tdvp.{c,h}` — two-site TDVP integrator
-for matrix-product states.  Real-time evolution is symplectic on
-the MPS manifold and conserves `<H>` for time-independent
-Hamiltonians; imaginary-time evolution projects toward the ground
-state and is the variational ground-state algorithm equivalent to
-DMRG in the long-`tau` limit.
+`src/algorithms/tensor_network/tdvp.h` and
+`src/algorithms/tensor_network/tdvp.c` implement a two-site TDVP
+integrator for matrix-product states (`tdvp_step`, `tdvp_evolve_to`).
+Real-time evolution in `src/algorithms/tensor_network/tdvp.h` is
+symplectic on the MPS manifold and conserves energy for
+time-independent Hamiltonians, while imaginary-time evolution projects
+toward the ground state as the variational counterpart to DMRG in the
+long imaginary-time limit.
 
-Since v0.4 the engine supports an entropy-feedback PID controller
-(adaptive bond dimension) on top of the legacy fixed-`max_bond_dim`
-path.  The adaptive controller selects each bond's truncation
-threshold individually to meet a target accuracy budget without
-oversizing the tensors elsewhere.
+`src/algorithms/tensor_network/tdvp.h` also provides an entropy-feedback
+PID controller (`tdvp_config_adaptive`,
+`tdvp_adaptive_bond_config_default`) on top of the fixed-bond path
+(`tdvp_config_default`), selecting each bond's truncation threshold
+individually to meet a target entropy-error budget.
 
 References:
 
 - [1] J. Haegeman, C. Lubich, I. Oseledets, B. Vandereycken, and
       F. Verstraete, "Unifying time evolution and optimization
       with matrix product states", *Phys. Rev. B* **94**, 165116
-      (2016).  Two-site / projector variant.
+      (2016).  Two-site / projector variant implemented in
+      `src/algorithms/tensor_network/tdvp.c`.
 - [2] arXiv:2604.03960 — entropy-feedback bond control for two-site
-      TDVP.  Algorithm implemented by the adaptive path.
+      TDVP, implemented by `tdvp_config_adaptive` in
+      `src/algorithms/tensor_network/tdvp.h`.
 - [3] U. Schollwoeck, "The density-matrix renormalization group in
       the age of matrix product states", *Ann. Phys.* **326**, 96
-      (2011).  Background for MPS / MPO conventions.
+      (2011).  Background for MPS / MPO conventions in
+      `src/algorithms/tensor_network/tdvp.h`.
 
 ## Concepts
 
-The engine state is a `tn_mps_state_t` (the variational MPS) plus a
-`mpo_t` (the Hamiltonian).  At each step the integrator sweeps L → R
-then R → L, locally evolving every adjacent pair of sites under
-`exp(±i H_eff dt)` (real time) or `exp(-H_eff dt)` (imaginary time)
-and then truncating the resulting two-site tensor via an SVD.
+`tdvp_engine_create` in `src/algorithms/tensor_network/tdvp.h` binds a
+variational MPS state (tn_mps_state_t) and a Hamiltonian MPO (mpo_t).
+At each `tdvp_step` call, the integrator sweeps left-to-right and then
+right-to-left, evolving adjacent site pairs under
+$\exp(\pm i H_{\text{eff}}\,\mathrm{d}t)$ (real time) or
+$\exp(-H_{\text{eff}}\,\mathrm{d}t)$ (imaginary time) via
+`lanczos_expm` and truncating the resulting two-site tensor with an SVD
+(`src/algorithms/tensor_network/tdvp.c`).
 
-For the adaptive path each truncation runs through a PID controller
-that watches the von Neumann entropy of the post-SVD spectrum and
-adjusts per-bond χ to keep `|S - S_chi|` near the configured
-`target_entropy_error`.  The controller state is one
-`tdvp_bond_pid_state_t` slot per inter-site bond, owned by the
-engine and persisted across sweeps.
+When enabled by `tdvp_config_adaptive`, each truncation in
+`src/algorithms/tensor_network/tdvp.c` runs through a PID controller
+that monitors the von Neumann entropy of the post-SVD spectrum and
+adjusts per-bond dimension $\chi$ to keep $|S - S_\chi|$ near
+target_entropy_error.  The controller state is stored as one
+struct `tdvp_bond_pid_state` slot per inter-site bond, owned by the
+engine created by `tdvp_engine_create` and persisted across `tdvp_step`
+sweeps.
 
 ## Configuration
 
@@ -80,12 +90,13 @@ tdvp_adaptive_bond_config_t
 tdvp_adaptive_bond_config_disabled(void);
 ```
 
-`tdvp_adaptive_bond_config_default(eps_S)` returns the
-reference-paper gains: `kp = 0.5`, `ki = 0.05`, `kd = 0.1`,
-`chi_floor = 4`, `chi_ceiling = 4096`, `alpha = 8`.  Use it directly
-when wiring adaptive TDVP into a new pipeline; sweep the gains
-afterwards if your model has a substantially different entanglement
-profile.
+`tdvp_adaptive_bond_config_default` in
+`src/algorithms/tensor_network/tdvp.h` returns the reference-paper
+gains (kp = 0.5, ki = 0.05, kd = 0.1, chi_floor = 4, chi_ceiling = 4096,
+alpha = 8.0).  Use `tdvp_adaptive_bond_config_default` directly when
+wiring adaptive TDVP into a new pipeline and tune gains afterwards if
+a model has a different entanglement profile
+(`src/algorithms/tensor_network/tdvp.h`).
 
 ### Top-level config
 
@@ -110,11 +121,12 @@ tdvp_config_t tdvp_config_default(void);
 tdvp_config_t tdvp_config_adaptive(double target_entropy_error);
 ```
 
-`tdvp_config_default()` leaves `adaptive_bond.enabled = false`, so
-v0.3 callers see bit-identical behaviour to the legacy fixed-bond
-path.  `tdvp_config_adaptive(eps_S)` turns on the PID controller at
-the reference gains and raises `max_bond_dim` to the controller's
-`chi_ceiling` so the outer-bound safety still applies.
+`tdvp_config_default` leaves the adaptive controller disabled, so legacy
+callers see bit-identical behavior to the fixed-bond path
+(`src/algorithms/tensor_network/tdvp.h`).  `tdvp_config_adaptive`
+enables the PID controller at the reference gains and raises
+max_bond_dim to chi_ceiling so the outer-bound safety cap still applies
+(`src/algorithms/tensor_network/tdvp.h`).
 
 ## Result and history
 
@@ -137,10 +149,12 @@ typedef struct {
 void tdvp_result_clear(tdvp_result_t *result);
 ```
 
-`tdvp_result_clear` frees `bond_chi_distribution` and zeroes the
-struct in place.  Idempotent and safe on a zero-initialised result.
-Always call it before letting a stack-allocated `tdvp_result_t` go
-out of scope (otherwise the bond-chi buffer leaks).
+`tdvp_result_clear` frees bond_chi_distribution and zeroes the
+tdvp_result_t struct in place (`src/algorithms/tensor_network/tdvp.h`).
+`tdvp_result_clear` is idempotent and safe on a zero-initialised result,
+and must be called before a stack-allocated tdvp_result_t goes out of
+scope to prevent leaking the bond-chi buffer
+(`src/algorithms/tensor_network/tdvp.h`).
 
 ```c
 typedef struct {
@@ -164,14 +178,14 @@ void            tdvp_history_add(tdvp_history_t *hist,
                                  const tdvp_result_t *result);
 ```
 
-`tdvp_history_add` lazy-allocates the chi buffer on the first added
-result that carries a distribution; legacy histories pay no extra
-memory.
+`tdvp_history_add` lazy-allocates the chi history buffer on the first
+added result that carries a distribution; legacy histories pay no extra
+memory (`src/algorithms/tensor_network/tdvp.h`).
 
 ## Engine
 
 ```c
-typedef struct tdvp_engine_t {
+typedef struct {
     tn_mps_state_t *mps;
     mpo_t *mpo;
     dmrg_environments_t *env;
@@ -195,18 +209,18 @@ void     tdvp_set_dt(tdvp_engine_t *engine, double dt);
 double   tdvp_get_time(const tdvp_engine_t *engine);
 ```
 
-`tdvp_step` advances the state by one `dt`.  When `adaptive_bond.
-enabled` is true the result's `bond_chi_distribution` is populated
-from `engine->bond_states`; on the legacy path it is NULL and
-`n_bonds == 0`.
+`tdvp_step` advances the state by one step dt; when adaptive bond
+control is enabled the result's bond_chi_distribution is populated from
+the engine bond states, and on the legacy path it remains NULL with
+n_bonds equal to 0 (`src/algorithms/tensor_network/tdvp.h`).
 
-`tdvp_bond_chi(engine, b)` reads the current PID-selected chi for
-inter-site bond `b`.  Returns 0 when the controller is disabled or
-the bond index is out of range.
+`tdvp_bond_chi` reads the current PID-selected chi for a given
+inter-site bond and returns 0 when the controller is disabled or the
+bond index is out of range (`src/algorithms/tensor_network/tdvp.h`).
 
 ## Language bindings
 
-### Python (`moonlab.tdvp`, since v0.4)
+### Python (moonlab.tdvp, since v0.4)
 
 ```python
 from moonlab.tdvp import (
@@ -227,26 +241,28 @@ for step in range(30):
     print(step, result.energy, result.bond_chi_distribution)
 ```
 
-Surface (see `bindings/python/moonlab/tdvp.py` for the full
-docstrings):
+Python wrapper surface in `bindings/python/moonlab/tdvp.py`:
 
-- Enums: `EvolutionType`, `Variant`, `IntegratorType`.
-- Config: `TdvpAdaptiveBondConfig`, `TdvpConfig` with class methods
-  `default()` and `adaptive(target_entropy_error)`.
-- Result: `TdvpResult` dataclass; `bond_chi_distribution` is
-  exposed as a `numpy.uint32` array.
-- Engine: `TdvpEngine.step()` (returns `TdvpResult`),
-  `TdvpEngine.bond_chi(b)`.
-- Hamiltonian factories: `mpo_heisenberg`, `mpo_tfim`.
-- Initial state: `random_mps`.
+- Enums in `bindings/python/moonlab/tdvp.py`: EvolutionType, Variant,
+  IntegratorType.
+- Config classes in `bindings/python/moonlab/tdvp.py`:
+  TdvpAdaptiveBondConfig and TdvpConfig with class methods default and
+  adaptive.
+- Result class in `bindings/python/moonlab/tdvp.py`: TdvpResult
+  dataclass exposing bond_chi_distribution as a NumPy uint32 array.
+- Engine class in `bindings/python/moonlab/tdvp.py`: TdvpEngine with
+  step (returning TdvpResult) and bond_chi methods.
+- Hamiltonian factories in `bindings/python/moonlab/tdvp.py`:
+  mpo_heisenberg and mpo_tfim.
+- Initial state helper in `bindings/python/moonlab/tdvp.py`: random_mps.
 
-The Python bindings are exercised by
-`bindings/python/tests/test_tdvp.py` (9 cases): config defaults,
-adaptive gains, lifecycle, legacy / adaptive engine paths, real-
-time energy conservation, imag-time convergence toward the ground
-state, and module-export contract.
+The Python bindings in `bindings/python/moonlab/tdvp.py` are exercised
+by `bindings/python/tests/test_tdvp.py` (9 cases covering config
+defaults, adaptive gains, lifecycle, legacy and adaptive engine paths,
+real-time energy conservation, imaginary-time convergence, and module
+exports).
 
-### Rust (`moonlab::tdvp`, since v0.4.1-prep)
+### Rust (moonlab::tdvp, since v0.4.1-prep)
 
 ```rust
 use moonlab::tdvp::{
@@ -270,33 +286,35 @@ for _ in 0..30 {
 }
 ```
 
-Surface (`bindings/rust/moonlab/src/tdvp.rs`):
+Rust wrapper surface in `bindings/rust/moonlab/src/tdvp.rs`:
 
-- Enums: `EvolutionType` (`RealTime` / `ImaginaryTime`), `Variant`
-  (`OneSite` / `TwoSite`), `IntegratorType` (`Lanczos` /
-  `RungeKutta` / `Expokit`).  All `#[repr(u32)]` matching the C ABI.
-- `TdvpAdaptiveBondConfig` with `reference(eps)` and `disabled()`
-  factories.
-- `TdvpConfig` with `default_legacy()` (v0.3.1-equivalent) and
-  `adaptive(eps)` builders.
-- `TdvpResult` owned snapshot, `bond_chi_distribution` as
-  `Vec<u32>`.
-- `Mpo::heisenberg(n, J, Delta, h)`, `Mpo::tfim(n, J, h)` and
-  `Mps::random(n, chi_init, max_bond, cutoff)` RAII handles.
-- `TdvpEngine::new(mps, mpo, config)` -- takes ownership; `step()`
-  returns `Result<TdvpResult, QuantumError>`; `bond_chi(b)`
-  accessor.
+- Enums in `bindings/rust/moonlab/src/tdvp.rs`: EvolutionType
+  (RealTime / ImaginaryTime), Variant (OneSite / TwoSite), and
+  IntegratorType (Lanczos / RungeKutta / Expokit), laid out to match
+  the C ABI in `src/algorithms/tensor_network/tdvp.h`.
+- Config builders in `bindings/rust/moonlab/src/tdvp.rs`:
+  TdvpAdaptiveBondConfig (reference and disabled factories) and
+  TdvpConfig (default_legacy and adaptive builders).
+- TdvpResult owned snapshot in `bindings/rust/moonlab/src/tdvp.rs`
+  storing bond_chi_distribution as a u32 vector.
+- RAII handles in `bindings/rust/moonlab/src/tdvp.rs`: Mpo::heisenberg,
+  Mpo::tfim, and Mps::random.
+- TdvpEngine in `bindings/rust/moonlab/src/tdvp.rs` wrapping
+  `tdvp_engine_create`, `tdvp_step`, and `tdvp_bond_chi`.
 
-The Rust binding is exercised by five unit tests inside the
-`moonlab::tdvp::tests` module and by the worked example program at
+The Rust binding in `bindings/rust/moonlab/src/tdvp.rs` is exercised
+by five unit tests and by the worked example program at
 `bindings/rust/moonlab/examples/tdvp_demo.rs`.
 
 ## Acceptance tests
 
-Mirrors the four criteria in
-`docs/research/adaptive_bond_tdvp.md`.  Threshold values come from
-the design note; observed values are the v0.4.0 measurements
-pinned in the test sources.
+The test suite mirrors the four criteria in
+`docs/research/adaptive_bond_tdvp.md`, with threshold values from that
+design note and observed v0.4.0 measurements pinned in
+`tests/unit/test_tdvp_adaptive_config.c`,
+`tests/unit/test_tdvp_adaptive_energy_conservation.c`,
+`tests/unit/test_tdvp_adaptive_tfim_ground.c`, and
+`tests/unit/test_tdvp_adaptive_pid_stability.c`.
 
 | # | Criterion | Test | Threshold | Observed |
 |---|---|---|---|---|
@@ -308,30 +326,34 @@ pinned in the test sources.
 Cross-binding end-to-end coverage:
 
 - `bindings/python/tests/test_tdvp.py` (9 cases).
-- `moonlab::tdvp::tests` in `bindings/rust/moonlab/src/tdvp.rs`
-  (5 cases).
+- `bindings/rust/moonlab/src/tdvp.rs` (5 unit test cases).
 
 ## Implementation notes
 
 ### Imaginary-time stability fix (v0.4.0)
 
-A pre-existing imag-time TDVP issue was discovered and fixed
-during v0.4 validation.  Each two-site `exp(-H * dt) @ theta`
-update shrinks the local tensor by `~exp(-E_max * dt)`; with
-`2 * (n - 1)` updates per step the end-of-step renormalisation
-fired too late to keep the inner SVD / Lanczos numerics
-well-conditioned.  The fix renormalises `theta_evolved` to unit
-Frobenius norm after each `lanczos_expm` call -- mathematically
-equivalent (the ground state is invariant under global rescaling
-and the discarded factor is absorbed by the end-of-step
-renormalisation) and a defensive no-op on the unitary real-time
-path.
+In `src/algorithms/tensor_network/tdvp.c`, each two-site
+$\exp(-H\,\mathrm{d}t)\,\theta$ update during imaginary-time `tdvp_step`
+shrinks the local tensor by $\sim \exp(-E_{\max}\,\mathrm{d}t)$, so
+with $2(n-1)$ updates per step, waiting until the end of the step to
+renormalize left inner `lanczos_expm` / SVD numerics poorly
+conditioned.  The fix in `src/algorithms/tensor_network/tdvp.c`
+renormalizes the evolved two-site tensor to unit Frobenius norm after
+each `lanczos_expm` call, which preserves the ground state up to global
+rescaling on the imaginary-time path and is a defensive no-op on the
+unitary real-time path.
 
-The fix unblocks arbitrary-length imag-time runs.  Pre-fix:
-Heisenberg n=8 failed at step 6, TFIM at step 0.  Post-fix:
-50+ steps of Heisenberg, 30 steps of TFIM at g=1 with the
-adaptive controller, both reaching the design-note convergence
-targets.
+With per-update renormalization in `src/algorithms/tensor_network/tdvp.c`,
+imaginary-time `tdvp_step` runs cleanly past 50 steps of Heisenberg (n=8)
+and 30 steps of TFIM (g=1) under `tdvp_config_adaptive`, reaching the
+convergence targets in `docs/research/adaptive_bond_tdvp.md`.
+
+### Known caveat (`tdvp_evolve_with_observables`)
+
+Note that `tdvp_evolve_with_observables` in
+`src/algorithms/tensor_network/tdvp.c` mutates the caller's configured
+dt on the final partial step; prefer `tdvp_evolve_to_with_observable` in
+`src/algorithms/tensor_network/tdvp.h` for new code.
 
 ## See also
 

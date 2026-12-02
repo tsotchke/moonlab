@@ -52,7 +52,7 @@ typedef enum {
  * Row-major: [a00, a01, a10, a11]
  */
 typedef struct {
-    double complex m[4];
+    double _Complex m[4];
 } gate_matrix_2x2_t;
 
 /**
@@ -61,7 +61,7 @@ typedef struct {
  * Row-major: [a00, a01, ..., a33]
  */
 typedef struct {
-    double complex m[16];
+    double _Complex m[16];
 } gate_matrix_4x4_t;
 
 // Standard gate matrices

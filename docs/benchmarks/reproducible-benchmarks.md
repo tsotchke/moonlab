@@ -6,12 +6,13 @@ manifest captures the git SHA, build flags, compiler, host info, run
 timestamps, and per-benchmark metrics in a single JSON file that a
 third party can diff against their own run.
 
-The machinery is defined in `src/utils/manifest.{c,h}` and the
-CMake-generated `build/generated/moonlab_build_info.h`.  Any bench
-that links `quantumsim` can opt in by capturing a
-`moonlab_manifest_t`, attaching a metrics JSON fragment, and calling
-`moonlab_manifest_write_json_pretty` when `MOONLAB_MANIFEST_OUT` is
-set in the environment.
+The machinery is defined in `src/utils/manifest.c` and `src/utils/manifest.h`,
+using build metadata configured by `CMakeLists.txt` (via install.cmake from
+moonlab_build_info.h.in, which generates moonlab_build_info.h in the CMake
+binary directory at build time).  Any bench that links `quantumsim` can opt in by
+capturing a moonlab_manifest_t (`src/utils/manifest.h`), attaching a metrics
+JSON fragment, and calling `moonlab_manifest_write_json_pretty` when
+MOONLAB_MANIFEST_OUT is set in the environment.
 
 Benches currently wired in:
 
@@ -51,20 +52,21 @@ accompanying manifest pins the full provenance:
 }
 ```
 
-In the deep-topological regime (`V0 <= 0.3` for C_4) the per-site
-marker averages very close to +1 across the bulk, with the outer few
-rings contaminated by the open boundary.  Increasing `V0` into the
-transition regime produces the "mosaic" structure -- spatial islands
-of +1 and 0 markers -- that is the Antao-Sun-Fumega-Lado signature
-in quasicrystals (PRL 136, 156601 (2026)).  The current
-sparse-stencil backend caps out around `L = 300`; the MPO/QTCI
-milestones (P5.08) lift that to the 10^6-10^8-site regime the paper
-actually probes.
+In the deep-topological regime ($V_0 \le 0.3$ for $C_4$) in
+`tests/performance/bench_chern_mosaic_hq.c`, the per-site marker averages very
+close to +1 across the bulk, with the outer few rings contaminated by the open
+boundary.  Increasing $V_0$ in `tests/performance/bench_chern_mosaic_hq.c` into
+the transition regime produces the "mosaic" structure -- spatial islands of +1
+and 0 markers -- that is the Antao-Sun-Fumega-Lado signature in quasicrystals
+(PRL 136, 156601 (2026)).  The current sparse-stencil backend in
+`tests/performance/bench_chern_mosaic_hq.c` caps out around L = 300; the
+MPO/QTCI milestones (P5.08, `src/algorithms/topology_realspace/mpo_kpm.h`) lift
+that to the $10^6$--$10^8$-site regime the paper actually probes.
 
 ## Diffing two runs
 
-Because every manifest is self-describing JSON, a simple `jq` pass
-suffices to confirm that two runs on different hosts match within
+Because every manifest (`src/utils/manifest.h`) is self-describing JSON, a
+simple jq pass suffices to confirm that two runs on different hosts match within
 numerical tolerance:
 
 ```
@@ -72,7 +74,7 @@ jq '.metrics.mean' run-a.json run-b.json
 jq '.metrics.wall_s / .metrics.sites' run-*.json
 ```
 
-The manifest format is designed so `git_dirty: 1` is a loud warning:
-anyone who reproduces a number against a dirty tree has an honest
-audit trail showing so.  Don't report headline numbers from dirty
-trees for any release.
+The manifest format (`src/utils/manifest.h` and `src/utils/manifest.c`) is
+designed so `git_dirty: 1` is a loud warning: anyone who reproduces a number
+against a dirty tree has an honest audit trail showing so.  Don't report
+headline numbers from dirty trees for any release.

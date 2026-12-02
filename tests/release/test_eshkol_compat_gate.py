@@ -71,7 +71,10 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
     def test_trace_is_reset_only_after_clean_identity_capture(self) -> None:
         clean_check = self.source.index('source_is_clean || fail')
         capture = self.source.index('capture_source_identity "$RUN_DIR"')
-        reset = self.source.index(': > "$TRACE"')
+        reset_needle = ': > "${TRACE:?TRACE must be set}"'
+        if reset_needle not in self.source:
+            reset_needle = ': > "$TRACE"'
+        reset = self.source.index(reset_needle)
         evidence_start = self.source.index("EVIDENCE_STARTED=1")
         self.assertLess(clean_check, capture)
         self.assertLess(capture, reset)

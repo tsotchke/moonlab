@@ -1,0 +1,327 @@
+# Companion completion oracles for Moonlab's 12 release streams.
+# Referenced by scripts/readiness/proposed_release_streams.yaml while .icc/ is leased.
+oracles:
+  - name: moonlab-stream-surface-bindings
+    target: moonlab-stream-surface-bindings
+    subject_model: Moonlab bindings surface (Python, Rust, JS/WASM/Node) and version/ABI synchronization
+    assumes: >
+      Live readiness requires a clean source fingerprint and real execution of
+      version sync, ABI smoke, and available binding test suites on the target host.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-bindings
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Bindings stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-bindings.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_bindings"]
+          event_values: ["PASS"]
+        severity: high
+        label: Bindings release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-bindings.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-algorithms
+    target: moonlab-stream-surface-src-algorithms
+    subject_model: Moonlab src/algorithms surface (Grover, VQE, QAOA, TN/MPS/TDVP, CA-MPS, topology, chemistry)
+    assumes: >
+      Live readiness requires building and passing scoped algorithm, TN, CA-MPS,
+      and topology CTest targets on a Linux build host without skipped/unrun tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-algorithms
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Algorithms stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-algorithms.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_algorithms"]
+          event_values: ["PASS"]
+        severity: high
+        label: Algorithms release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-algorithms.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-optimization
+    target: moonlab-stream-surface-src-optimization
+    subject_model: Moonlab src/optimization surface (memory align, SIMD dispatch, fusion, GPU backends)
+    assumes: >
+      Live readiness requires building and passing SIMD, memory alignment, gate
+      fusion, and GPU backend contract/correctness tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-optimization
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Optimization stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-optimization.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_optimization"]
+          event_values: ["PASS"]
+        severity: high
+        label: Optimization release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-optimization.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-benchmarks
+    target: moonlab-stream-surface-benchmarks
+    subject_model: Moonlab benchmarks surface (decoder shootout, surface-code scaling, SV/Clifford/annealing)
+    assumes: >
+      Live readiness requires compiling benchmark targets with QSIM_BUILD_BENCHMARKS=ON,
+      running bounded smoke benchmarks, and syntax-checking Python benchmark scripts.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-benchmarks
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Benchmarks stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-benchmarks.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_benchmarks"]
+          event_values: ["PASS"]
+        severity: high
+        label: Benchmarks release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-benchmarks.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-examples
+    target: moonlab-stream-surface-examples
+    subject_model: Moonlab examples surface (C/CUDA/Python example executables and CTest examples label)
+    assumes: >
+      Live readiness requires building example targets with QSIM_BUILD_EXAMPLES=ON,
+      passing ctest -L examples, and py_compile validation on Python examples.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-examples
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Examples stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-examples.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_examples"]
+          event_values: ["PASS"]
+        severity: high
+        label: Examples release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-examples.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-applications
+    target: moonlab-stream-surface-src-applications
+    subject_model: Moonlab src/applications surface (QRNG, Bell DI, ABI exports, QGTL, PQC/ML-KEM, domains)
+    assumes: >
+      Live readiness requires building and passing ABI, QRNG, entropy, QGTL, PQC,
+      and domain-application CTest targets.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-applications
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Applications stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-applications.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_applications"]
+          event_values: ["PASS"]
+        severity: high
+        label: Applications release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-applications.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-backends
+    target: moonlab-stream-surface-src-backends
+    subject_model: Moonlab src/backends surface (Clifford, Pauli-frame, sparse/LIMDD/OOC nondense, CUDA statevec)
+    assumes: >
+      Live readiness requires building and passing nondense, Clifford, Pauli-frame,
+      and GPU backend discovery/sync CTest suites.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-backends
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Backends stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-backends.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_backends"]
+          event_values: ["PASS"]
+        severity: high
+        label: Backends release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-backends.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-quantum
+    target: moonlab-stream-surface-src-quantum
+    subject_model: Moonlab src/quantum surface (state, gates, measurement, entanglement, noise/MPDO, POVM)
+    assumes: >
+      Live readiness requires building and passing core statevector, gate,
+      measurement, entanglement, noise, POVM, and correctness-property CTest suites.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-quantum
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Quantum core stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-quantum.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_quantum"]
+          event_values: ["PASS"]
+        severity: high
+        label: Quantum core release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-quantum.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-utils
+    target: moonlab-stream-surface-src-utils
+    subject_model: Moonlab src/utils surface (entropy, matrix/eigen math, manifest, token bucket, status)
+    assumes: >
+      Live readiness requires building and passing all utility, linear-algebra,
+      status, manifest, and entropy unit tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-utils
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Utils stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-utils.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_utils"]
+          event_values: ["PASS"]
+        severity: high
+        label: Utils release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-utils.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-distributed
+    target: moonlab-stream-surface-src-distributed
+    subject_model: Moonlab src/distributed surface (scheduler, MPI bridge, partitioned state, collective ops)
+    assumes: >
+      Live readiness requires configuring with QSIM_ENABLE_MPI=ON on an MPI-capable
+      host and passing scheduler, platform integration, and multi-rank MPI tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-distributed
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Distributed stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-distributed.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_distributed"]
+          event_values: ["PASS"]
+        severity: high
+        label: Distributed release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-distributed.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-qec
+    target: moonlab-stream-surface-src-qec
+    subject_model: Moonlab src/qec surface (DEM graph, MWPM, sparse blossom, UF, Stim, qLDPC decoders)
+    assumes: >
+      Live readiness requires building and passing QEC decoder, Stim circuit/DEM,
+      and surface-code Clifford CTest targets without skipped tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-qec
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: QEC stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-qec.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_qec"]
+          event_values: ["PASS"]
+        severity: high
+        label: QEC release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-qec.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-control
+    target: moonlab-stream-surface-src-control
+    subject_model: Moonlab src/control surface (HTTP/TLS/mTLS control plane and moonlab-control-server)
+    assumes: >
+      Live readiness requires loopback listener preflight, QSIM_ENABLE_CONTROL_PLANE=ON
+      + QSIM_ENABLE_TLS=ON build, and passing all control_plane CTest integration tests.
+    authored: "2026-11-27"
+    review_by: "2027-05-27"
+    aliases:
+      - surface-src-control
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Control plane stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-control.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_control"]
+          event_values: ["PASS"]
+        severity: high
+        label: Control plane release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-control.sh --live --remote old-donkey
+
+  - name: moonlab-stream-surface-src-crypto
+    target: moonlab-stream-surface-src-crypto
+    subject_model: Moonlab src/crypto surface (ML-KEM, ML-DSA, SLH-DSA, FN-DSA, HQC, SHA3, AES, DRBG)
+    assumes: >
+      Live readiness requires building and passing the ML-KEM/ACVP/NIST-KAT,
+      PQC suite, SHA3, and AES-DRBG unit test targets cleanly.
+    authored: "2026-12-02"
+    review_by: "2027-06-02"
+    aliases:
+      - surface-src-crypto
+    requires:
+      - id: failure_free
+        runtime_check: failure_free
+        severity: high
+        label: Crypto stream readiness trace records no failures
+        action: ./scripts/readiness/run_stream_surface-src-crypto.sh --live --remote old-donkey
+      - id: stream_readiness_pass
+        runtime_event:
+          event_kinds: [moonlab_stream_readiness]
+          event_names: ["stream_readiness_surface_src_crypto"]
+          event_values: ["PASS"]
+        severity: high
+        label: Crypto release stream readiness checks passed cleanly
+        action: ./scripts/readiness/run_stream_surface-src-crypto.sh --live --remote old-donkey
