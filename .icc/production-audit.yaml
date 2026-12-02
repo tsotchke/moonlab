@@ -17,8 +17,11 @@ profiles:
       # declarations for ICC's symbol index to recover.
       - bindings/javascript/packages/core/src/__tests__/quantum-state.integration.test.ts
       - bindings/javascript/packages/core/src/__tests__/pauli-frame.integration.test.ts
+      - bindings/javascript/packages/core/src/__tests__/k0-k6-frontier.integration.test.ts
+      - bindings/javascript/packages/node/src/__tests__/d2-d11-domains.test.ts
       # Windows PowerShell packaging/verification scripts are not parsed for
       # C/Python/JS/Rust code symbols by the ICC symbol indexer.
       - scripts/build_windows_artifact.ps1
       - scripts/package_release_artifact.ps1
       - scripts/verify_release_package.ps1
+      - tests/e2e/win11_smoke.ps1

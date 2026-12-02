@@ -106,6 +106,27 @@
       "tracking": "v1.4-modularity-arc",
       "reason": "Cohesive sparse-blossom QEC decoder kernel: event-driven timeline queue, alternating tree growth, and blossom contraction share hot static workspace co-located in one TU.",
       "mitigation": "v1.4 arc: extract the event-queue scheduler and blossom contraction helpers into separate internal modules behind sparse_blossom_internal.h."
+    },
+    {
+      "path": "bindings/javascript/packages/core/src/domains.ts",
+      "status": "cohesive_binding_surface",
+      "tracking": "v1.4-modularity-arc",
+      "reason": "Cohesive WASM binding surface for D2-D11 physics domains: all domain marshalling wrappers share WASM heap allocation/free helpers and struct layout offsets in one TypeScript module.",
+      "mitigation": "v1.5 arc: split D2-D11 domain wrappers into per-domain modules under packages/core/src/domains/ re-exported from domains.ts."
+    },
+    {
+      "path": "bindings/javascript/packages/node/native/src/domains.c",
+      "status": "cohesive_binding_surface",
+      "tracking": "v1.4-modularity-arc",
+      "reason": "Cohesive N-API native binding surface for D2-D11 physics domains: all N-API marshalling functions share argument validation, typed-array extraction, and Moonlab status conversion macros in one TU.",
+      "mitigation": "v1.5 arc: split N-API domain wrappers into per-domain C TUs sharing an internal napi_helpers.h header."
+    },
+    {
+      "path": "CMakeLists.txt",
+      "status": "build_orchestrator",
+      "tracking": "v1.4-modularity-arc",
+      "reason": "Top-level CMake build orchestrator coordinating core library sources, optional GPU/MPI/TensorCore/libirrep backends, bindings, and packaging rules; test registration is already factored into cmake/tests.cmake and compiler flags into cmake/compiler_flags.cmake.",
+      "mitigation": "v1.5 arc: extract optional backend discovery and packaging install rules into cmake/backends.cmake and cmake/install.cmake."
     }
   ]
 }

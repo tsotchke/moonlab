@@ -110,3 +110,17 @@ ml_esk_nd_rz
 ml_esk_nd_cnot
 ml_esk_nd_cz
 ml_esk_nd_swap
+
+# Internal handle-allocator helpers declared in bindings/eshkol/src/moonlab_eshkol_internal.h:88-106
+# and defined via token-pasting macro `ml_esk_internal_alloc_##fn_suffix` at
+# bindings/eshkol/src/moonlab_eshkol_runtime.c:79.
+ml_esk_internal_alloc_state
+ml_esk_internal_alloc_nd_state
+ml_esk_internal_alloc_ca_mps
+ml_esk_internal_alloc_tdvp
+ml_esk_internal_alloc_circuit
+ml_esk_internal_alloc_hamiltonian
+ml_esk_internal_alloc_pauli_sum
+ml_esk_internal_alloc_diff_circuit
+ml_esk_internal_alloc_clifford
+ml_esk_internal_alloc_mps
