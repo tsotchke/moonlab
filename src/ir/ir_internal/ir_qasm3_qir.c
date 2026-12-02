@@ -162,7 +162,11 @@ static void qasm_lex(const char* src, qtok_list_t* out) {
             if (is_flt) {
                 t.kind = QTOK_FLOAT;
                 t.fval = strtod(buf, NULL);
-                t.ival = (int64_t)t.fval;
+                if (!isfinite(t.fval) || t.fval >= 9223372036854775808.0 || t.fval < -9223372036854775808.0) {
+                    t.ival = 0;
+                } else {
+                    t.ival = (int64_t)t.fval;
+                }
             } else {
                 t.kind = QTOK_INT;
                 t.ival = strtoll(buf, NULL, 10);
@@ -354,7 +358,8 @@ static bool qp_resolve_ref(qasm_parser_t* P, bool want_cbit, size_t* out_idx) {
     if (qp_match(P, QTOK_LBRACK)) {
         double v = qp_parse_expr(P);
         qp_match(P, QTOK_RBRACK);
-        if (v < 0.0) v = 0.0;
+        if (!isfinite(v) || v < 0.0) v = 0.0;
+        else if (v > 1048576.0) v = 1048576.0;
         idx = (size_t)llround(v);
     }
 
