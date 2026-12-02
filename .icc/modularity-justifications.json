@@ -127,6 +127,13 @@
       "tracking": "v1.4-modularity-arc",
       "reason": "Cohesive top-level CMake build registry co-locating core library targets, optional GPU/MPI/TensorCore/libirrep backends, bindings, and install rules for compatibility with single-entry CMake configure; test registration is already factored into cmake/tests.cmake and compiler flags into cmake/compiler_flags.cmake.",
       "mitigation": "v1.5 arc: extract optional backend discovery and packaging install rules into cmake/backends.cmake and cmake/install.cmake."
+    },
+    {
+      "path": "src/algorithms/dynamics/open_systems.c",
+      "status": "cohesive_kernel_boundary",
+      "tracking": "v1.5-modularity-arc",
+      "reason": "Cohesive K3 open-system dynamics kernel (Lindblad, MCWF, Matsubara/Pade HEOM, MPS-TEMPO, GRAPE/Krotov, QFI/metrology) plus the self-contained no-LAPACK Drmac-Veselic complex Householder QR and preconditioned Jacobi SVD fallback required on Windows x64 without LAPACK.",
+      "mitigation": "v1.5 arc: extract the no-LAPACK QR/SVD fallback and MPS-TEMPO MPO/MPS compression engine into open_systems_tempo.c behind an internal header."
     }
   ]
 }
