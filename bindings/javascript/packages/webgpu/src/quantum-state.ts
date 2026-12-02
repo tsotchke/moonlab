@@ -63,6 +63,8 @@ export class WebGPUQuantumState {
   private boundScratchRef: GPUBuffer | null = null;
 
   private readonly queuedDispatches: QueuedDispatch[] = [];
+  private readonly scratchMat2Q = new Float64Array(8);
+  private readonly scratchMatCPhase = new Float64Array(2);
   private disposed = false;
 
   private readonly _stats: QuantumStateStats = {
@@ -310,8 +312,9 @@ export class WebGPUQuantumState {
 
   /**
    * Flush all queued compute dispatches onto a single GPUCommandEncoder submission.
-   * Each dispatch uses its own compute pass inside the single command encoder so
-   * storage buffer writes are strictly ordered per WebGPU spec.
+   * Uses a single GPUComputePassEncoder across the batch (WebGPU guarantees per-dispatch
+   * storage buffer synchronization within a compute pass) and caches the active pipeline
+   * to avoid redundant encoder/pipeline switches.
    */
   flush(): this {
     this.ensureNotDisposed();
@@ -323,6 +326,11 @@ export class WebGPUQuantumState {
     const encoder = this.device.createCommandEncoder({
       label: 'moonlab-batch-encoder',
     });
+
+    const pass = encoder.beginComputePass({
+      label: 'moonlab-batch-pass',
+    });
+    let lastPipeline: GPUComputePipeline | null = null;
 
     for (const op of this.queuedDispatches) {
       const pipeline = this.pipelineCache.getPipeline(
@@ -366,14 +374,16 @@ export class WebGPUQuantumState {
         throw new Error(`Unsupported dispatch layout kind: ${layoutKind}`);
       }
 
-      const pass = encoder.beginComputePass();
-      pass.setPipeline(pipeline);
+      if (pipeline !== lastPipeline) {
+        pass.setPipeline(pipeline);
+        lastPipeline = pipeline;
+      }
       pass.setBindGroup(0, bg, [op.slotByteOffset]);
       pass.dispatchWorkgroups(op.grid.wgX, op.grid.wgY, 1);
-      pass.end();
       this._stats.totalDispatches++;
     }
 
+    pass.end();
     this.device.queue.submit([encoder.finish()]);
     this._stats.commandEncoderSubmits++;
     this.queuedDispatches.length = 0;
@@ -684,8 +694,9 @@ export class WebGPUQuantumState {
   }
 
   cphase(control: number, target: number, theta: number): this {
-    const mat = new Float64Array([Math.cos(theta), Math.sin(theta)]);
-    return this.enqueue2Q('k_cphase', control, target, mat);
+    this.scratchMatCPhase[0] = Math.cos(theta);
+    this.scratchMatCPhase[1] = Math.sin(theta);
+    return this.enqueue2Q('k_cphase', control, target, this.scratchMatCPhase);
   }
 
   cp(control: number, target: number, theta: number): this {
@@ -696,24 +707,30 @@ export class WebGPUQuantumState {
     const half = theta * 0.5;
     const c = Math.cos(half);
     const s = Math.sin(half);
-    const mat = new Float64Array([c, 0, 0, -s, 0, -s, c, 0]);
-    return this.enqueue2Q('k_controlled_1q', control, target, mat);
+    const m = this.scratchMat2Q;
+    m[0] = c; m[1] = 0; m[2] = 0; m[3] = -s;
+    m[4] = 0; m[5] = -s; m[6] = c; m[7] = 0;
+    return this.enqueue2Q('k_controlled_1q', control, target, m);
   }
 
   cry(control: number, target: number, theta: number): this {
     const half = theta * 0.5;
     const c = Math.cos(half);
     const s = Math.sin(half);
-    const mat = new Float64Array([c, 0, -s, 0, s, 0, c, 0]);
-    return this.enqueue2Q('k_controlled_1q', control, target, mat);
+    const m = this.scratchMat2Q;
+    m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0;
+    m[4] = s; m[5] = 0; m[6] = c; m[7] = 0;
+    return this.enqueue2Q('k_controlled_1q', control, target, m);
   }
 
   crz(control: number, target: number, theta: number): this {
     const half = theta * 0.5;
     const c = Math.cos(half);
     const s = Math.sin(half);
-    const mat = new Float64Array([c, -s, 0, 0, 0, 0, c, s]);
-    return this.enqueue2Q('k_controlled_1q', control, target, mat);
+    const m = this.scratchMat2Q;
+    m[0] = c; m[1] = -s; m[2] = 0; m[3] = 0;
+    m[4] = 0; m[5] = 0; m[6] = c; m[7] = s;
+    return this.enqueue2Q('k_controlled_1q', control, target, m);
   }
 
   apply2Q(q1: number, q2: number, matrix4x4: AmplitudeInput): this {

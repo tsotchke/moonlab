@@ -249,49 +249,174 @@ static void herm_expm_unitary(size_t d, const double _Complex* H, double dt,
 }
 
 #if !defined(MOONLAB_OS_USE_ACCELERATE) && !defined(MOONLAB_OS_USE_LAPACKE)
-/* Self-contained economy SVD fallback when LAPACK is unavailable. */
+/* Complex economy Householder QR for tall matrices (m >= n):
+ *   A (m x n, row-major) = Q (m x n, row-major) * R (n x n, col-major).
+ * Used to precondition one-sided Jacobi SVD (Drmac-Veselic QR-Jacobi),
+ * cutting cost from O(sw * m * n^2) to O(m * n^2 + sw * n^3) and improving
+ * orthogonality and reconstruction accuracy to ~1e-15. */
+static int os_qr_econ_householder(size_t m, size_t n, const double _Complex* A,
+                                  double _Complex* Q_row, double _Complex* R_col) {
+    /* Work on column-major copy of A (m x n): col j is at W + j * m */
+    double _Complex* W = (double _Complex*)malloc(m * n * sizeof(double _Complex));
+    double _Complex* tau = (double _Complex*)calloc(n, sizeof(double _Complex));
+    if (!W || !tau) { free(W); free(tau); return -1; }
+
+    for (size_t i = 0; i < m; ++i)
+        for (size_t j = 0; j < n; ++j)
+            W[j * m + i] = A[i * n + j];
+
+    for (size_t k = 0; k < n; ++k) {
+        double _Complex* col_k = &W[k * m];
+        double norm2 = 0.0;
+        for (size_t i = k; i < m; ++i) {
+            norm2 += creal(col_k[i]) * creal(col_k[i]) + cimag(col_k[i]) * cimag(col_k[i]);
+        }
+        double norm = sqrt(norm2);
+        if (norm <= 1e-300) {
+            tau[k] = 0.0;
+            continue;
+        }
+        double _Complex alpha = col_k[k];
+        double abs_alpha = cabs(alpha);
+        double _Complex phase = (abs_alpha > 1e-300) ? (alpha / abs_alpha) : (1.0 + 0.0 * I);
+        double _Complex beta = -phase * norm;
+        double _Complex v0 = alpha - beta;
+        double v0_abs2 = creal(v0) * creal(v0) + cimag(v0) * cimag(v0);
+        if (v0_abs2 <= 1e-300) {
+            tau[k] = 0.0;
+            continue;
+        }
+        /* Store normalized Householder vector v (with v[k] = 1 implicit) below diagonal */
+        double _Complex inv_v0 = 1.0 / v0;
+        double vnorm2 = 1.0;
+        for (size_t i = k + 1u; i < m; ++i) {
+            col_k[i] *= inv_v0;
+            vnorm2 += creal(col_k[i]) * creal(col_k[i]) + cimag(col_k[i]) * cimag(col_k[i]);
+        }
+        col_k[k] = beta;
+        double tau_k = 2.0 / vnorm2;
+        tau[k] = tau_k;
+
+        /* Apply H_k = I - tau_k * v * v^H to trailing columns j = k+1 .. n-1 */
+        for (size_t j = k + 1u; j < n; ++j) {
+            double _Complex* col_j = &W[j * m];
+            double _Complex dot = col_j[k];
+            for (size_t i = k + 1u; i < m; ++i) {
+                dot += conj(col_k[i]) * col_j[i];
+            }
+            double _Complex scale = tau_k * dot;
+            col_j[k] -= scale;
+            for (size_t i = k + 1u; i < m; ++i) {
+                col_j[i] -= scale * col_k[i];
+            }
+        }
+    }
+
+    /* Extract upper-triangular R (n x n, col-major) */
+    memset(R_col, 0, n * n * sizeof(double _Complex));
+    for (size_t j = 0; j < n; ++j) {
+        for (size_t i = 0; i <= j; ++i) {
+            R_col[j * n + i] = W[j * m + i];
+        }
+    }
+
+    /* Accumulate Q (m x n, col-major) = H_0 H_1 ... H_{n-1} [I_n; 0] */
+    double _Complex* Q_col = (double _Complex*)calloc(m * n, sizeof(double _Complex));
+    if (!Q_col) { free(W); free(tau); return -1; }
+    for (size_t j = 0; j < n; ++j) Q_col[j * m + j] = 1.0;
+
+    for (size_t k = n; k-- > 0;) {
+        double tau_k = creal(tau[k]);
+        if (tau_k == 0.0) continue;
+        const double _Complex* vk = &W[k * m];
+        for (size_t j = k; j < n; ++j) {
+            double _Complex* qj = &Q_col[j * m];
+            double _Complex dot = qj[k];
+            for (size_t i = k + 1u; i < m; ++i) {
+                dot += conj(vk[i]) * qj[i];
+            }
+            double _Complex scale = tau_k * dot;
+            qj[k] -= scale;
+            for (size_t i = k + 1u; i < m; ++i) {
+                qj[i] -= scale * vk[i];
+            }
+        }
+    }
+
+    /* Transpose Q_col -> Q_row (m x n, row-major) */
+    for (size_t i = 0; i < m; ++i)
+        for (size_t j = 0; j < n; ++j)
+            Q_row[i * n + j] = Q_col[j * m + i];
+
+    free(Q_col);
+    free(W);
+    free(tau);
+    return 0;
+}
+
+/* Self-contained economy SVD fallback when LAPACK is unavailable.
+ * Uses Householder QR preconditioning + column-major one-sided Jacobi SVD. */
 static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
                                    double _Complex* U_out, double* S_out, double _Complex* Vh_out) {
     /* Assumes m >= n */
-    double _Complex* W = (double _Complex*)malloc(m * n * sizeof(double _Complex));
-    double _Complex* V = (double _Complex*)calloc(n * n, sizeof(double _Complex));
+    int use_qr = (m > n);
+    size_t rows = use_qr ? n : m;
+    double _Complex* Q_row = NULL;
+    double _Complex* W = (double _Complex*)malloc(rows * n * sizeof(double _Complex)); /* col-major [n cols x rows] */
+    double _Complex* V = (double _Complex*)calloc(n * n, sizeof(double _Complex));    /* col-major [n cols x n] */
     if (!W || !V) { free(W); free(V); return -1; }
-    memcpy(W, A, m * n * sizeof(double _Complex));
+
+    if (use_qr) {
+        Q_row = (double _Complex*)malloc(m * n * sizeof(double _Complex));
+        if (!Q_row || os_qr_econ_householder(m, n, A, Q_row, W) != 0) {
+            free(Q_row); free(W); free(V);
+            return -1;
+        }
+    } else {
+        for (size_t i = 0; i < rows; ++i)
+            for (size_t j = 0; j < n; ++j)
+                W[j * rows + i] = A[i * n + j];
+    }
     for (size_t i = 0; i < n; ++i) V[i * n + i] = 1.0;
 
-    const double tol = 1e-14;
-    for (int sw = 0; sw < 40; ++sw) {
+    const double tol = 1e-15;
+    for (int sw = 0; sw < 80; ++sw) {
         int rotated = 0;
         for (size_t i = 0; i < n; ++i) {
+            double _Complex* wi = &W[i * rows];
+            double _Complex* vi = &V[i * n];
             for (size_t j = i + 1u; j < n; ++j) {
+                double _Complex* wj = &W[j * rows];
                 double a = 0.0, b = 0.0;
                 double _Complex c = 0.0;
-                for (size_t r = 0; r < m; ++r) {
-                    double _Complex ai = W[r * n + i], aj = W[r * n + j];
+                for (size_t r = 0; r < rows; ++r) {
+                    double _Complex ai = wi[r], aj = wj[r];
                     a += creal(ai) * creal(ai) + cimag(ai) * cimag(ai);
                     b += creal(aj) * creal(aj) + cimag(aj) * cimag(aj);
                     c += conj(ai) * aj;
                 }
                 double off = cabs(c);
-                if (off < tol * sqrt(a * b + 1e-300)) continue;
+                if (off <= tol * sqrt(a * b) || off <= 1e-300) continue;
                 rotated = 1;
 
-                double zeta = (b - a) / (2.0 * off + 1e-300);
-                double t = -((zeta >= 0.0) ? 1.0 : -1.0) / (fabs(zeta) + sqrt(1.0 + zeta * zeta));
-                double cs = 1.0 / sqrt(1.0 + t * t);
+                double zeta = (b - a) / (2.0 * off);
+                double t = -((zeta >= 0.0) ? 1.0 : -1.0) / (fabs(zeta) + hypot(1.0, zeta));
+                double cs = 1.0 / hypot(1.0, t);
                 double sn = cs * t;
                 double _Complex phase = conj(c) / off;
                 double _Complex sn_c = sn * phase;
+                double _Complex m_sn_cc = -conj(sn_c);
 
-                for (size_t r = 0; r < m; ++r) {
-                    double _Complex ai = W[r * n + i], aj = W[r * n + j];
-                    W[r * n + i] = cs * ai + sn_c * aj;
-                    W[r * n + j] = -conj(sn_c) * ai + cs * aj;
+                for (size_t r = 0; r < rows; ++r) {
+                    double _Complex ai = wi[r], aj = wj[r];
+                    wi[r] = cs * ai + sn_c * aj;
+                    wj[r] = m_sn_cc * ai + cs * aj;
                 }
+                double _Complex* vj = &V[j * n];
                 for (size_t r = 0; r < n; ++r) {
-                    double _Complex vi = V[r * n + i], vj = V[r * n + j];
-                    V[r * n + i] = cs * vi + sn_c * vj;
-                    V[r * n + j] = -conj(sn_c) * vi + cs * vj;
+                    double _Complex v_i = vi[r], v_j = vj[r];
+                    vi[r] = cs * v_i + sn_c * v_j;
+                    vj[r] = m_sn_cc * v_i + cs * v_j;
                 }
             }
         }
@@ -300,43 +425,53 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
 
     double max_sig = 0.0;
     for (size_t j = 0; j < n; ++j) {
+        const double _Complex* wj = &W[j * rows];
         double n2 = 0.0;
-        for (size_t r = 0; r < m; ++r) {
-            double _Complex v = W[r * n + j];
-            n2 += creal(v) * creal(v) + cimag(v) * cimag(v);
+        for (size_t r = 0; r < rows; ++r) {
+            n2 += creal(wj[r]) * creal(wj[r]) + cimag(wj[r]) * cimag(wj[r]);
         }
         S_out[j] = sqrt(n2);
         if (S_out[j] > max_sig) max_sig = S_out[j];
     }
-    double sv_tol = (max_sig * 1e-13 > 1e-15) ? (max_sig * 1e-13) : 1e-15;
+
+    /* Build U_small (rows x n, row-major) with exact zeroing of numerical-zero singular values */
+    double _Complex* U_small = use_qr
+        ? (double _Complex*)malloc(rows * n * sizeof(double _Complex))
+        : U_out;
+    if (!U_small) { free(Q_row); free(W); free(V); return -1; }
+
+    double sv_tol = max_sig * 1e-15;
     for (size_t j = 0; j < n; ++j) {
-        if (S_out[j] > sv_tol) {
+        const double _Complex* wj = &W[j * rows];
+        if (S_out[j] > sv_tol && S_out[j] > 1e-300) {
             double inv = 1.0 / S_out[j];
-            for (size_t r = 0; r < m; ++r) U_out[r * n + j] = W[r * n + j] * inv;
+            for (size_t r = 0; r < rows; ++r) U_small[r * n + j] = wj[r] * inv;
         } else {
-            for (size_t r = 0; r < m; ++r) U_out[r * n + j] = 0.0;
+            S_out[j] = 0.0;
+            for (size_t r = 0; r < rows; ++r) U_small[r * n + j] = 0.0;
         }
     }
-    /* Complete any zero-singular-value U columns via MGS */
-    double _Complex* cand = (double _Complex*)calloc(m, sizeof(double _Complex));
+    /* Complete any zero-singular-value U_small columns via two-pass MGS */
+    double _Complex* cand = (double _Complex*)calloc(rows, sizeof(double _Complex));
     if (cand) {
         for (size_t j = 0; j < n; ++j) {
-            if (S_out[j] > sv_tol) continue;
-            for (size_t e = 0; e < m; ++e) {
-                for (size_t r = 0; r < m; ++r) cand[r] = (r == e) ? 1.0 : 0.0;
+            if (S_out[j] > 0.0) continue;
+            for (size_t e = 0; e < rows; ++e) {
+                for (size_t r = 0; r < rows; ++r) cand[r] = (r == e) ? 1.0 : 0.0;
                 for (int pass = 0; pass < 2; ++pass) {
                     for (size_t c = 0; c < n; ++c) {
-                        if (!(S_out[c] > sv_tol || c < j)) continue;
+                        if (!(S_out[c] > 0.0 || c < j)) continue;
                         double _Complex dot = 0.0;
-                        for (size_t r = 0; r < m; ++r) dot += conj(U_out[r * n + c]) * cand[r];
-                        for (size_t r = 0; r < m; ++r) cand[r] -= dot * U_out[r * n + c];
+                        for (size_t r = 0; r < rows; ++r) dot += conj(U_small[r * n + c]) * cand[r];
+                        for (size_t r = 0; r < rows; ++r) cand[r] -= dot * U_small[r * n + c];
                     }
                 }
                 double n2 = 0.0;
-                for (size_t r = 0; r < m; ++r) n2 += creal(cand[r]) * creal(cand[r]) + cimag(cand[r]) * cimag(cand[r]);
+                for (size_t r = 0; r < rows; ++r)
+                    n2 += creal(cand[r]) * creal(cand[r]) + cimag(cand[r]) * cimag(cand[r]);
                 if (n2 > 1e-16) {
                     double inv = 1.0 / sqrt(n2);
-                    for (size_t r = 0; r < m; ++r) U_out[r * n + j] = cand[r] * inv;
+                    for (size_t r = 0; r < rows; ++r) U_small[r * n + j] = cand[r] * inv;
                     break;
                 }
             }
@@ -344,27 +479,36 @@ static int os_svd_econ_jacobi_tall(size_t m, size_t n, const double _Complex* A,
         free(cand);
     }
 
-    /* Sort singular values descending */
+    /* Sort singular values descending (note V is col-major: col j is V[j * n + r]) */
     for (size_t i = 0; i + 1u < n; ++i) {
         size_t best = i;
         for (size_t j = i + 1u; j < n; ++j) if (S_out[j] > S_out[best]) best = j;
         if (best != i) {
             double ts = S_out[i]; S_out[i] = S_out[best]; S_out[best] = ts;
-            for (size_t r = 0; r < m; ++r) {
-                double _Complex tu = U_out[r * n + i];
-                U_out[r * n + i] = U_out[r * n + best];
-                U_out[r * n + best] = tu;
+            for (size_t r = 0; r < rows; ++r) {
+                double _Complex tu = U_small[r * n + i];
+                U_small[r * n + i] = U_small[r * n + best];
+                U_small[r * n + best] = tu;
             }
             for (size_t r = 0; r < n; ++r) {
-                double _Complex tv = V[r * n + i];
-                V[r * n + i] = V[r * n + best];
-                V[r * n + best] = tv;
+                double _Complex tv = V[i * n + r];
+                V[i * n + r] = V[best * n + r];
+                V[best * n + r] = tv;
             }
         }
     }
+
+    /* Vh_out (n x n, row-major) = V^H: row i, col j is conj(V_col[i * n + j]) */
     for (size_t i = 0; i < n; ++i)
         for (size_t j = 0; j < n; ++j)
-            Vh_out[i * n + j] = conj(V[j * n + i]);
+            Vh_out[i * n + j] = conj(V[i * n + j]);
+
+    if (use_qr) {
+        /* U_out (m x n) = Q_row (m x n) * U_small (n x n) */
+        mat_mul_rect(m, n, n, Q_row, U_small, U_out);
+        free(U_small);
+        free(Q_row);
+    }
 
     free(W);
     free(V);
@@ -1164,12 +1308,47 @@ static int tempo_mps_compress(tempo_mps_site_t* sites, size_t len,
                               size_t* max_chi_used) {
     if (len < 2u) return 0;
 
-    /* Sweep 1: Left-to-Right orthogonalization (pruning numerical zeros < 1e-14*s0) */
+    /* Sweep 1: Left-to-Right orthogonalization */
     for (size_t j = 0; j + 1u < len; ++j) {
         size_t m = sites[j].dl * 4u;
         size_t n = sites[j].dr;
         size_t min_mn = (m < n) ? m : n;
+        size_t next_cols = 4u * sites[j + 1u].dr;
 
+#if !defined(MOONLAB_OS_USE_ACCELERATE) && !defined(MOONLAB_OS_USE_LAPACKE)
+        /* Exact Householder QR left-canonicalization (O(m*n^2), avoids costly Jacobi SVD on Sweep 1) */
+        size_t r = min_mn;
+        double _Complex* new_cur = (double _Complex*)calloc(m * r, sizeof(double _Complex));
+        double _Complex* R = (double _Complex*)malloc(r * n * sizeof(double _Complex));
+        double _Complex* new_nxt = (double _Complex*)malloc(r * next_cols * sizeof(double _Complex));
+        if (!new_cur || !R || !new_nxt) {
+            free(new_cur); free(R); free(new_nxt);
+            return -1;
+        }
+        if (m >= n) {
+            double _Complex* R_col = (double _Complex*)malloc(n * n * sizeof(double _Complex));
+            if (!R_col || os_qr_econ_householder(m, n, sites[j].data, new_cur, R_col) != 0) {
+                free(R_col); free(new_cur); free(R); free(new_nxt);
+                return -1;
+            }
+            for (size_t i = 0; i < n; ++i)
+                for (size_t c = 0; c < n; ++c)
+                    R[i * n + c] = R_col[c * n + i];
+            free(R_col);
+        } else {
+            /* m < n: Q = I_m (already left-isometric), R = sites[j].data (m x n) */
+            for (size_t i = 0; i < m; ++i) new_cur[i * m + i] = 1.0;
+            memcpy(R, sites[j].data, m * n * sizeof(double _Complex));
+        }
+        mat_mul_rect(r, next_cols, n, R, sites[j + 1u].data, new_nxt);
+        free(sites[j].data);
+        sites[j].data = new_cur;
+        sites[j].dr = r;
+        free(sites[j + 1u].data);
+        sites[j + 1u].data = new_nxt;
+        sites[j + 1u].dl = r;
+        free(R);
+#else
         double _Complex* U = (double _Complex*)malloc(m * min_mn * sizeof(double _Complex));
         double* S = (double*)malloc(min_mn * sizeof(double));
         double _Complex* Vh = (double _Complex*)malloc(min_mn * n * sizeof(double _Complex));
@@ -1192,7 +1371,6 @@ static int tempo_mps_compress(tempo_mps_site_t* sites, size_t len,
         double _Complex* new_cur = (double _Complex*)malloc(m * r * sizeof(double _Complex));
         /* R = diag(S[:r]) * Vh[:r, :] (r x n) */
         double _Complex* R = (double _Complex*)malloc(r * n * sizeof(double _Complex));
-        size_t next_cols = 4u * sites[j + 1u].dr;
         double _Complex* new_nxt = (double _Complex*)malloc(r * next_cols * sizeof(double _Complex));
         if (!new_cur || !R || !new_nxt) {
             free(U); free(S); free(Vh); free(new_cur); free(R); free(new_nxt);
@@ -1216,6 +1394,7 @@ static int tempo_mps_compress(tempo_mps_site_t* sites, size_t len,
         sites[j + 1u].dl = r;
 
         free(U); free(S); free(Vh); free(R);
+#endif
     }
 
     /* Sweep 2: Right-to-Left globally optimal SVD truncation */

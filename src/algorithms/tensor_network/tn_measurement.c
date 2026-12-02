@@ -20,10 +20,13 @@
 #include <stdint.h>
 
 // GPU acceleration
-#ifdef __APPLE__
+#if defined(__APPLE__) && defined(QSIM_HAS_METAL) && QSIM_HAS_METAL
 #include "../../optimization/gpu_metal.h"
+#ifndef HAS_METAL
 #define HAS_METAL 1
+#endif
 #else
+#undef HAS_METAL
 #define HAS_METAL 0
 #endif
 

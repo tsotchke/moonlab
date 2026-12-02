@@ -49,8 +49,11 @@ endif()
 message(STATUS "[fuzz] enabling ASan+UBSan+SanitizerCoverage on quantumsim and building fuzz harnesses")
 
 # Sanitizer selection.  address+undefined are the runtime oracles applied
-# to both the library under test and the harnesses.
-set(QSIM_FUZZ_SANITIZE     "address,undefined")
+# to both the library under test and the harnesses.  Override via
+# -DQSIM_FUZZ_SANITIZE=undefined on hosts whose ASan runtime conflicts
+# with the OS loader.
+set(QSIM_FUZZ_SANITIZE "address,undefined" CACHE STRING
+    "Comma-separated sanitizer list for fuzz builds")
 set(QSIM_FUZZ_COMMON_FLAGS -g -O1 -fno-omit-frame-pointer -fno-sanitize-recover=all)
 
 # Optional: also add libFuzzer coverage instrumentation (SanitizerCoverage)

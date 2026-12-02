@@ -161,19 +161,25 @@ fn df_one() -> f32 {
   return f32(atomicLoad(&df_wg_zero) + 1u);
 }
 
-fn df_quick_two_sum(a: f32, b: f32) -> vec2<f32> {
-  let one = df_one();
+fn df_quick_two_sum_1(a: f32, b: f32, one: f32) -> vec2<f32> {
   let s = fma(a, one, b);
   let e = fma(b, one, -fma(s, one, -a));
   return vec2<f32>(s, e);
 }
 
-fn df_two_sum(a: f32, b: f32) -> vec2<f32> {
-  let one = df_one();
+fn df_two_sum_1(a: f32, b: f32, one: f32) -> vec2<f32> {
   let s = fma(a, one, b);
   let v = fma(s, one, -a);
   let e = fma(fma(a, one, -fma(s, one, -v)), one, fma(b, one, -v));
   return vec2<f32>(s, e);
+}
+
+fn df_quick_two_sum(a: f32, b: f32) -> vec2<f32> {
+  return df_quick_two_sum_1(a, b, df_one());
+}
+
+fn df_two_sum(a: f32, b: f32) -> vec2<f32> {
+  return df_two_sum_1(a, b, df_one());
 }
 
 fn df_two_prod(a: f32, b: f32) -> vec2<f32> {
@@ -181,18 +187,31 @@ fn df_two_prod(a: f32, b: f32) -> vec2<f32> {
   return vec2<f32>(p, fma(a, b, -p));
 }
 
-fn df_add(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
-  let one = df_one();
-  let s = df_two_sum(a.x, b.x);
-  let t = df_two_sum(a.y, b.y);
+fn df_add_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
+  let s = df_two_sum_1(a.x, b.x, one);
+  let t = df_two_sum_1(a.y, b.y, one);
   let c = fma(s.y, one, t.x);
-  let v = df_quick_two_sum(s.x, c);
+  let v = df_quick_two_sum_1(s.x, c, one);
   let w = fma(t.y, one, v.y);
-  return df_quick_two_sum(v.x, w);
+  return df_quick_two_sum_1(v.x, w, one);
+}
+
+fn df_sub_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
+  return df_add_1(a, -b, one);
+}
+
+fn df_mul_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
+  let p = df_two_prod(a.x, b.x);
+  let e = fma(a.x, b.y, fma(a.y, b.x, p.y));
+  return df_quick_two_sum_1(p.x, e, one);
+}
+
+fn df_add(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+  return df_add_1(a, b, df_one());
 }
 
 fn df_sub(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
-  return df_add(a, -b);
+  return df_add_1(a, -b, df_one());
 }
 
 fn df_neg(a: vec2<f32>) -> vec2<f32> {
@@ -200,32 +219,32 @@ fn df_neg(a: vec2<f32>) -> vec2<f32> {
 }
 
 fn df_mul(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
-  let p = df_two_prod(a.x, b.x);
-  let e = fma(a.x, b.y, fma(a.y, b.x, p.y));
-  return df_quick_two_sum(p.x, e);
+  return df_mul_1(a, b, df_one());
 }
 
 fn df_div(a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+  let one = df_one();
   let q1 = a.x / b.x;
-  let p1 = df_mul(vec2<f32>(q1, 0.0), b);
-  let r1 = df_sub(a, p1);
+  let p1 = df_mul_1(vec2<f32>(q1, 0.0), b, one);
+  let r1 = df_sub_1(a, p1, one);
   let q2 = r1.x / b.x;
-  let p2 = df_mul(vec2<f32>(q2, 0.0), b);
-  let r2 = df_sub(r1, p2);
+  let p2 = df_mul_1(vec2<f32>(q2, 0.0), b, one);
+  let r2 = df_sub_1(r1, p2, one);
   let q3 = r2.x / b.x;
-  let q12 = df_quick_two_sum(q1, q2);
-  return df_add(q12, vec2<f32>(q3, 0.0));
+  let q12 = df_quick_two_sum_1(q1, q2, one);
+  return df_add_1(q12, vec2<f32>(q3, 0.0), one);
 }
 
 fn df_sqrt(a: vec2<f32>) -> vec2<f32> {
   if (a.x <= 0.0) {
     return vec2<f32>(0.0, 0.0);
   }
+  let one = df_one();
   let x0 = sqrt(a.x);
   let x0_sq = df_two_prod(x0, x0);
-  let diff = df_sub(a, x0_sq);
+  let diff = df_sub_1(a, x0_sq, one);
   let corr = diff.x / (2.0 * x0);
-  return df_quick_two_sum(x0, corr);
+  return df_quick_two_sum_1(x0, corr, one);
 }
 
 fn r_zero() -> vec2<f32> {
@@ -253,14 +272,16 @@ fn c_zero() -> vec4<f32> {
 }
 
 fn c_add(a: vec4<f32>, b: vec4<f32>) -> vec4<f32> {
-  let re = df_add(a.xy, b.xy);
-  let im = df_add(a.zw, b.zw);
+  let one = df_one();
+  let re = df_add_1(a.xy, b.xy, one);
+  let im = df_add_1(a.zw, b.zw, one);
   return vec4<f32>(re.x, re.y, im.x, im.y);
 }
 
 fn c_sub(a: vec4<f32>, b: vec4<f32>) -> vec4<f32> {
-  let re = df_sub(a.xy, b.xy);
-  let im = df_sub(a.zw, b.zw);
+  let one = df_one();
+  let re = df_sub_1(a.xy, b.xy, one);
+  let im = df_sub_1(a.zw, b.zw, one);
   return vec4<f32>(re.x, re.y, im.x, im.y);
 }
 
@@ -273,12 +294,13 @@ fn c_conj(a: vec4<f32>) -> vec4<f32> {
 }
 
 fn c_mul(a: vec4<f32>, b: vec4<f32>) -> vec4<f32> {
-  let ar_br = df_mul(a.xy, b.xy);
-  let ai_bi = df_mul(a.zw, b.zw);
-  let ar_bi = df_mul(a.xy, b.zw);
-  let ai_br = df_mul(a.zw, b.xy);
-  let re = df_sub(ar_br, ai_bi);
-  let im = df_add(ar_bi, ai_br);
+  let one = df_one();
+  let ar_br = df_mul_1(a.xy, b.xy, one);
+  let ai_bi = df_mul_1(a.zw, b.zw, one);
+  let ar_bi = df_mul_1(a.xy, b.zw, one);
+  let ai_br = df_mul_1(a.zw, b.xy, one);
+  let re = df_sub_1(ar_br, ai_bi, one);
+  let im = df_add_1(ar_bi, ai_br, one);
   return vec4<f32>(re.x, re.y, im.x, im.y);
 }
 
@@ -291,13 +313,15 @@ fn c_mul_neg_i(a: vec4<f32>) -> vec4<f32> {
 }
 
 fn c_scale(a: vec4<f32>, s: vec2<f32>) -> vec4<f32> {
-  let re = df_mul(a.xy, s);
-  let im = df_mul(a.zw, s);
+  let one = df_one();
+  let re = df_mul_1(a.xy, s, one);
+  let im = df_mul_1(a.zw, s, one);
   return vec4<f32>(re.x, re.y, im.x, im.y);
 }
 
 fn c_norm_sq(a: vec4<f32>) -> vec2<f32> {
-  return df_add(df_mul(a.xy, a.xy), df_mul(a.zw, a.zw));
+  let one = df_one();
+  return df_add_1(df_mul_1(a.xy, a.xy, one), df_mul_1(a.zw, a.zw, one), one);
 }
 
 fn c_inner(a: vec4<f32>, b: vec4<f32>) -> vec4<f32> {

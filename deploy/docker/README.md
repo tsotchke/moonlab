@@ -1,4 +1,4 @@
-# Moonlab v1.2.1 Production Stack (Docker)
+# Moonlab v1.2.1 production stack (Docker)
 
 The Docker Compose stack runs the following services:
 

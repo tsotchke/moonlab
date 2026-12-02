@@ -37,9 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `src/qec/dem_graph.h`).** Harvested exact Sparse-Blossom minimum-weight
   perfect matching decoder integrated with Stim circuit and detector-error-model
   interchange.
-- **WebGPU double-double (`df64`) WGSL kernels.** Adds high-precision
-  double-double emulation for WebGPU gate execution, verified on physical Metal
-  Dawn hardware (27 of 27 tests passing across three consecutive runs).
+- **WebGPU double-double (`df64`) WGSL kernels (`bindings/javascript/packages/webgpu/`).**
+  Adds high-precision double-double emulation for WebGPU gate execution with
+  hoisted constant helpers, single-pass command flushing, and zero-allocation
+  controlled-gate scratch buffers. Verified on physical Metal Dawn hardware
+  (31 of 31 tests passing, 5.36x speedup at 16 qubits, 52.8 billion
+  amplitudes/s at 22 qubits, and `3.43e-16` 16-qubit QFT/IQFT error).
 - **Control-plane QRNG verb (wire v1.2).** `QRNG <nbytes>\n` (1..4096 bytes,
   canonical decimal) returns conditioned output from the release QRNG path,
   `moonlab_qrng_bytes` (health-tested, SHAKE256-conditioned, Bell-epoch
@@ -88,6 +91,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`src/quantum/noise.h`, `src/quantum/gates.h`).** Harvested single-pass
   amplitude damping and duplicate subsystem index rejection.
 - **Differential oracle MPI linkage (`tests/differential/CMakeLists.txt`).**
+- **Discrete-GPU CUDA memory allocation, warp-shuffle reductions, and
+  zero-divergence gates (`src/backends/cuda_statevec.cu`).** Replaced
+  `cudaMallocManaged` with VRAM-resident `cudaMalloc` and `cudaMemcpyAsync` on
+  discrete GPUs (retaining unified memory on integrated Tegra SoCs), rewrote
+  `k_apply_cnot` (`dim/4` threads) and `k_apply_fredkin` (`dim/8` threads) to
+  eliminate warp divergence, replaced per-call managed reduction allocations
+  with grid-stride warp-shuffle reductions using an 8 KB pre-allocated buffer,
+  and added qubit-mask bounds validation to `mcx` and `mcz`. Verified on
+  GeForce RTX 3090 (50x faster 1 GiB state creation, 842.1 GB/s Hadamard
+  bandwidth, `4.44e-16` parity against CPU `fp64`).
+- **No-LAPACK MPS-TEMPO SVD/QR accuracy (`src/algorithms/dynamics/open_systems.c`).**
+  Replaced the unpreconditioned fallback SVD with Drmac-Veselic complex economy
+  Householder QR and preconditioned Jacobi SVD plus exact QR Sweep-1
+  canonicalization, reducing no-LAPACK K=16 Hermiticity error 410x (from
+  `3.34e-11` to `8.14e-14`) and resolving the Windows x64 `unit_wave1_perf_tn`
+  failure (passing in 32.07 s).
+- **Non-dense adaptive router finite-input validation
+  (`src/backends/nondense/adaptive_router.c`).** Rejected NaN and Inf gate
+  matrix entries and rotation angles with `MOONLAB_ND_ERR_INVALID` before state
+  mutation.
+- **macOS `QSIM_ENABLE_METAL=OFF` tensor-network build guards
+  (`src/algorithms/tensor_network/tensor.c`, `tn_gates.c`,
+  `tn_measurement.c`).** Gated Metal calls on `QSIM_HAS_METAL` rather than
+  `__APPLE__`, unblocking `abi_boundary_fuzz` on macOS.
+- **Adversarial limits and fuzzing coverage
+  (`tests/unit/test_adversarial_v140_limits.c`,
+  `bindings/javascript/packages/webgpu/src/__tests__/stress-df64.test.ts`,
+  `tests/fuzz/CMakeLists.txt`).** Added K0-K5 and D11 adversarial physics and
+  numerical stress suites plus a 90 s parallel 14-target libFuzzer+UBSan soak
+  on Apple M5 Pro (285.5 million executions, zero crashes, zero UB).
   Linked `MPI::MPI_C` in both standalone and in-tree branches when
   `QSIM_ENABLE_MPI=ON`.
 - **Release gate test discovery and stream routing

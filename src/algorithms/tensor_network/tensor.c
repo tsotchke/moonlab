@@ -26,8 +26,15 @@
 #define HAS_BLAS 1
 #define HAS_CBLAS 1
 #define HAS_LAPACK 1
+#if defined(QSIM_HAS_METAL) && QSIM_HAS_METAL
 #include "../../optimization/gpu_metal.h"
+#ifndef HAS_METAL
 #define HAS_METAL 1
+#endif
+#else
+#undef HAS_METAL
+#define HAS_METAL 0
+#endif
 #elif defined(QSIM_HAS_CLAPACK)
 // CLAPACK provides f2c LAPACK interface (avoid conflict with <complex.h> macro)
 #pragma push_macro("complex")

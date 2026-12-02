@@ -180,6 +180,12 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_wave2_domains_physics COMMAND test_wave2_domains_physics)
     set_tests_properties(unit_wave2_domains_physics PROPERTIES LABELS "domains;physics;wave2")
 
+    # v1.4.0 Adversarial Physics & Math Limit Suite (K0-K5, D11)
+    add_executable(test_adversarial_v140_limits tests/unit/test_adversarial_v140_limits.c)
+    target_link_libraries(test_adversarial_v140_limits PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_adversarial_v140_limits COMMAND test_adversarial_v140_limits)
+    set_tests_properties(unit_adversarial_v140_limits PROPERTIES LABELS "adversarial;v140")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

@@ -185,10 +185,17 @@ moonlab_nd_status_t moonlab_nd_get_amplitude(moonlab_nd_state_t* s, const moonla
     return s->vt->get_amplitude(s->impl, basis, out);
 }
 
+static inline bool nd_c_isfinite(double _Complex z) {
+    return isfinite(creal(z)) && isfinite(cimag(z));
+}
+
 moonlab_nd_status_t moonlab_nd_apply_1q(moonlab_nd_state_t* s, size_t q,
                                         double _Complex u00, double _Complex u01,
                                         double _Complex u10, double _Complex u11) {
-    if (!s) return MOONLAB_ND_ERR_INVALID;
+    if (!s || !nd_c_isfinite(u00) || !nd_c_isfinite(u01) ||
+        !nd_c_isfinite(u10) || !nd_c_isfinite(u11)) {
+        return MOONLAB_ND_ERR_INVALID;
+    }
     moonlab_nd_status_t st = s->vt->apply_1q(s->impl, q, u00, u01, u10, u11);
     if (st == MOONLAB_ND_ERR_SECTOR_VIOLATION && s->adaptive) {
         st = router_migrate_to(s, MOONLAB_STATE_REP_SPARSE);
@@ -200,6 +207,9 @@ moonlab_nd_status_t moonlab_nd_apply_1q(moonlab_nd_state_t* s, size_t q,
 
 moonlab_nd_status_t moonlab_nd_apply_2q(moonlab_nd_state_t* s, size_t q0, size_t q1, const double _Complex u4[16]) {
     if (!s || !u4) return MOONLAB_ND_ERR_INVALID;
+    for (size_t i = 0; i < 16u; ++i) {
+        if (!nd_c_isfinite(u4[i])) return MOONLAB_ND_ERR_INVALID;
+    }
     moonlab_nd_status_t st = s->vt->apply_2q(s->impl, q0, q1, u4);
     if (st == MOONLAB_ND_ERR_SECTOR_VIOLATION && s->adaptive) {
         st = router_migrate_to(s, MOONLAB_STATE_REP_SPARSE);
@@ -235,14 +245,17 @@ moonlab_nd_status_t moonlab_nd_apply_t(moonlab_nd_state_t* s, size_t q) {
     return moonlab_nd_apply_1q(s, q, 1, 0, 0, inv + inv * I);
 }
 moonlab_nd_status_t moonlab_nd_apply_rx(moonlab_nd_state_t* s, size_t q, double th) {
+    if (!isfinite(th)) return MOONLAB_ND_ERR_INVALID;
     double c = cos(0.5 * th), sn = sin(0.5 * th);
     return moonlab_nd_apply_1q(s, q, c, -sn * I, -sn * I, c);
 }
 moonlab_nd_status_t moonlab_nd_apply_ry(moonlab_nd_state_t* s, size_t q, double th) {
+    if (!isfinite(th)) return MOONLAB_ND_ERR_INVALID;
     double c = cos(0.5 * th), sn = sin(0.5 * th);
     return moonlab_nd_apply_1q(s, q, c, -sn, sn, c);
 }
 moonlab_nd_status_t moonlab_nd_apply_rz(moonlab_nd_state_t* s, size_t q, double th) {
+    if (!isfinite(th)) return MOONLAB_ND_ERR_INVALID;
     double c = cos(0.5 * th), sn = sin(0.5 * th);
     return moonlab_nd_apply_1q(s, q, c - sn * I, 0, 0, c + sn * I);
 }
@@ -265,6 +278,7 @@ moonlab_nd_status_t moonlab_nd_apply_swap(moonlab_nd_state_t* s, size_t q0, size
     return moonlab_nd_apply_2q(s, q0, q1, u);
 }
 moonlab_nd_status_t moonlab_nd_apply_givens(moonlab_nd_state_t* s, size_t q0, size_t q1, double th) {
+    if (!isfinite(th)) return MOONLAB_ND_ERR_INVALID;
     double c = cos(th), sn = sin(th);
     const double _Complex u[16] = {
         1,0,0,0,  0,c,-sn,0,  0,sn,c,0,  0,0,0,1

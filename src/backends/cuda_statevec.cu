@@ -36,10 +36,16 @@
 
 /* ---------- internal types ---------- */
 
+#define MOONLAB_CUDA_REDUCE_THREADS 256
+#define MOONLAB_CUDA_REDUCE_MAX_BLOCKS 1024
+
 struct moonlab_cuda_state {
     uint32_t        n_qubits;
     uint64_t        dim;
-    double2        *amps;       /* unified-memory state vector */
+    double2        *amps;       /* device VRAM (discrete) or unified memory (Tegra) */
+    double         *d_reduce;   /* pre-allocated reduction scratch (<= 1024 doubles) */
+    double         *h_reduce;   /* host reduction scratch (<= 1024 doubles) */
+    int             is_managed; /* 1 on integrated/Tegra SoCs, 0 on discrete PCIe GPUs */
     cudaStream_t    stream;
 };
 
@@ -108,31 +114,29 @@ __global__ void k_apply_1q(double2 * __restrict__ amps,
 }
 
 /* CNOT(control, target): swap entries where control=1 differ in
- * target.  Each thread handles ONE pair (i0, i1) defined the same
- * way as in k_apply_1q but additionally requires the `control` bit
- * to be 1.  Half of the pairs are skipped (control=0). */
+ * target.  Launches exactly dim/4 threads (one per active swap pair)
+ * using 2-bit insertion at lo=min(control,target), hi=max(control,target).
+ * Zero skipped threads, zero warp divergence, 2x fewer blocks. */
 __global__ void k_apply_cnot(double2 * __restrict__ amps,
                              uint64_t              dim,
-                             uint32_t              control,
-                             uint32_t              target)
+                             uint32_t              lo,
+                             uint32_t              hi,
+                             uint64_t              ctrl_bit,
+                             uint64_t              tgt_bit)
 {
-    uint64_t pair = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
+    uint64_t quad = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
                   +  (uint64_t)threadIdx.x;
-    uint64_t n_pairs = dim >> 1;
-    if (pair >= n_pairs) return;
+    uint64_t n_quads = dim >> 2;
+    if (quad >= n_quads) return;
 
-    uint64_t mask_lo = ((uint64_t)1 << target) - 1ULL;
-    uint64_t low  = pair & mask_lo;
-    uint64_t high = pair >> target;
-    uint64_t i0   = (high << (target + 1)) | low;
-    uint64_t i1   = i0 | ((uint64_t)1 << target);
+    uint64_t mask_lo  = ((uint64_t)1 << lo) - 1ULL;
+    uint64_t mask_mid = (((uint64_t)1 << (hi - 1)) - 1ULL) & ~mask_lo;
+    uint64_t a = quad & mask_lo;
+    uint64_t b = (quad >> lo) & (mask_mid >> lo);
+    uint64_t c = quad >> (hi - 1);
 
-    /* Only swap when control bit is 1 in BOTH i0 and i1.  If
-     * control == target it's impossible -- guard at API level.
-     * control bit is the same in i0 and i1 because they differ only
-     * in `target`. */
-    uint64_t ctrl_bit = ((uint64_t)1 << control);
-    if ((i0 & ctrl_bit) == 0) return;
+    uint64_t i0 = a | (b << (lo + 1)) | (c << (hi + 1)) | ctrl_bit;
+    uint64_t i1 = i0 | tgt_bit;
 
     double2 tmp = amps[i0];
     amps[i0] = amps[i1];
@@ -204,64 +208,79 @@ __global__ void k_apply_2q(double2 * __restrict__ amps,
     }
 }
 
-/* P(qubit=1) via per-block sum of |amps[k]|^2 for k with the
- * target bit set, followed by a host-side accumulate.  We write
- * one partial sum per block to a small scratch buffer.  This is
- * not the fastest reduction (atomicAdd on double would be lower
- * launch overhead) but is correct and portable across cc 6.0+. */
+/* Grid-stride + warp-shuffle reduction for P(qubit=1).
+ * Bounded to <= MOONLAB_CUDA_REDUCE_MAX_BLOCKS (1024) partial sums so
+ * high-qubit states (e.g. 30q = 16 GiB) require only 8 KB scratch. */
+__device__ static inline double warp_reduce_sum(double val)
+{
+    for (int offset = 16; offset > 0; offset >>= 1) {
+        val += __shfl_down_sync(0xffffffffu, val, offset);
+    }
+    return val;
+}
+
 __global__ void k_prob_z(const double2 * __restrict__ amps,
                          uint64_t                    dim,
                          uint32_t                    target,
                          double        * __restrict__ block_partials)
 {
-    __shared__ double sdata[256];
-    uint64_t pair = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
-                  +  (uint64_t)threadIdx.x;
+    __shared__ double warp_sums[MOONLAB_CUDA_REDUCE_THREADS / 32];
     uint64_t n_pairs = dim >> 1;
+    uint64_t stride  = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
+    uint64_t mask_lo = ((uint64_t)1 << target) - 1ULL;
+    uint64_t tgt_bit = (uint64_t)1 << target;
 
     double local = 0.0;
-    if (pair < n_pairs) {
-        uint64_t mask_lo = ((uint64_t)1 << target) - 1ULL;
+    for (uint64_t pair = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         pair < n_pairs;
+         pair += stride) {
         uint64_t low  = pair & mask_lo;
         uint64_t high = pair >> target;
-        uint64_t i1   = (high << (target + 1)) | low | ((uint64_t)1 << target);
+        uint64_t i1   = (high << (target + 1)) | low | tgt_bit;
         double2 a = amps[i1];
-        local = a.x * a.x + a.y * a.y;
+        local += a.x * a.x + a.y * a.y;
     }
-    sdata[threadIdx.x] = local;
+
+    int lane = threadIdx.x & 31;
+    int warp = threadIdx.x >> 5;
+    local = warp_reduce_sum(local);
+    if (lane == 0) warp_sums[warp] = local;
     __syncthreads();
 
-    for (int s = blockDim.x / 2; s > 0; s >>= 1) {
-        if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];
-        __syncthreads();
+    if (warp == 0) {
+        double v = (lane < (MOONLAB_CUDA_REDUCE_THREADS / 32)) ? warp_sums[lane] : 0.0;
+        v = warp_reduce_sum(v);
+        if (lane == 0) block_partials[blockIdx.x] = v;
     }
-    if (threadIdx.x == 0) block_partials[blockIdx.x] = sdata[0];
 }
 
-/* Total state norm via same reduction pattern.  Each thread
- * sums one amplitude's squared magnitude; per-block reduce; host
- * accumulates the block partials. */
+/* Grid-stride + warp-shuffle reduction for total state norm. */
 __global__ void k_norm(const double2 * __restrict__ amps,
                        uint64_t                    dim,
                        double        * __restrict__ block_partials)
 {
-    __shared__ double sdata[256];
-    uint64_t k = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
-              +  (uint64_t)threadIdx.x;
+    __shared__ double warp_sums[MOONLAB_CUDA_REDUCE_THREADS / 32];
+    uint64_t stride = (uint64_t)gridDim.x * (uint64_t)blockDim.x;
 
     double local = 0.0;
-    if (k < dim) {
+    for (uint64_t k = (uint64_t)blockIdx.x * (uint64_t)blockDim.x + (uint64_t)threadIdx.x;
+         k < dim;
+         k += stride) {
         double2 a = amps[k];
-        local = a.x * a.x + a.y * a.y;
+        local += a.x * a.x + a.y * a.y;
     }
-    sdata[threadIdx.x] = local;
+
+    int lane = threadIdx.x & 31;
+    int warp = threadIdx.x >> 5;
+    local = warp_reduce_sum(local);
+    if (lane == 0) warp_sums[warp] = local;
     __syncthreads();
 
-    for (int s = blockDim.x / 2; s > 0; s >>= 1) {
-        if (threadIdx.x < s) sdata[threadIdx.x] += sdata[threadIdx.x + s];
-        __syncthreads();
+    if (warp == 0) {
+        double v = (lane < (MOONLAB_CUDA_REDUCE_THREADS / 32)) ? warp_sums[lane] : 0.0;
+        v = warp_reduce_sum(v);
+        if (lane == 0) block_partials[blockIdx.x] = v;
     }
-    if (threadIdx.x == 0) block_partials[blockIdx.x] = sdata[0];
 }
 
 /* Fast-path Pauli-X: swap the two halves of each (target=0,
@@ -363,28 +382,36 @@ __global__ void k_apply_mcz(double2 * __restrict__ amps,
 }
 
 /* Fredkin (CSWAP): when control bit is 1, swap target1 and target2
- * bits.  Each thread handles one pair of amplitudes whose indices
- * differ only in (target1, target2) -- specifically (target1=0,
- * target2=1) <-> (target1=1, target2=0).  When the control bit is
- * 0, no swap (identity).  When control is 1 AND (t1, t2) bits are
- * (0, 1) or (1, 0), the two indices swap. */
+ * bits.  Launches exactly dim/8 threads using 3-bit insertion at
+ * sorted bit positions (b0 < b1 < b2).  8x fewer blocks, zero warp
+ * divergence. */
 __global__ void k_apply_fredkin(double2 * __restrict__ amps,
                                  uint64_t              dim,
-                                 uint32_t              control,
-                                 uint32_t              t1,
-                                 uint32_t              t2)
+                                 uint32_t              b0,
+                                 uint32_t              b1,
+                                 uint32_t              b2,
+                                 uint64_t              ctrl_bit,
+                                 uint64_t              t1_bit,
+                                 uint64_t              t2_bit)
 {
-    uint64_t k = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
-              +  (uint64_t)threadIdx.x;
-    if (k >= dim) return;
-    /* Only do the swap once per pair: act when target1 bit = 0 AND
-     * target2 bit = 1, swap amps[k] with amps[k ^ (1<<t1) ^ (1<<t2)]. */
-    uint64_t t1_bit = ((uint64_t)1 << t1);
-    uint64_t t2_bit = ((uint64_t)1 << t2);
-    if ((k & t1_bit) || !(k & t2_bit)) return;
-    if (!((k >> control) & 1)) return;
+    uint64_t oct = (uint64_t)blockIdx.x * (uint64_t)blockDim.x
+                 +  (uint64_t)threadIdx.x;
+    uint64_t n_octs = dim >> 3;
+    if (oct >= n_octs) return;
 
-    uint64_t k_swap = (k & ~t2_bit) | t1_bit;
+    uint64_t m0 = ((uint64_t)1 << b0) - 1ULL;
+    uint64_t m1 = (((uint64_t)1 << (b1 - 1)) - 1ULL) & ~m0;
+    uint64_t m2 = (((uint64_t)1 << (b2 - 2)) - 1ULL) & ~(m0 | m1);
+
+    uint64_t p0 = oct & m0;
+    uint64_t p1 = (oct & m1) << 1;
+    uint64_t p2 = (oct & m2) << 2;
+    uint64_t p3 = (oct >> (b2 - 2)) << (b2 + 1);
+
+    uint64_t base   = p0 | p1 | p2 | p3 | ctrl_bit;
+    uint64_t k      = base | t2_bit;
+    uint64_t k_swap = base | t1_bit;
+
     double2 tmp = amps[k];
     amps[k] = amps[k_swap];
     amps[k_swap] = tmp;
@@ -452,29 +479,69 @@ moonlab_cuda_state_create(uint32_t n_qubits, moonlab_cuda_state_t **out_state)
     cudaError_t e = cudaGetDeviceCount(&n_dev);
     if (e != cudaSuccess || n_dev <= 0) return MOONLAB_CUDA_ERR_NO_DEVICE;
 
+    int cur_dev = 0;
+    if (cudaGetDevice(&cur_dev) != cudaSuccess) cur_dev = 0;
+    cudaDeviceProp props;
+    int is_integrated = 0;
+    if (cudaGetDeviceProperties(&props, cur_dev) == cudaSuccess) {
+        is_integrated = props.integrated ? 1 : 0;
+    }
+
     moonlab_cuda_state_t *s = (moonlab_cuda_state_t *)calloc(1, sizeof(*s));
     if (!s) return MOONLAB_CUDA_ERR_OUT_OF_MEMORY;
-    s->n_qubits = n_qubits;
-    s->dim      = (uint64_t)1 << n_qubits;
+    s->n_qubits   = n_qubits;
+    s->dim        = (uint64_t)1 << n_qubits;
+    s->is_managed = is_integrated;
 
     size_t bytes = (size_t)s->dim * sizeof(double2);
-    if (cudaMallocManaged(&s->amps, bytes) != cudaSuccess) {
+    cudaError_t alloc_err = is_integrated
+        ? cudaMallocManaged(&s->amps, bytes)
+        : cudaMalloc(&s->amps, bytes);
+    if (alloc_err != cudaSuccess) {
         free(s);
         return MOONLAB_CUDA_ERR_OUT_OF_MEMORY;
     }
+
+    size_t red_bytes = (size_t)MOONLAB_CUDA_REDUCE_MAX_BLOCKS * sizeof(double);
+    cudaError_t red_err = is_integrated
+        ? cudaMallocManaged(&s->d_reduce, red_bytes)
+        : cudaMalloc(&s->d_reduce, red_bytes);
+    if (red_err != cudaSuccess) {
+        cudaFree(s->amps);
+        free(s);
+        return MOONLAB_CUDA_ERR_OUT_OF_MEMORY;
+    }
+    if (!is_integrated) {
+        s->h_reduce = (double *)malloc(red_bytes);
+        if (!s->h_reduce) {
+            cudaFree(s->d_reduce);
+            cudaFree(s->amps);
+            free(s);
+            return MOONLAB_CUDA_ERR_OUT_OF_MEMORY;
+        }
+    }
+
     if (cudaStreamCreate(&s->stream) != cudaSuccess) {
+        free(s->h_reduce);
+        cudaFree(s->d_reduce);
         cudaFree(s->amps);
         free(s);
         return MOONLAB_CUDA_ERR_DRIVER;
     }
 
-    /* Init to |0...0>: a[0] = 1+0i, all others 0.  cudaMemset
-     * zeros the whole buffer; then set the first element from
-     * host (unified mem: just a pointer write). */
-    cudaMemsetAsync(s->amps, 0, bytes, s->stream);
-    cudaStreamSynchronize(s->stream);
-    s->amps[0].x = 1.0;
-    s->amps[0].y = 0.0;
+    /* Init to |0...0>: zero entire VRAM buffer asynchronously, then
+     * write only element 0 (16 bytes) so discrete GPUs never fault
+     * managed pages over PCIe. */
+    CUDA_TRY(cudaMemsetAsync(s->amps, 0, bytes, s->stream));
+    double2 one = { 1.0, 0.0 };
+    if (is_integrated) {
+        CUDA_TRY(cudaStreamSynchronize(s->stream));
+        s->amps[0] = one;
+    } else {
+        CUDA_TRY(cudaMemcpyAsync(s->amps, &one, sizeof(double2),
+                                 cudaMemcpyHostToDevice, s->stream));
+        CUDA_TRY(cudaStreamSynchronize(s->stream));
+    }
 
     *out_state = s;
     return MOONLAB_CUDA_OK;
@@ -484,8 +551,10 @@ extern "C"
 void moonlab_cuda_state_free(moonlab_cuda_state_t *state)
 {
     if (!state) return;
-    if (state->amps)   cudaFree(state->amps);
-    if (state->stream) cudaStreamDestroy(state->stream);
+    if (state->amps)     cudaFree(state->amps);
+    if (state->d_reduce) cudaFree(state->d_reduce);
+    if (state->h_reduce) free(state->h_reduce);
+    if (state->stream)   cudaStreamDestroy(state->stream);
     free(state);
 }
 
@@ -540,15 +609,20 @@ moonlab_cuda_apply_cnot(moonlab_cuda_state_t *state,
         return MOONLAB_CUDA_ERR_INVALID_QUBIT;
     if (control == target) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
 
-    uint64_t n_pairs = state->dim >> 1;
+    uint32_t lo = (control < target) ? control : target;
+    uint32_t hi = (control < target) ? target  : control;
+    uint64_t ctrl_bit = (uint64_t)1 << control;
+    uint64_t tgt_bit  = (uint64_t)1 << target;
+
+    uint64_t n_quads = state->dim >> 2;
     int  threads = 256;
-    uint64_t blocks_u = (n_pairs + threads - 1) / threads;
+    uint64_t blocks_u = (n_quads + threads - 1) / threads;
     if (blocks_u > (uint64_t)2147483647ULL) blocks_u = 2147483647ULL;
     int blocks = (int)blocks_u;
     if (blocks < 1) blocks = 1;
 
     k_apply_cnot<<<blocks, threads, 0, state->stream>>>(
-        state->amps, state->dim, control, target);
+        state->amps, state->dim, lo, hi, ctrl_bit, tgt_bit);
     CUDA_TRY(cudaGetLastError());
     return MOONLAB_CUDA_OK;
 }
@@ -559,12 +633,15 @@ moonlab_cuda_state_copy_to_host(const moonlab_cuda_state_t *state,
                                 double *out)
 {
     if (!state || !out) return MOONLAB_CUDA_ERR_NUM_QUBITS;
-    CUDA_TRY(cudaStreamSynchronize(state->stream));
-    /* On Tegra this is a plain memcpy from already-host-visible
-     * pages.  On discrete it triggers a managed-memory copy via
-     * the driver.  Either way, single API. */
     size_t bytes = (size_t)state->dim * sizeof(double2);
-    memcpy(out, state->amps, bytes);
+    if (state->is_managed) {
+        CUDA_TRY(cudaStreamSynchronize(state->stream));
+        memcpy(out, state->amps, bytes);
+    } else {
+        CUDA_TRY(cudaMemcpyAsync(out, state->amps, bytes,
+                                 cudaMemcpyDeviceToHost, state->stream));
+        CUDA_TRY(cudaStreamSynchronize(state->stream));
+    }
     return MOONLAB_CUDA_OK;
 }
 
@@ -574,13 +651,15 @@ moonlab_cuda_state_copy_from_host(moonlab_cuda_state_t *state,
                                   const double *in)
 {
     if (!state || !in) return MOONLAB_CUDA_ERR_NUM_QUBITS;
-    /* Same symmetry as copy_to_host: on managed memory both Tegra
-     * and discrete just see this as memcpy + lazy migration on
-     * next kernel launch.  We stream-sync first to make sure no
-     * in-flight kernel is reading the buffer when we overwrite. */
-    CUDA_TRY(cudaStreamSynchronize(state->stream));
     size_t bytes = (size_t)state->dim * sizeof(double2);
-    memcpy(state->amps, in, bytes);
+    if (state->is_managed) {
+        CUDA_TRY(cudaStreamSynchronize(state->stream));
+        memcpy(state->amps, in, bytes);
+    } else {
+        CUDA_TRY(cudaMemcpyAsync(state->amps, in, bytes,
+                                 cudaMemcpyHostToDevice, state->stream));
+        CUDA_TRY(cudaStreamSynchronize(state->stream));
+    }
     return MOONLAB_CUDA_OK;
 }
 
@@ -696,24 +775,29 @@ moonlab_cuda_prob_z(const moonlab_cuda_state_t *state,
     if (target >= state->n_qubits) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
 
     uint64_t n_pairs = state->dim >> 1;
-    int  threads = 256;
+    int  threads = MOONLAB_CUDA_REDUCE_THREADS;
     uint64_t blocks_u = (n_pairs + threads - 1) / threads;
-    if (blocks_u > (uint64_t)2147483647ULL) blocks_u = 2147483647ULL;
+    if (blocks_u > (uint64_t)MOONLAB_CUDA_REDUCE_MAX_BLOCKS) {
+        blocks_u = (uint64_t)MOONLAB_CUDA_REDUCE_MAX_BLOCKS;
+    }
     int blocks = (int)blocks_u;
     if (blocks < 1) blocks = 1;
 
-    double *partials = NULL;
-    CUDA_TRY(cudaMallocManaged(&partials, (size_t)blocks * sizeof(double)));
-    cudaMemsetAsync(partials, 0, (size_t)blocks * sizeof(double), state->stream);
-
     k_prob_z<<<blocks, threads, 0, state->stream>>>(
-        state->amps, state->dim, target, partials);
+        state->amps, state->dim, target, state->d_reduce);
     CUDA_TRY(cudaGetLastError());
+
+    const double *src = state->d_reduce;
+    if (!state->is_managed) {
+        CUDA_TRY(cudaMemcpyAsync(state->h_reduce, state->d_reduce,
+                                 (size_t)blocks * sizeof(double),
+                                 cudaMemcpyDeviceToHost, state->stream));
+        src = state->h_reduce;
+    }
     CUDA_TRY(cudaStreamSynchronize(state->stream));
 
     double sum = 0.0;
-    for (int i = 0; i < blocks; i++) sum += partials[i];
-    cudaFree(partials);
+    for (int i = 0; i < blocks; i++) sum += src[i];
     *out_prob = sum;
     return MOONLAB_CUDA_OK;
 }
@@ -724,24 +808,29 @@ moonlab_cuda_norm(const moonlab_cuda_state_t *state, double *out_norm)
 {
     if (!state || !out_norm) return MOONLAB_CUDA_ERR_NUM_QUBITS;
 
-    int  threads = 256;
+    int  threads = MOONLAB_CUDA_REDUCE_THREADS;
     uint64_t blocks_u = (state->dim + threads - 1) / threads;
-    if (blocks_u > (uint64_t)2147483647ULL) blocks_u = 2147483647ULL;
+    if (blocks_u > (uint64_t)MOONLAB_CUDA_REDUCE_MAX_BLOCKS) {
+        blocks_u = (uint64_t)MOONLAB_CUDA_REDUCE_MAX_BLOCKS;
+    }
     int blocks = (int)blocks_u;
     if (blocks < 1) blocks = 1;
 
-    double *partials = NULL;
-    CUDA_TRY(cudaMallocManaged(&partials, (size_t)blocks * sizeof(double)));
-    cudaMemsetAsync(partials, 0, (size_t)blocks * sizeof(double), state->stream);
-
     k_norm<<<blocks, threads, 0, state->stream>>>(
-        state->amps, state->dim, partials);
+        state->amps, state->dim, state->d_reduce);
     CUDA_TRY(cudaGetLastError());
+
+    const double *src = state->d_reduce;
+    if (!state->is_managed) {
+        CUDA_TRY(cudaMemcpyAsync(state->h_reduce, state->d_reduce,
+                                 (size_t)blocks * sizeof(double),
+                                 cudaMemcpyDeviceToHost, state->stream));
+        src = state->h_reduce;
+    }
     CUDA_TRY(cudaStreamSynchronize(state->stream));
 
     double sum = 0.0;
-    for (int i = 0; i < blocks; i++) sum += partials[i];
-    cudaFree(partials);
+    for (int i = 0; i < blocks; i++) sum += src[i];
     *out_norm = sum;
     return MOONLAB_CUDA_OK;
 }
@@ -756,6 +845,8 @@ moonlab_cuda_apply_mcx(moonlab_cuda_state_t *state,
 {
     if (!state) return MOONLAB_CUDA_ERR_NUM_QUBITS;
     if (target >= state->n_qubits) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
+    uint64_t valid_mask = state->dim - 1ULL;
+    if (control_mask & ~valid_mask) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
     /* Target bit must not be in control_mask. */
     if (control_mask & ((uint64_t)1 << target)) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
     /* Pure 1q X when control_mask == 0 -- fall through to k_apply_x by
@@ -780,6 +871,8 @@ moonlab_cuda_apply_mcz(moonlab_cuda_state_t *state,
                        uint64_t all_mask)
 {
     if (!state) return MOONLAB_CUDA_ERR_NUM_QUBITS;
+    uint64_t valid_mask = state->dim - 1ULL;
+    if (all_mask & ~valid_mask) return MOONLAB_CUDA_ERR_INVALID_QUBIT;
 
     int  threads = 256;
     uint64_t blocks_u = (state->dim + threads - 1) / threads;
@@ -805,13 +898,20 @@ moonlab_cuda_apply_fredkin(moonlab_cuda_state_t *state,
     if (control == t1 || control == t2 || t1 == t2)
         return MOONLAB_CUDA_ERR_INVALID_QUBIT;
 
+    uint32_t b0 = control, b1 = t1, b2 = t2;
+    if (b0 > b1) { uint32_t t = b0; b0 = b1; b1 = t; }
+    if (b1 > b2) { uint32_t t = b1; b1 = b2; b2 = t; }
+    if (b0 > b1) { uint32_t t = b0; b0 = b1; b1 = t; }
+
+    uint64_t n_octs = state->dim >> 3;
     int  threads = 256;
-    uint64_t blocks_u = (state->dim + threads - 1) / threads;
+    uint64_t blocks_u = (n_octs + threads - 1) / threads;
     if (blocks_u > (uint64_t)2147483647ULL) blocks_u = 2147483647ULL;
     int blocks = (int)blocks_u;
     if (blocks < 1) blocks = 1;
     k_apply_fredkin<<<blocks, threads, 0, state->stream>>>(
-        state->amps, state->dim, control, t1, t2);
+        state->amps, state->dim, b0, b1, b2,
+        (uint64_t)1 << control, (uint64_t)1 << t1, (uint64_t)1 << t2);
     CUDA_TRY(cudaGetLastError());
     return MOONLAB_CUDA_OK;
 }
