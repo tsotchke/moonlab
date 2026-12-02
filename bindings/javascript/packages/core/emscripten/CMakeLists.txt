@@ -170,6 +170,9 @@ set(FRONTIER_SOURCES
     ${QSIM_ROOT}/src/algorithms/dynamics/open_systems.c
     # K4 qLDPC, MWPM, Sparse Blossom & Stim circuit/DEM
     ${QSIM_ROOT}/src/qec/qldpc_decoders.c
+    ${QSIM_ROOT}/src/qec/qldpc_internal/qldpc_gf2_codes.c
+    ${QSIM_ROOT}/src/qec/qldpc_internal/qldpc_bp_osd_lsd.c
+    ${QSIM_ROOT}/src/qec/qldpc_internal/qldpc_cultivation.c
     ${QSIM_ROOT}/src/qec/dem_graph.c
     ${QSIM_ROOT}/src/qec/sparse_blossom.c
     ${QSIM_ROOT}/src/qec/mwpm_decoder.c
@@ -177,6 +180,10 @@ set(FRONTIER_SOURCES
     ${QSIM_ROOT}/src/qec/stim_dem.c
     # K5 Circuit IR & D1 Cryptanalysis
     ${QSIM_ROOT}/src/ir/circuit_ir.c
+    ${QSIM_ROOT}/src/ir/ir_internal/ir_qasm3_qir.c
+    ${QSIM_ROOT}/src/ir/ir_internal/ir_zx.c
+    ${QSIM_ROOT}/src/ir/ir_internal/ir_gridsynth.c
+    ${QSIM_ROOT}/src/ir/ir_internal/ir_sabre_qcec.c
     # K6 PQC Suite, ML-KEM, SHA-3, AES, CTR-DRBG & DI-QRNG
     ${QSIM_ROOT}/src/crypto/sha3/sha3.c
     ${QSIM_ROOT}/src/crypto/aes/aes.c
@@ -184,8 +191,21 @@ set(FRONTIER_SOURCES
     ${QSIM_ROOT}/src/crypto/mlkem/poly.c
     ${QSIM_ROOT}/src/crypto/mlkem/mlkem.c
     ${QSIM_ROOT}/src/crypto/pqc_suite.c
+    ${QSIM_ROOT}/src/crypto/pqc/mldsa_fips204.c
+    ${QSIM_ROOT}/src/crypto/pqc/slhdsa_fips205.c
+    ${QSIM_ROOT}/src/crypto/pqc/fndsa_ntru.c
+    ${QSIM_ROOT}/src/crypto/pqc/fndsa_fips206.c
+    ${QSIM_ROOT}/src/crypto/pqc/hqc_nist.c
     ${QSIM_ROOT}/src/applications/qrng_di.c
-    # D2-D10 Domain Frontier
+    # D2-D10 Domain Frontier & modular internal engines
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/frontier_linalg.c
+    ${QSIM_ROOT}/src/applications/frontier_internal/tcad_2d_floquet.c
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/dmft_ed_solver.c
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/ipeps_ctmrg_engine.c
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/chem_tapering_sqd.c
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/qsp_gst_pde_engine.c
+    ${QSIM_ROOT}/src/applications/frontier_internal/syk_bio_lgt_engine.c
+    ${QSIM_ROOT}/src/algorithms/frontier_internal/tt_lora_multicore.c
     ${QSIM_ROOT}/src/applications/chip_fab_tcad.c
     ${QSIM_ROOT}/src/algorithms/materials/materials_frontier.c
     ${QSIM_ROOT}/src/algorithms/chemistry/chemistry_frontier.c
