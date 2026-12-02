@@ -1,8 +1,8 @@
 # Tutorial: Getting started
 
 This tutorial takes a fresh checkout to a running quantum simulation
-in three short steps. It targets MoonLab 1.4.0 (`VERSION.txt`) and the
-CMake build contract in `CMakeLists.txt` exercised across Linux, macOS,
+in three short steps. It targets MoonLab 1.4.0 and the same CMake build
+contract in `CMakeLists.txt` exercised across Linux, macOS,
 Windows x64, and Windows ARM64 in GitHub Actions CI (`docs/CI_CD.md`).
 
 ## 1. Build the library
