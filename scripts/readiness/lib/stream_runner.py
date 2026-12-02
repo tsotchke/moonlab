@@ -462,10 +462,7 @@ STREAM_SPECS: tuple[StreamSpec, ...] = (
             "tests/unit/test_sha3.c",
             "tests/unit/test_aes_drbg.c",
         ),
-        ctest_regex=(
-            "^test_(mlkem(_acvp|_nist_kat|_poly)?|k6_pqc_suite|"
-            "wave2_pqc_fips|sha3|aes_drbg)$"
-        ),
+        ctest_labels=("crypto",),
     ),
 )
 
