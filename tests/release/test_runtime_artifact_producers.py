@@ -7,7 +7,7 @@ PRODUCERS={
     "annealing":"scripts/run_quantum_annealing_gate.sh",
     "seeded_local":"scripts/run_seeded_shots_local_gate.sh",
     "seeded_mesh":"scripts/run_seeded_shots_mesh_gate.sh",
-    "eshkol":"scripts/run_eshkol_v134_compat_gate.sh",
+    "eshkol":"scripts/run_eshkol_v140_compat_gate.sh",
 }
 class RuntimeArtifactProducerTests(unittest.TestCase):
     def test_each_producer_emits_bindable_artifact_fields(self):

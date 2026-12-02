@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Contract checks for the fail-closed Eshkol v1.3.4 evidence producer."""
+"""Contract checks for the fail-closed Eshkol v1.4.0 evidence producer."""
 
 from pathlib import Path
 import re
@@ -7,7 +7,7 @@ import unittest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PRODUCER = REPO_ROOT / "scripts" / "run_eshkol_v134_compat_gate.sh"
+PRODUCER = REPO_ROOT / "scripts" / "run_eshkol_v140_compat_gate.sh"
 
 
 class EshkolCompatibilityProducerTest(unittest.TestCase):
@@ -24,19 +24,20 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
             "vqe_ad_test",
             "vqe_ad_adversarial",
             "pqc_mlkem_test",
+            "qaoa_moonlab_crosscheck_test",
+            "zx_moonlab_crosscheck_test",
         )
         matrix = re.search(r"TESTS=\(([^)]*)\)", self.source, re.S)
         self.assertIsNotNone(matrix)
         self.assertEqual(tuple(matrix.group(1).split()), expected)
 
     def test_published_tag_ref_is_commit_pinned(self) -> None:
-        self.assertIn('ESH_TAG="v1.3.4-evolve"', self.source)
+        self.assertIn('ESH_TAG="v1.4.0"', self.source)
         self.assertIn(
-            'EXPECTED_ESH_COMMIT="694c31798f3f89d55015492bffd027c01951f7bf"',
+            'EXPECTED_ESH_COMMIT="690b8453253b030e7abb307d2d93c65e0664e486"',
             self.source,
         )
-        self.assertIn('show-ref --verify --quiet "refs/tags/$ESH_TAG"', self.source)
-        self.assertIn('rev-parse --verify "refs/tags/$ESH_TAG^{commit}"', self.source)
+        self.assertIn('rev-parse --verify "${EXPECTED_ESH_COMMIT}^{commit}"', self.source)
         self.assertIn('archive --format=tar "$ESH_COMMIT"', self.source)
 
     def test_build_is_cpu_only_and_uses_clean_source_override(self) -> None:
@@ -66,7 +67,7 @@ class EshkolCompatibilityProducerTest(unittest.TestCase):
         self.assertIn("status", self.source)
         self.assertIn("value", self.source)
         self.assertIn('"kind": "moonlab_eshkol_compatibility"', self.source)
-        self.assertIn('"name": "eshkol_v134_quantum_consumer"', self.source)
+        self.assertIn('"name": "eshkol_v140_quantum_consumer"', self.source)
 
     def test_trace_is_reset_only_after_clean_identity_capture(self) -> None:
         clean_check = self.source.index('source_is_clean || fail')

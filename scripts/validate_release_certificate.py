@@ -90,7 +90,7 @@ EXPECTED_EVENTS = {
     "quantum_annealing": frozenset({
         "rk4_oracle", "qubo_ising_parity", "abi_080", "binding_parity", "asan_ubsan_clean",
     }),
-    "eshkol_compatibility": frozenset({"eshkol_v134_quantum_consumer"}),
+    "eshkol_compatibility": frozenset({"eshkol_v140_quantum_consumer"}),
     "mesh": frozenset({"mesh_release_smoke_green"}),
 }
 REQUIRED_MESH_NODES = frozenset({"atlas", "enki", "xavier", "cosbox", "old-donkey"})

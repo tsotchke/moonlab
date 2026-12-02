@@ -592,7 +592,7 @@ class ReleaseCertificateTests(unittest.TestCase):
         )
         self.assertEqual(
             EXPECTED_EVENTS["eshkol_compatibility"],
-            {"eshkol_v134_quantum_consumer"},
+            {"eshkol_v140_quantum_consumer"},
         )
         for kind in ("seeded_shots", "quantum_annealing"):
             entry = self.fixture.entry(kind)

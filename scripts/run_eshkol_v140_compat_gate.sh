@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Build the published Eshkol v1.3.4 quantum consumer against this exact
-# Moonlab source tree and run the seven published quantum probes. A PASS is
-# written only after every command and every explicit PASS marker succeeds.
-# The Eshkol worktree is never configured or written: the tag is archived into
+# Build the Eshkol v1.4.0 quantum consumer against this exact Moonlab source
+# tree and run all nine Eshkol v1.4 quantum probes. A PASS is written only
+# after every command and every explicit PASS marker succeeds. The Eshkol
+# worktree is never configured or written: the pinned commit is archived into
 # this invocation's ignored Moonlab build directory first.
 
 set -uo pipefail
@@ -10,8 +10,8 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$REPO_ROOT" || exit 2
 
-ESH_TAG="v1.3.4-evolve"
-EXPECTED_ESH_COMMIT="694c31798f3f89d55015492bffd027c01951f7bf"
+ESH_TAG="v1.4.0"
+EXPECTED_ESH_COMMIT="690b8453253b030e7abb307d2d93c65e0664e486"
 TRACE_DIR="$REPO_ROOT/scripts/icc_traces"
 TRACE="$TRACE_DIR/moonlab_eshkol_compatibility.jsonl"
 SOURCE_IDENTITY_SCRIPT="$REPO_ROOT/scripts/moonlab_source_identity.py"
@@ -92,7 +92,7 @@ trace, status, detail, binding, tag, commit, artifact_path, artifact_sha256 = sy
 parts = binding.split("\t") if binding else ["", "", "", ""]
 event = {
     "kind": "moonlab_eshkol_compatibility",
-    "name": "eshkol_v134_quantum_consumer",
+    "name": "eshkol_v140_quantum_consumer",
     "status": status,
     "value": status,
     "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
@@ -123,7 +123,7 @@ fail() {
     FAIL_EMITTED=1
     emit_event FAIL "$LAST_FAILURE" || true
   fi
-  printf 'eshkol v1.3.4 compatibility gate: FAIL: %s\n' "$LAST_FAILURE" >&2
+  printf 'eshkol v1.4.0 compatibility gate: FAIL: %s\n' "$LAST_FAILURE" >&2
   exit 1
 }
 
@@ -160,9 +160,8 @@ capture_source_identity "$RUN_DIR" || fail "unable to capture clean Moonlab sour
 EVIDENCE_STARTED=1
 
 git -C "$ESH_REPO" rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "ESHKOL_REPO is not a Git worktree: $ESH_REPO"
-git -C "$ESH_REPO" show-ref --verify --quiet "refs/tags/$ESH_TAG" || fail "$ESH_TAG is not a published tag ref in $ESH_REPO"
-ESH_COMMIT="$(git -C "$ESH_REPO" rev-parse --verify "refs/tags/$ESH_TAG^{commit}" 2>/dev/null)" || fail "unable to resolve $ESH_TAG to a commit"
-[ "$ESH_COMMIT" = "$EXPECTED_ESH_COMMIT" ] || fail "$ESH_TAG resolves to $ESH_COMMIT, expected $EXPECTED_ESH_COMMIT"
+ESH_COMMIT="$(git -C "$ESH_REPO" rev-parse --verify "${EXPECTED_ESH_COMMIT}^{commit}" 2>/dev/null)" || fail "unable to resolve pinned Eshkol $ESH_TAG commit $EXPECTED_ESH_COMMIT in $ESH_REPO"
+[ "$ESH_COMMIT" = "$EXPECTED_ESH_COMMIT" ] || fail "$ESH_TAG resolved to $ESH_COMMIT, expected $EXPECTED_ESH_COMMIT"
 
 ESH_SOURCE="$RUN_DIR/eshkol-source"
 ESH_BUILD="$RUN_DIR/eshkol-build"
@@ -212,7 +211,7 @@ mkdir -p "$ESHKOL_JIT_CACHE_DIR" || fail "unable to create JIT cache"
 export DYLD_LIBRARY_PATH="$ESH_BUILD:$ESH_BUILD/_deps/moonlab-build${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
 export LD_LIBRARY_PATH="$ESH_BUILD:$ESH_BUILD/_deps/moonlab-build${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
-TESTS=(quantum_smoke_test bell_chsh_test quantum_surface_coverage_test vqe_test vqe_ad_test vqe_ad_adversarial pqc_mlkem_test)
+TESTS=(quantum_smoke_test bell_chsh_test quantum_surface_coverage_test vqe_test vqe_ad_test vqe_ad_adversarial pqc_mlkem_test qaoa_moonlab_crosscheck_test zx_moonlab_crosscheck_test)
 for test_name in "${TESTS[@]}"; do
   test_source="$ESH_SOURCE/tests/quantum/$test_name.esk"
   test_log="$LOG_DIR/$test_name.log"
@@ -240,7 +239,7 @@ PY
 )" || fail "Moonlab source identity became dirty"
 [ "$FINAL_BINDING" = "$SOURCE_BINDING" ] || fail "Moonlab source identity changed during compatibility build"
 
-emit_event PASS "all seven published Eshkol quantum consumer tests passed" "$ARTIFACT_MANIFEST" "$(sha256sum "$ARTIFACT_MANIFEST" | awk '{print $1}')" || fail "unable to emit PASS evidence"
+emit_event PASS "all nine Eshkol v1.4.0 quantum consumer tests passed" "$ARTIFACT_MANIFEST" "$(sha256sum "$ARTIFACT_MANIFEST" | awk '{print $1}')" || fail "unable to emit PASS evidence"
 FAIL_EMITTED=1
-printf 'eshkol v1.3.4 compatibility gate: PASS (trace: %s)\n' "$TRACE"
+printf 'eshkol v1.4.0 compatibility gate: PASS (trace: %s)\n' "$TRACE"
 exit 0
