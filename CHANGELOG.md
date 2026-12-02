@@ -94,6 +94,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`scripts/run_moonlab_arena_gate.sh`, `scripts/readiness/lib/stream_runner.py`).**
   Isolated arena unittest discovery from third-party `site-packages/tests` and
   aligned `surface-src-crypto` CTest label selection to `crypto`.
+- **Windows x64 portability fixes (`cmake/tests.cmake`,
+  `src/ir/ir_internal/ir_gridsynth.c`, `src/compat/time.h`,
+  `src/compat/unistd.h`, `src/applications/hardware_entropy.c`,
+  `src/algorithms/tensor_network/tensor.c`,
+  `src/algorithms/dynamics/open_systems.c`, and 12 test binaries).** Guarded
+  optional `QSIM_CLANG_BUILTINS` linking, enabled the portable 2x64-bit
+  128-bit integer fallback under `_MSC_VER` (`clang-cl`), switched
+  `setvbuf(stdout, NULL, _IOLBF, 0)` to `_IONBF` for MSVC UCRT compliance,
+  mapped sub-millisecond `nanosleep`/`usleep` yields to `Sleep(0)` and Windows
+  jitter timing to `QueryPerformanceCounter`, and scaled the no-LAPACK Jacobi
+  SVD null-space threshold relative to `max_sigma` with `!rotated` convergence.
 
 ### Verification
 
@@ -105,17 +116,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CUDA+MPI+AVX-512 CTest passed 12 of 12 tests in 2.19 s; A100 GPU
   cross-backend differential passed 380 of 380 reference oracle checks and 50
   of 50 Python checks.
-- **Hardware mesh (5 live nodes):** macOS ARM64 (`atlas`, `enki`) Metal +
-  TensorCore + WebGPU Metal Dawn `df64` (27 of 27 across 3 runs) + Rust
-  workspace (including `control_plane_mtls_e2e`) + Node N-API (41 of 41) +
-  self-contained Darwin package verification + 160 of 160 `tests/release`;
+- **Hardware mesh (9 live hosts across macOS, Linux, and Windows):** macOS
+  ARM64 (`atlas`, `enki`, and Apple M5 Pro with 16-core Metal 4 GPU and
+  AppleClang 21.0.0) passed 205 of 205 CTests on M5 Pro (202 of 202
+  non-skipped in 57.56 s), WebGPU Metal Dawn `df64` (27 of 27 across 3 runs),
+  Rust workspace (including `control_plane_mtls_e2e`), Node N-API (41 of 41),
+  self-contained Darwin package verification, and 160 of 160 `tests/release`;
   NVIDIA GeForce RTX 3090 (`dadbox`, `sm_86`, CUDA 12.4) passed 185 of 185
   non-skipped CUDA CTests; Jetson AGX Xavier (`xavier-1`, `sm_72`) passed mesh
   release smoke; Linux x86-64 (`old-donkey`, 88 cores) passed GCC 15.2.0
   `-Werror` (684 of 684 targets, 205 of 205 CTests), Clang-21 ASan+UBSan+LSan
   (188 of 188 including `python_bindings_pytest` with `detect_leaks=1`), TSan
   (10 of 10, 0 races), 14 of 14 libFuzzer targets (replay plus 5 s live fuzz),
-  Emscripten WASM and WASM-MT (241 of 241), and 12 of 12 C/C++ release streams.
+  Emscripten WASM and WASM-MT (241 of 241), and 12 of 12 C/C++ release
+  streams; Windows 10 x64 (`jack-blupc`, Visual Studio 2022 + Clang 22.1.4
+  `clang-cl` + Ninja) built 218 of 218 targets, passed 136 of 138 CTests
+  (including 6 of 6 official Windows release smoke tests), and packaged
+  `moonlab-v1.4.0-windows-x64.zip`.
 - **Eshkol v1.4.0 compatibility and ICC audit:** Eshkol v1.4.0 gate passed 9 of
   9 quantum probes against Moonlab v1.4.0; ICC production audit passed with 0
   risks across 1,724 indexed files.
