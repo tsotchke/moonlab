@@ -20,7 +20,7 @@ packages.
 See [COMMUNITY_EDITION.md](COMMUNITY_EDITION.md) for the public/private product
 boundary.
 
-## Current Release: v1.4.0 (2026-12-02)
+## Current release: v1.4.0 (2026-12-02)
 
 Moonlab v1.4.0 freezes **Stable ABI 1.0.0** (`MOONLAB_ABI_VERSION_MAJOR=1`, `MOONLAB_ABI_VERSION_MINOR=0`, `MOONLAB_ABI_VERSION_PATCH=0` in `src/applications/moonlab_export.h`, matching `VERSION.txt`) with compile-time layout assertions and explicit Tier-1 versus Tier-2 public surface separation. The release introduces seven orthogonal C and GPU kernel families (K0 through K6), eleven domain and machine-learning suites (D1 through D11), double-double (`df64`) WebGPU WGSL gate kernels, control-plane QRNG wire v1.2, exact Sparse-Blossom minimum-weight perfect matching (MWPM) decoding, Rust borrowed state views, and Eshkol v1.4.0 quantum-consumer compatibility.
 

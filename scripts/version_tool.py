@@ -71,9 +71,9 @@ CURRENT_VERSION_FIELDS = (
         1,
     ),
     (
-        "platform shipping version",
+        "platform release version",
         "PLATFORM.md",
-        r"^\*\*Current shipping version:\*\* ([^.]*(?:\.[^.]*){2})\.$",
+        r"^\*\*Current release version:\*\* ([^.]*(?:\.[^.]*){2})\.$",
         1,
     ),
     (
@@ -139,13 +139,13 @@ CURRENT_VERSION_FIELDS = (
     (
         "stable ABI package prose",
         "docs/STABLE_ABI.md",
-        r"^\(currently ([^)]+)\) and stays within",
+        r"\(currently ([^)]+)\) and stays within",
         1,
     ),
     (
         "getting-started tutorial",
         "docs/tutorials/getting_started.md",
-        r"targets MoonLab ([^\s]+) and the same CMake build$",
+        r"^Building MoonLab ([^\s]+) from a fresh checkout",
         1,
     ),
     (
