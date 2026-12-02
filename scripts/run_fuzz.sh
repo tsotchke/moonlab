@@ -84,6 +84,14 @@ TARGETS=(
   mlkem_decode_fuzz
   entropy_input_fuzz
   abi_boundary_fuzz
+  qasm3_qir_fuzz
+  zx_gridsynth_fuzz
+  pqc_suite_fuzz
+  qldpc_decode_fuzz
+  limdd_state_fuzz
+  pauli_sparse_spd_fuzz
+  compressed_ooc_fuzz
+  dem_sparse_blossom_fuzz
 )
 
 # --- engine argv ------------------------------------------------------------
