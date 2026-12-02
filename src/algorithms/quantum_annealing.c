@@ -355,7 +355,7 @@ static void compute_diagonal_energies(const ising_model_t *model,
     const size_t n = model->num_qubits;
     const uint64_t dim = UINT64_C(1) << n;
 #ifdef _OPENMP
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if (dim >= 4096)
 #endif
     for (int64_t b = 0; b < (int64_t)dim; b++) {
         const uint64_t bits = (uint64_t)b;
@@ -378,7 +378,7 @@ static inline void apply_diagonal_cost_phases(quantum_state_t *state,
                                               double gamma)
 {
 #ifdef _OPENMP
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if (dim >= 4096)
 #endif
     for (int64_t b = 0; b < (int64_t)dim; b++) {
         const uint64_t bits = (uint64_t)b;
@@ -420,7 +420,7 @@ static void apply_offset_cost_phases(quantum_state_t *state,
     }
 
 #ifdef _OPENMP
-    #pragma omp parallel for schedule(static)
+    #pragma omp parallel for schedule(static) if (dim >= 4096)
 #endif
     for (int64_t b = 0; b < (int64_t)dim; b++) {
         const uint64_t bits = (uint64_t)b;

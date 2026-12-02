@@ -78,7 +78,7 @@ on_exit() {
 }
 trap on_exit EXIT
 
-python3 -m unittest tests.release.test_moonlab_arena
+python3 -m unittest discover -s "$REPO_ROOT/tests/release" -p "test_moonlab_arena.py"
 
 CHALLENGE="$TMP_DIR/challenge.json"
 PROPOSAL="$TMP_DIR/proposal.json"
