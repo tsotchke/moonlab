@@ -803,9 +803,11 @@ static void qp_parse_stmt(qasm_parser_t* P, size_t end_pos) {
     size_t n_params = 0u;
     if (qp_match(P, QTOK_LPAREN)) {
         while (qp_peek(P, 0u)->kind != QTOK_RPAREN && qp_peek(P, 0u)->kind != QTOK_EOF) {
+            size_t before = P->pos;
             double v = qp_parse_expr(P);
             if (n_params < QASM_MAX_PARAMS) params[n_params++] = v;
             qp_match(P, QTOK_COMMA);
+            if (P->pos == before) P->pos++;
         }
         qp_match(P, QTOK_RPAREN);
     }
