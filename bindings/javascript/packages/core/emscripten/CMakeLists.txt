@@ -346,6 +346,9 @@ string(REGEX REPLACE "\n" "\",\"" EXPORTED_FUNCTIONS "${EXPORTED_FUNCTIONS}")
 set(EXPORTED_FUNCTIONS "\"${EXPORTED_FUNCTIONS}\"")
 
 set(MOONLAB_EXPORTED_RUNTIME_METHODS
+    "[\"ccall\",\"cwrap\",\"getValue\",\"setValue\",\"UTF8ToString\",\"stringToUTF8\",\"lengthBytesUTF8\",\"HEAP8\",\"HEAPU8\",\"HEAP32\",\"HEAPU32\",\"HEAPF32\",\"HEAPF64\",\"HEAP64\",\"HEAPU64\",\"addFunction\",\"removeFunction\"]"
+)
+set(MOONLAB_MT_EXPORTED_RUNTIME_METHODS
     "[\"ccall\",\"cwrap\",\"getValue\",\"setValue\",\"UTF8ToString\",\"stringToUTF8\",\"lengthBytesUTF8\",\"HEAP8\",\"HEAPU8\",\"HEAP32\",\"HEAPU32\",\"HEAPF32\",\"HEAPF64\",\"HEAP64\",\"HEAPU64\",\"addFunction\",\"removeFunction\",\"PThread\"]"
 )
 
@@ -432,7 +435,7 @@ if(MOONLAB_WASM_BUILD_MT)
             -s MODULARIZE=1 \
             -s EXPORT_NAME='MoonlabModule' \
             -s EXPORTED_FUNCTIONS='[${EXPORTED_FUNCTIONS}]' \
-            -s EXPORTED_RUNTIME_METHODS='${MOONLAB_EXPORTED_RUNTIME_METHODS}' \
+            -s EXPORTED_RUNTIME_METHODS='${MOONLAB_MT_EXPORTED_RUNTIME_METHODS}' \
             -s ALLOW_TABLE_GROWTH=1 \
             -s ALLOW_MEMORY_GROWTH=1 \
             -s MAXIMUM_MEMORY=2GB \
