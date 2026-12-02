@@ -69,3 +69,44 @@ qrng_v3_init_with_config           # src/applications/qrng.c:341
 entropy_pool_init_with_config      # src/applications/entropy_pool.c:127
 feynman_add_vertex_labeled         # src/visualization/feynman_diagram.c:129
 effective_hamiltonian_apply_ws     # src/algorithms/tensor_network/dmrg.c:867
+moonlab_tt_lora_forward_backward   # src/algorithms/frontier_internal/tt_lora_multicore.c:232 (called by wrapper at :229)
+
+# ---------------------------------------------------------------------------
+# (4) Eshkol binding macro-generated gate shims.
+# Declared in bindings/eshkol/include/moonlab_eshkol.h; defined via token-
+# pasting macros (`ml_esk_state_##name` at bindings/eshkol/src/moonlab_eshkol_state.c:179-225
+# and `ml_esk_nd_##name` at bindings/eshkol/src/moonlab_eshkol_state.c:379-406).
+# Because the literal symbol names are constructed by preprocessor `##` pasting,
+# the indexer emits no C-family definition record. All 31 symbols are compiled
+# into libmoonlab_eshkol and exercised by the Eshkol binding suite.
+ml_esk_state_h
+ml_esk_state_x
+ml_esk_state_y
+ml_esk_state_z
+ml_esk_state_s
+ml_esk_state_sdg
+ml_esk_state_t
+ml_esk_state_tdg
+ml_esk_state_phase
+ml_esk_state_rx
+ml_esk_state_ry
+ml_esk_state_rz
+ml_esk_state_cnot
+ml_esk_state_cz
+ml_esk_state_swap
+ml_esk_state_cphase
+ml_esk_state_crx
+ml_esk_state_cry
+ml_esk_state_crz
+ml_esk_nd_h
+ml_esk_nd_x
+ml_esk_nd_y
+ml_esk_nd_z
+ml_esk_nd_s
+ml_esk_nd_t
+ml_esk_nd_rx
+ml_esk_nd_ry
+ml_esk_nd_rz
+ml_esk_nd_cnot
+ml_esk_nd_cz
+ml_esk_nd_swap
