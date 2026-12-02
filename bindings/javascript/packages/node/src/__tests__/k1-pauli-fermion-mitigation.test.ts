@@ -29,9 +29,9 @@ describe('K1 Sparse Pauli Algebra, SPD, Fermion Maps & Mitigation', () => {
       // H Z H = X -> <0| X |0> == 0
       obs.spdH(0);
       expect(obs.spdExpectZero()).toBeCloseTo(0.0, 12);
-      // Verify canonical Y vs Z distinctness under S gate: S X S^\dagger = Y
+      // Verify canonical Y vs Z distinctness under Heisenberg S gate: S^\dagger X S = -Y
       obs.spdS(0);
-      expect(obs.get([0], ['Y']).real).toBeCloseTo(1.0, 12);
+      expect(obs.get([0], ['Y']).real).toBeCloseTo(-1.0, 12);
       expect(obs.get([0], ['Z']).real).toBeCloseTo(0.0, 12);
 
       // Rotate back to Z using S^\dagger then H

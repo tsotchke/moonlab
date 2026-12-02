@@ -51,7 +51,10 @@ function run(cmd, args) {
 
 const nodeApiIncludeDir = resolveNodeApiIncludeDir();
 const buildType = process.env.MOONLAB_BUILD_TYPE || 'Release';
-const jobs = Math.max(1, os.cpus().length);
+// CMake honors an explicit caller-supplied build budget when --parallel is omitted.
+const parallelArgs = process.env.CMAKE_BUILD_PARALLEL_LEVEL === undefined
+  ? ['--parallel', String(Math.max(1, os.cpus().length))]
+  : [];
 
 const cmakeArgs = [
   '-S',
@@ -80,8 +83,8 @@ if (process.env.CMAKE_CXX_COMPILER) {
 console.log(`[moonlab-node] Configuring CMake with NODE_API_INCLUDE_DIR=${nodeApiIncludeDir}`);
 run('cmake', cmakeArgs);
 
-console.log(`[moonlab-node] Building moonlab_node (-j ${jobs})...`);
-run('cmake', ['--build', buildDir, '--target', 'moonlab_node', '-j', String(jobs)]);
+console.log('[moonlab-node] Building moonlab_node...');
+run('cmake', ['--build', buildDir, '--target', 'moonlab_node', ...parallelArgs]);
 
 const builtAddon = [
   path.join(buildDir, 'moonlab_node.node'),

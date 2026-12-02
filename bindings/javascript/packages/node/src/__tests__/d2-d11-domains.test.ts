@@ -180,14 +180,15 @@ describe('D2, D3, D4, D8, D10 & D11 Domain Substrates', () => {
     const nq = 2;
     const depth = 2;
     const inputs = new Float64Array([0.3, -0.4]);
-    const params = new Float64Array([0.2, 0.5, -0.3, 0.7]);
+    // moonlab_ml_qnn_forward_backward_batch expects [depth * num_qubits * 2] params (RY + RZ per qubit/layer)
+    const params = new Float64Array([0.2, 0.5, -0.3, 0.7, 0.1, -0.6, 0.4, -0.2]);
     const gradOut = new Float64Array([1.0, 1.0]);
 
     const res = ml.qnnForwardBackwardBatch(1, nq, depth, inputs, params, gradOut);
     expect(res.gradParams).toBeDefined();
     expect(res.gradInputs).toBeDefined();
 
-    // Central finite-difference check on params[0..3]
+    // Central finite-difference check on all params[0..7]
     const eps = 1e-6;
     for (let k = 0; k < params.length; k++) {
       const pPlus = new Float64Array(params);
@@ -202,7 +203,7 @@ describe('D2, D3, D4, D8, D10 & D11 Domain Substrates', () => {
       expect(res.gradParams![k]).toBeCloseTo(fd, 6);
     }
 
-    const hvp = ml.qnnHvp(nq, depth, inputs, params, new Float64Array([1, 0, 0, 0]));
+    const hvp = ml.qnnHvp(nq, depth, inputs, params, new Float64Array([1, 0, 0, 0, 0, 0, 0, 0]));
     expect(hvp.length).toBe(params.length);
 
     // TT-LoRA compress + forward/backward
