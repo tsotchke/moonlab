@@ -1637,7 +1637,10 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
             if(NOT QSIM_HOST_ASAN_RUNTIME)
                 message(FATAL_ERROR "Python bindings tests require the shared ASan runtime from ${CMAKE_C_COMPILER}")
             endif()
-            list(APPEND _qsim_python_env "${QSIM_HOST_ASAN_LOADER}=${QSIM_HOST_ASAN_RUNTIME}" "PYTHONMALLOC=malloc")
+            list(APPEND _qsim_python_env
+                "${QSIM_HOST_ASAN_LOADER}=${QSIM_HOST_ASAN_RUNTIME}"
+                "PYTHONMALLOC=malloc"
+                "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/tests/python/lsan.supp")
         endif()
         add_test(NAME python_bindings_smoke
                  COMMAND ${PYTHON3_EXECUTABLE}

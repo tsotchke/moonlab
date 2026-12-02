@@ -518,8 +518,9 @@ class QuantumState:
         new_state.state_dim = self.state_dim
         new_state._state = CQuantumState()
         
-        _lib.quantum_state_init(ctypes.byref(new_state._state), self.num_qubits)
-        _lib.quantum_state_clone(ctypes.byref(new_state._state), ctypes.byref(self._state))
+        err = _lib.quantum_state_clone(ctypes.byref(new_state._state), ctypes.byref(self._state))
+        if err != 0:
+            raise QuantumError(f"Failed to clone quantum state: error code {err}")
         
         return new_state
     

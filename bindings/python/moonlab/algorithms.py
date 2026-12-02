@@ -227,6 +227,9 @@ _lib.vqe_solver_free.restype = None
 _lib.vqe_solve.argtypes = [ctypes.POINTER(CVQESolver)]
 _lib.vqe_solve.restype = CVQEResult
 
+_lib.vqe_result_free.argtypes = [ctypes.POINTER(CVQEResult)]
+_lib.vqe_result_free.restype = None
+
 _lib.vqe_compute_energy.argtypes = [
     ctypes.POINTER(CVQESolver),
     ctypes.POINTER(ctypes.c_double),  # params
@@ -323,6 +326,9 @@ _lib.qaoa_solver_free.restype = None
 
 _lib.qaoa_solve.argtypes = [ctypes.POINTER(CQAOASolver)]
 _lib.qaoa_solve.restype = CQAOAResult
+
+_lib.qaoa_result_free.argtypes = [ctypes.POINTER(CQAOAResult)]
+_lib.qaoa_result_free.restype = None
 
 _lib.qaoa_compute_expectation.argtypes = [
     ctypes.POINTER(CQAOASolver),
@@ -624,21 +630,23 @@ class VQE:
             raise QuantumError("Failed to create VQE solver")
 
         result = _lib.vqe_solve(self._solver)
+        try:
+            # Extract optimal parameters
+            params = []
+            if result.optimal_parameters and result.num_parameters > 0:
+                for i in range(result.num_parameters):
+                    params.append(result.optimal_parameters[i])
 
-        # Extract optimal parameters
-        params = []
-        if result.optimal_parameters and result.num_parameters > 0:
-            for i in range(result.num_parameters):
-                params.append(result.optimal_parameters[i])
-
-        return {
-            'energy': result.ground_state_energy,
-            'energy_kcal_mol': _lib.vqe_hartree_to_kcalmol(result.ground_state_energy),
-            'optimal_params': np.array(params),
-            'converged': bool(result.converged),
-            'num_iterations': result.iterations,
-            'gradient_norm': result.convergence_tolerance,
-        }
+            return {
+                'energy': result.ground_state_energy,
+                'energy_kcal_mol': _lib.vqe_hartree_to_kcalmol(result.ground_state_energy),
+                'optimal_params': np.array(params),
+                'converged': bool(result.converged),
+                'num_iterations': result.iterations,
+                'gradient_norm': result.convergence_tolerance,
+            }
+        finally:
+            _lib.vqe_result_free(ctypes.byref(result))
 
     def compute_energy(self, params: np.ndarray) -> float:
         """
@@ -911,28 +919,30 @@ class QAOA:
             raise QuantumError("Failed to create QAOA solver")
 
         result = _lib.qaoa_solve(self._solver)
+        try:
+            # Extract parameters
+            gamma = []
+            beta = []
+            if result.optimal_gamma and result.optimal_beta:
+                for i in range(result.num_layers):
+                    gamma.append(result.optimal_gamma[i])
+                    beta.append(result.optimal_beta[i])
 
-        # Extract parameters
-        gamma = []
-        beta = []
-        if result.optimal_gamma and result.optimal_beta:
-            for i in range(result.num_layers):
-                gamma.append(result.optimal_gamma[i])
-                beta.append(result.optimal_beta[i])
-
-        return {
-            'expectation': result.best_energy,
-            'optimal_gamma': np.array(gamma),
-            'optimal_beta': np.array(beta),
-            'best_bitstring': result.best_bitstring,
-            'best_cost': result.best_energy,
-            'best_energy': result.best_energy,
-            'approximation_ratio': result.approximation_ratio,
-            'num_iterations': result.num_iterations,
-            'total_measurements': result.total_measurements,
-            'optimization_time': result.optimization_time,
-            'converged': bool(result.converged),
-        }
+            return {
+                'expectation': result.best_energy,
+                'optimal_gamma': np.array(gamma),
+                'optimal_beta': np.array(beta),
+                'best_bitstring': result.best_bitstring,
+                'best_cost': result.best_energy,
+                'best_energy': result.best_energy,
+                'approximation_ratio': result.approximation_ratio,
+                'num_iterations': result.num_iterations,
+                'total_measurements': result.total_measurements,
+                'optimization_time': result.optimization_time,
+                'converged': bool(result.converged),
+            }
+        finally:
+            _lib.qaoa_result_free(ctypes.byref(result))
 
     def compute_expectation(self, gamma: np.ndarray, beta: np.ndarray) -> float:
         """

@@ -1,0 +1,4 @@
+# Narrow LSan suppressions for third-party CPython / NumPy runtime teardown
+# allocations that are intentionally retained until process exit.
+# Never suppress libquantumsim or Moonlab symbols here.
+leak:PyArray_DescrNew
