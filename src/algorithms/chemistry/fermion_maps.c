@@ -261,9 +261,9 @@ int moonlab_eri_double_factorize(size_t n_orb, const double* eri_chemist,
     if (n_orb == 0u || !eri_chemist || !out) return -1;
     memset(out, 0, sizeof(*out));
     size_t d = n_orb * n_orb;
-    double* M = (double*)malloc(d * d * sizeof(double));
-    double* evals = (double*)malloc(d * sizeof(double));
-    double* evecs = (double*)malloc(d * d * sizeof(double));
+    double* M = (double*)calloc(d * d, sizeof(double));
+    double* evals = (double*)calloc(d, sizeof(double));
+    double* evecs = (double*)calloc(d * d, sizeof(double));
     if (!M || !evals || !evecs) { free(M); free(evals); free(evecs); return -1; }
 
     for (size_t i = 0; i < d; ++i) {
