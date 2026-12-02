@@ -207,7 +207,14 @@ int moonlab_bio_fmo_7site_transfer(double dephasing_rate_inv_ps, double sink_rat
     memset(rho0, 0, sizeof(rho0));
     memset(rho1, 0, sizeof(rho1));
     rho0[0] = 1.0;
-    int rc = moonlab_lindblad_evolve(dim, H, Lops, 8u, rho0, t_end_ps / (double)steps, steps, rho1);
+    /* Ensure RK4 stability (|lambda| * dt <= 0.5 << 2.785) against the 420 cm^-1
+     * site energy scale regardless of coarse caller step counts. */
+    double max_rate = 420.0 * cm1_to_rad_ps + fmax(0.0, dephasing_rate_inv_ps)
+                    + fmax(0.0, sink_rate_inv_ps);
+    size_t eff_steps = steps;
+    size_t min_steps = (size_t)ceil(t_end_ps * max_rate / 0.5);
+    if (min_steps > eff_steps) eff_steps = min_steps;
+    int rc = moonlab_lindblad_evolve(dim, H, Lops, 8u, rho0, t_end_ps / (double)eff_steps, eff_steps, rho1);
     if (rc == 0) {
         out->site1_final_pop = creal(rho1[0 * dim + 0]);
         out->site3_target_pop = creal(rho1[2 * dim + 2]);

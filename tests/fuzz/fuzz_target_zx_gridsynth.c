@@ -126,7 +126,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
         if (big11) {
             bool eq = false;
             double pfid = 0.0;
-            assert(moonlab_ir_check_equivalence(big11, big11, NULL, 1e-4, &eq, &pfid) == -1);
+            assert(moonlab_ir_check_equivalence(big11, big11, NULL, 1e-4, &eq, &pfid) == 0);
+            assert(eq);
             moonlab_ir_free(big11);
         }
     }
