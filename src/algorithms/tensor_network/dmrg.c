@@ -125,7 +125,7 @@ void mpo_free(mpo_t *mpo) {
  * For boundary sites, use truncated versions.
  */
 mpo_t *mpo_tfim_create(uint32_t num_sites, double J, double h) {
-    if (num_sites < 2) return NULL;
+    if (num_sites < 2 || !isfinite(J) || !isfinite(h)) return NULL;
 
     mpo_t *mpo = (mpo_t *)calloc(1, sizeof(mpo_t));
     if (!mpo) return NULL;
@@ -244,7 +244,7 @@ mpo_t *mpo_heisenberg_create(uint32_t num_sites, double J, double Delta, double 
     //            [-h*Z, J*X, J*Y, J*Δ*Z, I]]
     // W[N-1] = [I, X, Y, Z, -h*Z]^T  (right boundary, 5×1)
 
-    if (num_sites < 2) return NULL;
+    if (num_sites < 2 || !isfinite(J) || !isfinite(Delta) || !isfinite(h)) return NULL;
 
     mpo_t *mpo = (mpo_t *)calloc(1, sizeof(mpo_t));
     if (!mpo) return NULL;

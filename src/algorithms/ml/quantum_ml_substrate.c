@@ -137,6 +137,12 @@ int moonlab_ml_qnn_forward_backward_batch(
 
     size_t dim = (size_t)1u << num_qubits;
     size_t nparams = depth * num_qubits * 2u;
+    for (size_t i = 0; i < batch_size * num_qubits; ++i) {
+        if (!isfinite(inputs[i]) || (grad_out && !isfinite(grad_out[i]))) return -1;
+    }
+    for (size_t i = 0; i < nparams; ++i) {
+        if (!isfinite(params[i])) return -1;
+    }
     if (out_grad_params) memset(out_grad_params, 0, nparams * sizeof(double));
     if (out_grad_inputs) memset(out_grad_inputs, 0, batch_size * num_qubits * sizeof(double));
 
@@ -231,6 +237,12 @@ int moonlab_ml_qnn_hvp(
     if (depth > SIZE_MAX / (num_qubits * 2u)) return -1;
     size_t np = depth * num_qubits * 2u;
     if (np > SIZE_MAX / sizeof(double)) return -1;
+    for (size_t i = 0; i < num_qubits; ++i) {
+        if (!isfinite(input[i])) return -1;
+    }
+    for (size_t i = 0; i < np; ++i) {
+        if (!isfinite(params[i]) || !isfinite(vec_v[i])) return -1;
+    }
     size_t dim = (size_t)1u << num_qubits;
     /* Keep the result separate until every input read is complete: callers
      * may intentionally alias out_hvp with params, vec_v, or overlap them. */

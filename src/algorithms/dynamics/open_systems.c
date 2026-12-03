@@ -693,8 +693,19 @@ int moonlab_lindblad_evolve(size_t dim,
                             const double _Complex* rho_init,
                             double dt, size_t num_steps,
                             double _Complex* rho_out) {
-    if (dim == 0u || !H || !rho_init || !rho_out || dt <= 0.0) return -1;
+    if (dim == 0u || !H || !rho_init || !rho_out || !isfinite(dt) || dt <= 0.0) return -1;
+    if (num_collapse > 0u && !collapse_ops) return -1;
     size_t d2 = dim * dim;
+    for (size_t i = 0; i < d2; ++i) {
+        if (!isfinite(creal(H[i])) || !isfinite(cimag(H[i])) ||
+            !isfinite(creal(rho_init[i])) || !isfinite(cimag(rho_init[i]))) return -1;
+    }
+    for (size_t c = 0; c < num_collapse; ++c) {
+        if (!collapse_ops[c]) return -1;
+        for (size_t i = 0; i < d2; ++i) {
+            if (!isfinite(creal(collapse_ops[c][i])) || !isfinite(cimag(collapse_ops[c][i]))) return -1;
+        }
+    }
     double _Complex* rho = (double _Complex*)malloc(d2 * sizeof(double _Complex));
     double _Complex* k1  = (double _Complex*)malloc(d2 * sizeof(double _Complex));
     double _Complex* k2  = (double _Complex*)malloc(d2 * sizeof(double _Complex));
@@ -1474,7 +1485,12 @@ int moonlab_tempo_spin_boson_mps(double eps, double delta,
                                  const double _Complex rho_init[4],
                                  double _Complex rho_out[4],
                                  size_t* out_max_chi_used) {
-    if (!rho_init || !rho_out || dt <= 0.0) return -1;
+    if (!rho_init || !rho_out || !isfinite(eps) || !isfinite(delta) ||
+        !isfinite(alpha) || alpha < 0.0 || !isfinite(w_c) || w_c <= 0.0 ||
+        !isfinite(beta) || beta <= 0.0 || !isfinite(dt) || dt <= 0.0) return -1;
+    for (size_t i = 0; i < 4u; ++i) {
+        if (!isfinite(creal(rho_init[i])) || !isfinite(cimag(rho_init[i]))) return -1;
+    }
     size_t K = memory_steps ? memory_steps : 1u;
     size_t chi_cap = max_bond_dim ? max_bond_dim : 64u;
     double tol = (svd_cutoff >= 0.0) ? svd_cutoff : 1e-11;

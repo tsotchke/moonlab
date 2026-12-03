@@ -220,7 +220,13 @@ moonlab_nd_status_t moonlab_nd_apply_2q(moonlab_nd_state_t* s, size_t q0, size_t
 }
 
 moonlab_nd_status_t moonlab_nd_apply_mcx(moonlab_nd_state_t* s, const size_t* ctrls, size_t n_ctrls, size_t target) {
-    if (!s || (!ctrls && n_ctrls > 0)) return MOONLAB_ND_ERR_INVALID;
+    if (!s || (!ctrls && n_ctrls > 0) || target >= s->num_qubits) return MOONLAB_ND_ERR_INVALID;
+    for (size_t i = 0; i < n_ctrls; ++i) {
+        if (ctrls[i] >= s->num_qubits || ctrls[i] == target) return MOONLAB_ND_ERR_INVALID;
+        for (size_t j = i + 1; j < n_ctrls; ++j) {
+            if (ctrls[i] == ctrls[j]) return MOONLAB_ND_ERR_INVALID;
+        }
+    }
     moonlab_nd_status_t st = s->vt->apply_mcx(s->impl, ctrls, n_ctrls, target);
     if (st == MOONLAB_ND_ERR_SECTOR_VIOLATION && s->adaptive) {
         st = router_migrate_to(s, MOONLAB_STATE_REP_SPARSE);

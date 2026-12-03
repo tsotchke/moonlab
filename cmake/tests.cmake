@@ -192,6 +192,12 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_mangle_compiler_torture COMMAND test_mangle_compiler_torture)
     set_tests_properties(unit_mangle_compiler_torture PROPERTIES LABELS "adversarial;compiler;v140")
 
+    # v1.4.0 Extreme Cross-Domain Differential Fuzzing & Mangling Battery (K0-K6, D11)
+    add_executable(test_extreme_diff_fuzz_v140 tests/unit/test_extreme_diff_fuzz_v140.c)
+    target_link_libraries(test_extreme_diff_fuzz_v140 PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_extreme_diff_fuzz_v140 COMMAND test_extreme_diff_fuzz_v140)
+    set_tests_properties(unit_extreme_diff_fuzz_v140 PROPERTIES LABELS "adversarial;v140")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

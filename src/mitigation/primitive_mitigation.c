@@ -16,7 +16,7 @@
  *   eta_1 = -p / (4(1 - p))
  *   gamma = |eta_0| + 3*|eta_1| = (1 + p/2) / (1 - p)! */
 int moonlab_pec_decompose_depolarizing_1q(double p, moonlab_pec_1q_qpd_t* out) {
-    if (!out || p < 0.0 || p >= 0.75) return -1;
+    if (!out || !isfinite(p) || p < 0.0 || p >= 0.75) return -1;
     double denom = 1.0 - p;
     double eta0 = (1.0 - 0.25 * p) / denom;
     double eta1 = -0.25 * p / denom;
@@ -36,7 +36,7 @@ int moonlab_pec_decompose_depolarizing_1q(double p, moonlab_pec_1q_qpd_t* out) {
  * Exact inverse: eta_0 = (1 - p/16)/(1-p), eta_k = -p/(16*(1-p)) for k=1..15.
  * gamma = |eta_0| + 15*|eta_k| = (1 + 7p/8) / (1 - p). */
 int moonlab_pec_decompose_depolarizing_2q(double p, double out_eta[16], double* out_gamma) {
-    if (!out_eta || p < 0.0 || p >= 0.9375) return -1;
+    if (!out_eta || !isfinite(p) || p < 0.0 || p >= 0.9375) return -1;
     double denom = 1.0 - p;
     double eta0 = (1.0 - p / 16.0) / denom;
     double etak = -(p / 16.0) / denom;
@@ -56,6 +56,9 @@ double moonlab_pec_circuit_overhead(const double* gate_gammas, size_t num_gates)
 int moonlab_zne_richardson(const double* lambdas, const double* values, size_t n,
                            double* out_extrapolated, double* out_var_factor) {
     if (!lambdas || !values || n == 0u || !out_extrapolated) return -1;
+    for (size_t i = 0; i < n; ++i) {
+        if (!isfinite(lambdas[i]) || !isfinite(values[i])) return -1;
+    }
     double est = 0.0;
     double vf = 0.0;
     for (size_t i = 0; i < n; ++i) {
@@ -79,6 +82,9 @@ int moonlab_zne_richardson(const double* lambdas, const double* values, size_t n
 int moonlab_zne_exponential(const double* lambdas, const double* values, size_t n,
                             double* out_extrapolated) {
     if (!lambdas || !values || n < 2u || !out_extrapolated) return -1;
+    for (size_t i = 0; i < n; ++i) {
+        if (!isfinite(lambdas[i]) || !isfinite(values[i])) return -1;
+    }
     /* Log-linear OLS on positive values (or fallback to Richardson if sign flips). */
     double sx = 0.0, sy = 0.0, sxx = 0.0, sxy = 0.0;
     double sign = (values[0] >= 0.0) ? 1.0 : -1.0;
