@@ -372,10 +372,9 @@ static bool zx_rule_spider_fusion(zx_graph_t* g) {
             int w = g->v[u].adj[i].to;
             if (g->v[u].adj[i].etype != ZX_E_SIMPLE) continue;
             if (!g->v[w].alive || g->v[w].kind != ZX_V_Z) continue;
-            /* Never fuse two spiders that would directly connect two boundaries to the same spider */
-            if (zx_adj_to_boundary(g, (int)u) && zx_adj_to_boundary(g, w)) {
-                continue;
-            }
+            /* Fusing two boundary-adjacent spiders is valid (and required for
+             * ZX miter cancellation c1 * c2^dag -> I); parallel-edge preservation
+             * is handled cleanly by zx_remove_edge_typed below. */
             g->v[u].phase = ir_wrap_angle(g->v[u].phase + g->v[w].phase);
             zx_remove_edge_typed(g, (int)u, w, ZX_E_SIMPLE);
             /* Move all remaining edges of w onto u (any parallel HADAMARD edge (w,u) becomes a self-loop -> +pi) */

@@ -60,16 +60,18 @@ jobs:
           fi
           python3 scripts/version_tool.py check --tag "$tag"
           python_version="$(PYTHONPATH=scripts python3 -c 'import sys; from version_tool import pep440_version; print(pep440_version(sys.argv[1]))' "$version")"
-          echo "python-version=$python_version" >> "$GITHUB_OUTPUT"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$version" =~ -(alpha|beta|rc)\.[0-9]+$ ]]; then
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
-            echo "npm-tag=next" >> "$GITHUB_OUTPUT"
-          else
-            echo "prerelease=false" >> "$GITHUB_OUTPUT"
-            echo "npm-tag=latest" >> "$GITHUB_OUTPUT"
-          fi
+          {
+            echo "python-version=$python_version"
+            echo "tag=$tag"
+            echo "version=$version"
+            if [[ "$version" =~ -(alpha|beta|rc)\.[0-9]+$ ]]; then
+              echo "prerelease=true"
+              echo "npm-tag=next"
+            else
+              echo "prerelease=false"
+              echo "npm-tag=latest"
+            fi
+          } >> "$GITHUB_OUTPUT"
 
   native-unix:
     needs: preflight
