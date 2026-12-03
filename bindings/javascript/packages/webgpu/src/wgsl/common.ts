@@ -182,9 +182,30 @@ fn df_two_sum(a: f32, b: f32) -> vec2<f32> {
   return df_two_sum_1(a, b, df_one());
 }
 
-fn df_two_prod(a: f32, b: f32) -> vec2<f32> {
+fn df_split_1(a: f32, one: f32) -> vec2<f32> {
+  // Veltkamp binary32 split (2^12 + 1 = 4097.0) with runtime-opaque one
+  // so Dekker two_prod stays exact even on drivers whose fma() is emulated
+  // without single-rounding hardware FMA (e.g. Mesa Lavapipe software Vulkan).
+  let c = 4097.0 * a;
+  let big = fma(c, one, -a);
+  let hi = fma(c, one, -big);
+  let lo = fma(a, one, -hi);
+  return vec2<f32>(hi, lo);
+}
+
+fn df_two_prod_1(a: f32, b: f32, one: f32) -> vec2<f32> {
   let p = a * b;
-  return vec2<f32>(p, fma(a, b, -p));
+  let sa = df_split_1(a, one);
+  let sb = df_split_1(b, one);
+  let err = fma(sa.y, sb.y,
+            fma(sa.y, sb.x,
+            fma(sa.x, sb.y,
+            fma(sa.x, sb.x, -p))));
+  return vec2<f32>(p, err);
+}
+
+fn df_two_prod(a: f32, b: f32) -> vec2<f32> {
+  return df_two_prod_1(a, b, df_one());
 }
 
 fn df_add_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
@@ -201,7 +222,7 @@ fn df_sub_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
 }
 
 fn df_mul_1(a: vec2<f32>, b: vec2<f32>, one: f32) -> vec2<f32> {
-  let p = df_two_prod(a.x, b.x);
+  let p = df_two_prod_1(a.x, b.x, one);
   let e = fma(a.x, b.y, fma(a.y, b.x, p.y));
   return df_quick_two_sum_1(p.x, e, one);
 }
@@ -241,7 +262,7 @@ fn df_sqrt(a: vec2<f32>) -> vec2<f32> {
   }
   let one = df_one();
   let x0 = sqrt(a.x);
-  let x0_sq = df_two_prod(x0, x0);
+  let x0_sq = df_two_prod_1(x0, x0, one);
   let diff = df_sub_1(a, x0_sq, one);
   let corr = diff.x / (2.0 * x0);
   return df_quick_two_sum_1(x0, corr, one);
