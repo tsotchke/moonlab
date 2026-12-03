@@ -44,7 +44,7 @@ if [[ "$SOURCE_DIRTY" != "false" ]]; then
     exit 2
 fi
 
-TARGETS_TEXT="${MOONLAB_SEEDED_SHOTS_TARGETS:-atlas old-donkey}"
+TARGETS_TEXT="${MOONLAB_SEEDED_SHOTS_TARGETS:-atlas dadbox}"
 if [[ $# -gt 0 ]]; then
     TARGETS_TEXT="$*"
 fi

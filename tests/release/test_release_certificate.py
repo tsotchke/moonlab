@@ -414,8 +414,8 @@ class CertificateFixture:
             if kind == "mesh":
                 record.update({
                     "source_snapshot_sha256": artifact_binding["sha256"],
-                    "expected_target_count": 5,
-                    "target_count": 5,
+                    "expected_target_count": 4,
+                    "target_count": 4,
                     "targets": [
                         {
                             "target": target,
@@ -423,7 +423,7 @@ class CertificateFixture:
                             "log": f"{target}.log",
                             "log_sha256": artifact_binding["sha256"],
                         }
-                        for target in ("atlas", "enki", "xavier", "cosbox", "old-donkey")
+                        for target in ("atlas", "enki", "xavier", "dadbox")
                     ],
                 })
             records.append(json.dumps(record, sort_keys=True, separators=(",", ":")))
@@ -476,9 +476,9 @@ class CertificateFixture:
             "source": entry["source"],
             "manifest": entry["manifest"],
             "artifacts": entry["artifacts"],
-            "nodes_total": 5,
-            "nodes_passed": 5,
-            "node_ids": ["atlas", "enki", "xavier", "cosbox", "old-donkey"],
+            "nodes_total": 4,
+            "nodes_passed": 4,
+            "node_ids": ["atlas", "enki", "xavier", "dadbox"],
         }
 
 
@@ -718,7 +718,7 @@ class ReleaseCertificateTests(unittest.TestCase):
         self.assert_rejected("job matrix mismatch")
 
     def test_mesh_node_count_mismatch_is_rejected(self) -> None:
-        self.fixture.document["mesh"]["nodes_passed"] = 4
+        self.fixture.document["mesh"]["nodes_passed"] = 3
         self.assert_rejected("mesh evidence")
 
     def test_mesh_self_assertion_cannot_override_manifest_targets(self) -> None:

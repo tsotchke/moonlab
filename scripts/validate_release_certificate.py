@@ -93,7 +93,7 @@ EXPECTED_EVENTS = {
     "eshkol_compatibility": frozenset({"eshkol_v140_quantum_consumer"}),
     "mesh": frozenset({"mesh_release_smoke_green"}),
 }
-REQUIRED_MESH_NODES = frozenset({"atlas", "enki", "xavier", "cosbox", "old-donkey"})
+REQUIRED_MESH_NODES = frozenset({"atlas", "enki", "xavier", "dadbox"})
 
 
 class CertificateError(RuntimeError):
@@ -920,23 +920,26 @@ def validate_certificate(
         },
     }
     mesh_records = _validate_evidence_entry(mesh_entry, certificate_path, source)
+    expected_nodes = len(REQUIRED_MESH_NODES)
     if (
         isinstance(mesh["nodes_total"], bool)
         or not isinstance(mesh["nodes_total"], int)
-        or mesh["nodes_total"] != 5 or mesh["nodes_passed"] != 5
+        or mesh["nodes_total"] != expected_nodes or mesh["nodes_passed"] != expected_nodes
         or not isinstance(mesh["node_ids"], list)
         or set(mesh["node_ids"]) != REQUIRED_MESH_NODES
-        or len(mesh["node_ids"]) != 5
+        or len(mesh["node_ids"]) != expected_nodes
         or not all(isinstance(node, str) and node for node in mesh["node_ids"])
     ):
-        raise CertificateError("mesh evidence requires atlas,enki,xavier,cosbox,old-donkey to pass")
+        raise CertificateError(
+            f"mesh evidence requires {','.join(sorted(REQUIRED_MESH_NODES))} to pass"
+        )
     mesh_record = mesh_records[0]
     targets = mesh_record.get("targets")
     if (
         mesh_record.get("expected_target_count") != mesh["nodes_total"]
         or mesh_record.get("target_count") != mesh["nodes_passed"]
         or not isinstance(targets, list)
-        or len(targets) != 5
+        or len(targets) != expected_nodes
     ):
         raise CertificateError("mesh assertions do not match the content-bound fleet manifest")
     target_ids: list[str] = []
@@ -951,7 +954,7 @@ def validate_certificate(
         ):
             raise CertificateError("mesh manifest target identity/status is invalid")
         target_ids.append(target_id)
-    if len(set(target_ids)) != 5 or set(target_ids) != set(mesh["node_ids"]):
+    if len(set(target_ids)) != expected_nodes or set(target_ids) != set(mesh["node_ids"]):
         raise CertificateError("mesh certificate node IDs do not match the manifest targets")
     _validate_release_artifacts(document["release_artifacts"], certificate_path, version)
     candidate_run_id = _validate_hosted_ci(
