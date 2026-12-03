@@ -186,9 +186,12 @@ export async function createWebGPUDevice(
     dawnGpuCache.set(cacheKey, gpu);
   }
 
-  const adapter = await gpu.requestAdapter({
+  let adapter = await gpu.requestAdapter({
     powerPreference: options.powerPreference ?? 'high-performance',
   });
+  if (!adapter) {
+    adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+  }
   if (!adapter) {
     throw new Error('Failed to acquire WebGPU adapter from Dawn Node create([])');
   }

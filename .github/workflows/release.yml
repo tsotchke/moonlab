@@ -375,10 +375,10 @@ jobs:
         with:
           version: 4.0.22
 
-      - name: Install native C/LAPACK/OpenSSL dependencies for @tsotchkecorp/moonlab-node
+      - name: Install native C/LAPACK/OpenSSL and Lavapipe Vulkan dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y liblapacke-dev libopenblas-dev libssl-dev
+          sudo apt-get install -y liblapacke-dev libopenblas-dev libssl-dev mesa-vulkan-drivers libvulkan1
 
       - name: Build WASM BLAS
         run: bindings/javascript/packages/core/emscripten/build-clapack-wasm.sh
