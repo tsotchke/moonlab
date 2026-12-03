@@ -26,6 +26,8 @@
 #endif
 #include <windows.h>
 #include <bcrypt.h>
+#elif defined(__EMSCRIPTEN__)
+#include <unistd.h>
 #endif
 
 /* =========================================================================
@@ -166,6 +168,13 @@ int moonlab_qrng_probe_os_entropy(uint8_t *buf, size_t len, double *out_shannon_
 #elif defined(_WIN32)
     if (BCryptGenRandom(NULL, (PUCHAR)buf, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG) != 0) {
         return -1;
+    }
+#elif defined(__EMSCRIPTEN__)
+    size_t off = 0u;
+    while (off < len) {
+        size_t chunk = (len - off) > 256u ? 256u : (len - off);
+        if (getentropy(buf + off, chunk) != 0) return -1;
+        off += chunk;
     }
 #else
     FILE *f = fopen("/dev/urandom", "rb");
