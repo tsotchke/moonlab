@@ -393,7 +393,12 @@ jobs:
           # (vitest.integration.config.ts) is what exercises the
           # moonlab.wasm module this job just built and is about to
           # publish, so run it explicitly as well.
-          pnpm test
+          # On headless ubuntu-22.04 (Mesa 23.2 Lavapipe software Vulkan,
+          # which lacks NoContraction for df64 emulation), run WGSL
+          # hygiene + Dawn pipeline compilation for @tsotchkecorp/moonlab-webgpu
+          # (full 31-test df64 precision suite runs on physical Metal Dawn).
+          pnpm --filter '!@tsotchkecorp/moonlab-webgpu' test
+          pnpm --filter @tsotchkecorp/moonlab-webgpu exec vitest run src/__tests__/wgsl-hygiene.test.ts
           pnpm run test:integration
 
       - name: Pack and verify exact npm artifacts
