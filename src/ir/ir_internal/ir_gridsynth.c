@@ -1042,7 +1042,8 @@ int ir_gridsynth_rz_impl(double theta, double eps,
                          moonlab_ir_circuit_t* append_to,
                          size_t target_qubit,
                          moonlab_rz_synth_result_t* out_res) {
-    if (eps <= 0.0 || !out_res) return -1;
+    if (!isfinite(theta) || !isfinite(eps) || eps <= 0.0 || !out_res) return -1;
+    if (append_to && target_qubit >= append_to->num_qubits) return -1;
     double a = ir_wrap_angle(theta);
 
     /* Exact Clifford+T multiples of pi/4 */

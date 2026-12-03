@@ -138,6 +138,22 @@ static void zx_remove_edge_one_way(zx_graph_t* g, int u, int w) {
     }
 }
 
+static void zx_remove_edge_one_way_typed(zx_graph_t* g, int u, int w, zx_etype_t et) {
+    zx_vertex_t* vu = &g->v[u];
+    for (size_t i = 0; i < vu->deg; ++i) {
+        if (vu->adj[i].to == w && vu->adj[i].etype == et) {
+            vu->adj[i] = vu->adj[vu->deg - 1u];
+            vu->deg--;
+            return;
+        }
+    }
+}
+
+static void zx_remove_edge_typed(zx_graph_t* g, int u, int w, zx_etype_t et) {
+    zx_remove_edge_one_way_typed(g, u, w, et);
+    zx_remove_edge_one_way_typed(g, w, u, et);
+}
+
 static void zx_remove_edge(zx_graph_t* g, int u, int w) {
     zx_remove_edge_one_way(g, u, w);
     zx_remove_edge_one_way(g, w, u);
@@ -358,15 +374,15 @@ static bool zx_rule_spider_fusion(zx_graph_t* g) {
             if (!g->v[w].alive || g->v[w].kind != ZX_V_Z) continue;
             /* Never fuse two spiders that would directly connect two boundaries to the same spider */
             if (zx_adj_to_boundary(g, (int)u) && zx_adj_to_boundary(g, w)) {
-                /* Allowed ONLY if we are not creating a boundary-to-boundary conflict; safe to fuse! */
+                continue;
             }
             g->v[u].phase = ir_wrap_angle(g->v[u].phase + g->v[w].phase);
-            zx_remove_edge(g, (int)u, w);
-            /* Move all remaining edges of w onto u */
+            zx_remove_edge_typed(g, (int)u, w, ZX_E_SIMPLE);
+            /* Move all remaining edges of w onto u (any parallel HADAMARD edge (w,u) becomes a self-loop -> +pi) */
             while (g->v[w].deg > 0u) {
                 int nb = g->v[w].adj[0].to;
                 zx_etype_t et = g->v[w].adj[0].etype;
-                zx_remove_edge(g, w, nb);
+                zx_remove_edge_typed(g, w, nb, et);
                 zx_add_edge(g, (int)u, nb, et);
             }
             g->v[w].alive = false;
@@ -389,6 +405,7 @@ static bool zx_rule_identity_removal(zx_graph_t* g) {
         int b = g->v[u].adj[1].to;
         zx_etype_t eb = g->v[u].adj[1].etype;
         if (a == b) continue;
+        if (zx_find_edge(g, a, b) >= 0 && (zx_is_boundary(g, a) || zx_is_boundary(g, b))) continue;
         zx_etype_t combined = (ea == eb) ? ZX_E_SIMPLE : ZX_E_HADAMARD;
         zx_delete_vertex(g, (int)u);
         zx_add_edge(g, a, b, combined);
@@ -559,11 +576,15 @@ static void zx_simplify_full(zx_graph_t* g) {
     zx_rule_color_change(g);
     for (int iter = 0; iter < 64; ++iter) {
         bool ch = false;
-        while (zx_rule_spider_fusion(g) || zx_rule_identity_removal(g)) ch = true;
+        for (int inner = 0; inner < 256 && (zx_rule_spider_fusion(g) || zx_rule_identity_removal(g)); ++inner) {
+            ch = true;
+        }
         if (zx_rule_local_complementation(g)) ch = true;
         if (zx_rule_pivot(g)) ch = true;
         if (zx_rule_phase_gadgets(g)) ch = true;
-        while (zx_rule_spider_fusion(g) || zx_rule_identity_removal(g)) ch = true;
+        for (int inner = 0; inner < 256 && (zx_rule_spider_fusion(g) || zx_rule_identity_removal(g)); ++inner) {
+            ch = true;
+        }
         if (!ch) break;
     }
 }
@@ -951,10 +972,16 @@ moonlab_ir_circuit_t* ir_optimize_zx_impl(const moonlab_ir_circuit_t* c,
             continue;
         }
         size_t seg_start = i;
+        bool seg_finite = true;
         while (i < base->num_ops && base->ops[i].cond_cbit < 0 &&
                base->ops[i].kind != MOONLAB_IR_MEASURE && base->ops[i].kind != MOONLAB_IR_RESET) {
+            if ((base->ops[i].kind == MOONLAB_IR_RX || base->ops[i].kind == MOONLAB_IR_RY ||
+                 base->ops[i].kind == MOONLAB_IR_RZ) && !isfinite(base->ops[i].angle)) {
+                seg_finite = false;
+            }
             i++;
         }
+        if (!seg_finite) { zx_ok = false; break; }
         zx_graph_t* g = zx_from_circuit_slice(base, seg_start, i);
         if (!g) { zx_ok = false; break; }
         zx_simplify_full(g);

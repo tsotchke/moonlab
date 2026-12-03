@@ -385,6 +385,9 @@ jobs:
 
       - name: Install, build, and test workspace
         working-directory: bindings/javascript
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
@@ -397,7 +400,7 @@ jobs:
           # which lacks NoContraction for df64 emulation), run WGSL
           # hygiene + Dawn pipeline compilation for @tsotchkecorp/moonlab-webgpu
           # (full 31-test df64 precision suite runs on physical Metal Dawn).
-          pnpm --filter '!@tsotchkecorp/moonlab-webgpu' test
+          pnpm exec turbo run test --filter='!@tsotchkecorp/moonlab-webgpu'
           pnpm --filter @tsotchkecorp/moonlab-webgpu exec vitest run src/__tests__/wgsl-hygiene.test.ts
           pnpm run test:integration
 

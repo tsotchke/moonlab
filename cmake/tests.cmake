@@ -186,6 +186,12 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     add_test(NAME unit_adversarial_v140_limits COMMAND test_adversarial_v140_limits)
     set_tests_properties(unit_adversarial_v140_limits PROPERTIES LABELS "adversarial;v140")
 
+    # v1.4.0 Compiler/IR Mangle Torture Battery (QASM3, QIR, ZX, SABRE, Gridsynth, QCEC)
+    add_executable(test_mangle_compiler_torture tests/unit/test_mangle_compiler_torture.c)
+    target_link_libraries(test_mangle_compiler_torture PRIVATE quantumsim ${MATH_LIBRARY})
+    add_test(NAME unit_mangle_compiler_torture COMMAND test_mangle_compiler_torture)
+    set_tests_properties(unit_mangle_compiler_torture PROPERTIES LABELS "adversarial;compiler;v140")
+
     set_tests_properties(unit_nondense_backends PROPERTIES LABELS "core;nondense")
 
     add_executable(test_memory_align tests/unit/test_memory_align.c

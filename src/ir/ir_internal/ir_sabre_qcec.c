@@ -367,10 +367,23 @@ moonlab_ir_circuit_t* ir_route_sabre_impl(const moonlab_ir_circuit_t* c,
                                           double two_qubit_err_rate,
                                           moonlab_sabre_result_t* out_res) {
     if (!c || !map || map->num_phys_qubits < c->num_qubits || map->num_phys_qubits > 64u ||
-        map->num_edges == 0u) return NULL;
+        map->num_edges == 0u || !map->edges_u || !map->edges_v) return NULL;
     size_t P = map->num_phys_qubits;
     int dist[64][64];
     compute_apsp(map, dist);
+
+    /* Reject disconnected components if any multi-qubit gate requires routing across them */
+    for (size_t i = 0; i < c->num_ops; ++i) {
+        const moonlab_ir_op_t* op = &c->ops[i];
+        if (op->num_qubits == 2u) {
+            if (op->qubits[0] >= P || op->qubits[1] >= P ||
+                dist[op->qubits[0]][op->qubits[1]] >= 10000) return NULL;
+        } else if (op->num_qubits == 3u) {
+            if (op->qubits[0] >= P || op->qubits[1] >= P || op->qubits[2] >= P ||
+                dist[op->qubits[0]][op->qubits[2]] >= 10000 ||
+                dist[op->qubits[1]][op->qubits[2]] >= 10000) return NULL;
+        }
+    }
 
     size_t id_layout[64], fwd1_layout[64], opt_init_layout[64], final_A[64], final_B[64];
     for (size_t i = 0; i < 64u; ++i) id_layout[i] = i;
@@ -703,6 +716,16 @@ int ir_check_equivalence_impl(const moonlab_ir_circuit_t* c1,
                               double* out_process_fidelity) {
     if (!c1 || !c2 || c1->num_qubits != c2->num_qubits || !out_equivalent) return -1;
     size_t n = c1->num_qubits;
+    if (perm_c2_to_c1) {
+        bool* seen = (bool*)calloc(n ? n : 1u, sizeof(bool));
+        if (!seen) return -1;
+        for (size_t q = 0; q < n; ++q) {
+            size_t p = perm_c2_to_c1[q];
+            if (p >= n || seen[p]) { free(seen); return -1; }
+            seen[p] = true;
+        }
+        free(seen);
+    }
 
     /* Strategy 1: Exact Clifford Tableau Equivalence (O(n^2 |C|), handles n = 100+ exactly!) */
     if (is_pure_clifford_circuit(c1) && is_pure_clifford_circuit(c2)) {
