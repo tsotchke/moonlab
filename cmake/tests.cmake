@@ -1088,7 +1088,7 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     target_link_libraries(test_tensorcore_bridge PRIVATE quantumsim ${MATH_LIBRARY})
     add_test(NAME unit_tensorcore_bridge COMMAND test_tensorcore_bridge)
     set_tests_properties(unit_tensorcore_bridge PROPERTIES
-        LABELS "tc_bridge"
+        LABELS "long;tc_bridge"
         TIMEOUT 120
         SKIP_RETURN_CODE 77
     )
