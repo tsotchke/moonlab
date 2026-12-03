@@ -19,8 +19,6 @@ const expected = new Map([
   ['viz', '@tsotchkecorp/moonlab-viz'],
   ['react', '@tsotchkecorp/moonlab-react'],
   ['vue', '@tsotchkecorp/moonlab-vue'],
-  ['node', '@tsotchkecorp/moonlab-node'],
-  ['webgpu', '@tsotchkecorp/moonlab-webgpu'],
 ]);
 const tarballs = readdirSync(packDir)
   .filter((name) => name.endsWith('.tgz'))
