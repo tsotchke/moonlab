@@ -375,6 +375,11 @@ jobs:
         with:
           version: 4.0.22
 
+      - name: Install native C/LAPACK/OpenSSL dependencies for @tsotchkecorp/moonlab-node
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y liblapacke-dev libopenblas-dev libssl-dev
+
       - name: Build WASM BLAS
         run: bindings/javascript/packages/core/emscripten/build-clapack-wasm.sh
 

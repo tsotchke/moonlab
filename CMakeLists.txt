@@ -1607,6 +1607,9 @@ if(QSIM_PLATFORM_WINDOWS)
     # and adding the lapacke/cblas include paths and link library themselves.
 
     if(QSIM_COMPILER_CLANG)
+        # Allow clang-cl to compile C++ TUs against newer MSVC STL headers
+        # (e.g. Clang 20 with VS 18 / MSVC 14.52 STL on hosted windows-2025).
+        target_compile_definitions(quantumsim PRIVATE _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH)
         execute_process(
             COMMAND ${CMAKE_C_COMPILER} --print-resource-dir
             OUTPUT_VARIABLE QSIM_CLANG_RESOURCE_DIR

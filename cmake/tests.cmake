@@ -115,8 +115,8 @@ add_executable(test_mwpm_decoder tests/unit/test_mwpm_decoder.c)
 target_link_libraries(test_mwpm_decoder PRIVATE quantumsim ${MATH_LIBRARY})
 if(QSIM_ENABLE_OPENMP AND OpenMP_C_FOUND)
     target_link_libraries(test_mwpm_decoder PRIVATE OpenMP::OpenMP_C)
-elseif(QSIM_ENABLE_OPENMP AND APPLE)
-    target_link_libraries(test_mwpm_decoder PRIVATE /opt/homebrew/opt/libomp/lib/libomp.dylib)
+elseif(QSIM_ENABLE_OPENMP AND QSIM_OPENMP_LIBRARIES)
+    target_link_libraries(test_mwpm_decoder PRIVATE ${QSIM_OPENMP_LIBRARIES})
 endif()
 add_test(NAME unit_mwpm_decoder COMMAND test_mwpm_decoder)
 add_executable(test_k5_ir_compiler_qre tests/unit/test_k5_ir_compiler_qre.c)
@@ -1076,7 +1076,7 @@ add_test(NAME unit_d11_ml_substrate COMMAND test_d11_ml_substrate)
     target_link_libraries(test_tensorcore_bridge PRIVATE quantumsim ${MATH_LIBRARY})
     add_test(NAME unit_tensorcore_bridge COMMAND test_tensorcore_bridge)
     set_tests_properties(unit_tensorcore_bridge PROPERTIES
-        LABELS "tensorcore"
+        LABELS "tc_bridge"
         TIMEOUT 120
         SKIP_RETURN_CODE 77
     )
