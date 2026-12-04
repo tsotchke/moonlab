@@ -356,7 +356,7 @@ for raw in sys.argv[1:]:
     p=pathlib.Path(raw)
     paths=sorted(p.rglob('*')) if p.is_dir() else [p]
     for f in paths:
-        if f.is_file() and not f.is_symlink(): items.append({"path":str(f),"sha256":hashlib.sha256(f.read_bytes()).hexdigest()})
+        if f.is_file() and not f.is_symlink() and f.stat().st_size > 0: items.append({"path":str(f),"sha256":hashlib.sha256(f.read_bytes()).hexdigest()})
 print(json.dumps(items,sort_keys=True,separators=(",",":")))
 PY
 )"

@@ -728,14 +728,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p promotion/candidate promotion/portability
+          # Download outside GITHUB_WORKSPACE so validate_release_certificate.py
+          # observes an exact, clean source tree during source_identity().
+          mkdir -p "$RUNNER_TEMP/promotion/candidate" "$RUNNER_TEMP/promotion/portability"
           for artifact in \
             native-linux-x64 native-linux-arm64 native-macos-arm64 native-macos-x64 \
             native-windows-x64 native-windows-arm64 debian-amd64 debian-arm64 \
             python-linux-x64 python-linux-arm64 python-macos-arm64 python-macos-x64 \
             python-windows-x64 python-windows-arm64 npm-packages rust-crates; do
             gh run download "$CANDIDATE_RUN_ID" --repo '${{ github.repository }}' \
-              --name "$artifact" --dir promotion/candidate
+              --name "$artifact" --dir "$RUNNER_TEMP/promotion/candidate"
           done
           for artifact in \
             linux-portability-aggregate \
@@ -750,7 +752,7 @@ jobs:
             linux-portability-lane-ubuntu-26.04-amd64 \
             linux-portability-lane-ubuntu-26.04-arm64; do
             gh run download "$CANDIDATE_RUN_ID" --repo '${{ github.repository }}' \
-              --name "$artifact" --dir promotion/portability
+              --name "$artifact" --dir "$RUNNER_TEMP/promotion/portability"
           done
 
       - uses: actions/setup-python@v6
@@ -762,8 +764,8 @@ jobs:
           python3 scripts/materialize_release_evidence.py
           --version "$RELEASE_VERSION"
           --certificate "scripts/icc_traces/release-certificate/moonlab-${RELEASE_TAG}-release-certificate.json"
-          --source promotion/candidate
-          --source promotion/portability
+          --source "$RUNNER_TEMP/promotion/candidate"
+          --source "$RUNNER_TEMP/promotion/portability"
 
       - name: Validate the tag-bound certificate before publication readiness
         shell: bash
