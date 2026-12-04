@@ -1,0 +1,10 @@
+=== scaling_diff: corpus /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-scaling/corpus/corpus.txt  version=1 seed=1554062102 cases=53 ===
+
+=== scaling_diff summary ===
+cases            : 53
+checks passed    : 270
+tn legs skipped  : 32 (n > --tn-max-n)
+KNOWN divergences: 0 (no quarantine)
+NEW   divergences: 0
+RESULT: PASS
+SCALING_RESULT diff new=0 known=0

@@ -1,0 +1,40 @@
+{
+  "dirty": false,
+  "expected_target_count": 4,
+  "generated_at": "2026-12-04T00:08:55Z",
+  "git_head": "5e98cb10b7d3971bbebb512ba6cd6a993914bcc4",
+  "git_tree": "a063b5d53ad92a951e9a71d83f325fd08e72a187",
+  "kind": "moonlab_mesh",
+  "name": "mesh_release_smoke_green",
+  "schema": "moonlab.mesh_release_smoke.v1",
+  "source_fingerprint": "2a9233f2223151d2e0e6174316ae3824439e4e8ba662e22e0c6b94dbc093c557",
+  "source_snapshot_sha256": "8989a0cf48141f8496e9b9e4cab11360c017645f64368e4abeb6de018e415c92",
+  "target_count": 4,
+  "targets": [
+    {
+      "log": "/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/logs/atlas.smoke.log",
+      "log_sha256": "66305c247b07cf0a389f81f49add631e6eaf36269c07f80a52addf90ad6d4009",
+      "status": "PASS",
+      "target": "atlas"
+    },
+    {
+      "log": "/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/logs/enki.smoke.log",
+      "log_sha256": "48f0e7e1b80e2ab570f27bc88829faff58a4250bb5277181da98942a345ceb38",
+      "status": "PASS",
+      "target": "enki"
+    },
+    {
+      "log": "/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/logs/xavier.smoke.log",
+      "log_sha256": "f1fbfe7e6649ad2545d4fb6d319e8f26d72f4c6eee3f29304ec684bb255029b7",
+      "status": "PASS",
+      "target": "xavier"
+    },
+    {
+      "log": "/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/logs/dadbox.smoke.log",
+      "log_sha256": "c883d105e1d6c67e59111058a999ad9fe6f4a43201025d083ea284544be15831",
+      "status": "PASS",
+      "target": "dadbox"
+    }
+  ],
+  "value": "PASS"
+}

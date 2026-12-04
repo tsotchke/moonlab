@@ -1,0 +1,460 @@
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-moonlab-release-smoke
+        Start 211: t_dmrg
+        Start 180: python_bindings_pytest
+  1/205 Test #180: python_bindings_pytest ...................   Passed   13.59 sec
+        Start 182: rust_bindings_smoke
+  2/205 Test #211: t_dmrg ...................................   Passed   29.19 sec
+        Start 132: unit_topological
+  3/205 Test #182: rust_bindings_smoke ......................   Passed   18.07 sec
+        Start 192: oracle_wick_rotation
+  4/205 Test #132: unit_topological .........................   Passed    5.19 sec
+        Start 106: unit_chern_marker
+  5/205 Test #192: oracle_wick_rotation .....................   Passed    4.32 sec
+        Start  26: unit_wave2_pqc_fips
+  6/205 Test #106: unit_chern_marker ........................   Passed    4.29 sec
+        Start  45: unit_noise_marginals
+  7/205 Test  #26: unit_wave2_pqc_fips ......................   Passed    3.84 sec
+        Start  73: unit_tdvp_adaptive_pid_stability
+  8/205 Test  #45: unit_noise_marginals .....................   Passed    3.84 sec
+        Start  47: unit_vqe
+  9/205 Test  #73: unit_tdvp_adaptive_pid_stability .........   Passed    3.85 sec
+        Start 209: t_qft
+ 10/205 Test  #47: unit_vqe .................................   Passed    2.95 sec
+        Start 183: js_bindings_vitest
+ 11/205 Test #209: t_qft ....................................   Passed    2.28 sec
+        Start  76: unit_tdvp_bulk_site
+ 12/205 Test #183: js_bindings_vitest .......................   Passed    1.71 sec
+        Start  91: unit_qgt_vs_chern_marker
+ 13/205 Test  #76: unit_tdvp_bulk_site ......................   Passed    1.67 sec
+        Start  25: unit_wave1_perf_tn
+ 14/205 Test  #91: unit_qgt_vs_chern_marker .................   Passed    1.43 sec
+        Start 195: example_qaoa_maxcut
+ 15/205 Test  #25: unit_wave1_perf_tn .......................   Passed    1.41 sec
+        Start 159: integration_control_plane_timeout
+ 16/205 Test #195: example_qaoa_maxcut ......................   Passed    1.27 sec
+        Start  50: unit_qaoa_gradient
+ 17/205 Test #159: integration_control_plane_timeout ........   Passed    1.17 sec
+        Start 190: oracle_property_invariants
+ 18/205 Test  #50: unit_qaoa_gradient .......................   Passed    1.09 sec
+        Start 109: unit_chern_fhs
+ 19/205 Test #190: oracle_property_invariants ...............   Passed    1.11 sec
+        Start  61: unit_ca_mps_sample
+ 20/205 Test #109: unit_chern_fhs ...........................   Passed    0.97 sec
+        Start  17: unit_mwpm_decoder
+ 21/205 Test  #61: unit_ca_mps_sample .......................   Passed    0.91 sec
+        Start 204: stat_mlkem_timing
+ 22/205 Test  #17: unit_mwpm_decoder ........................   Passed    0.92 sec
+        Start  31: unit_mangle_compiler_torture
+ 23/205 Test #204: stat_mlkem_timing ........................   Passed    0.85 sec
+        Start  72: unit_tdvp_adaptive_tfim_ground
+ 24/205 Test  #31: unit_mangle_compiler_torture .............   Passed    0.91 sec
+        Start  96: unit_tn_mps_deep_forward
+ 25/205 Test  #72: unit_tdvp_adaptive_tfim_ground ...........   Passed    0.76 sec
+        Start 162: unit_decoder_bench
+ 26/205 Test  #96: unit_tn_mps_deep_forward .................   Passed    0.77 sec
+        Start 186: oracle_backend_differential
+ 27/205 Test #162: unit_decoder_bench .......................   Passed    0.70 sec
+        Start 139: gpu_metal_mps_parity
+ 28/205 Test #186: oracle_backend_differential ..............   Passed    0.71 sec
+        Start  39: mps_vs_exact
+ 29/205 Test #139: gpu_metal_mps_parity .....................   Passed    0.92 sec
+        Start 197: example_grover_hash_collision
+ 30/205 Test  #39: mps_vs_exact .............................   Passed    0.62 sec
+        Start 184: webgpu_unified_smoke
+ 31/205 Test #197: example_grover_hash_collision ............   Passed    0.62 sec
+        Start  30: unit_adversarial_v140_limits
+ 32/205 Test #184: webgpu_unified_smoke .....................   Passed    0.53 sec
+        Start 167: integration_platform
+ 33/205 Test  #30: unit_adversarial_v140_limits .............   Passed    0.54 sec
+        Start  21: unit_domains_qsp_net_hep_bio
+ 34/205 Test #167: integration_platform .....................   Passed    0.47 sec
+        Start 102: unit_clifford_rowsum
+ 35/205 Test  #21: unit_domains_qsp_net_hep_bio .............   Passed    0.46 sec
+        Start   8: unit_token_bucket
+ 36/205 Test #102: unit_clifford_rowsum .....................   Passed    0.40 sec
+        Start 161: integration_control_plane_hardening
+ 37/205 Test   #8: unit_token_bucket ........................   Passed    0.40 sec
+        Start  15: unit_k3_dynamics_control_metrology
+ 38/205 Test #161: integration_control_plane_hardening ......   Passed    0.35 sec
+        Start  49: unit_qaoa
+ 39/205 Test  #49: unit_qaoa ................................   Passed    0.17 sec
+        Start 174: unit_hardware_entropy_probe
+ 40/205 Test  #15: unit_k3_dynamics_control_metrology .......   Passed    0.34 sec
+        Start 185: abi_moonlab_export
+ 41/205 Test #174: unit_hardware_entropy_probe ..............   Passed    0.36 sec
+        Start 191: oracle_analyticity
+ 42/205 Test #185: abi_moonlab_export .......................   Passed    0.35 sec
+        Start 165: unit_vendor_noise_backend
+ 43/205 Test #191: oracle_analyticity .......................   Passed    0.33 sec
+        Start  29: unit_wave2_domains_physics
+ 44/205 Test #165: unit_vendor_noise_backend ................   Passed    0.36 sec
+        Start 176: unit_qrng_thread_safety
+ 45/205 Test  #29: unit_wave2_domains_physics ...............   Passed    0.32 sec
+        Start   3: bell_test
+ 46/205 Test #176: unit_qrng_thread_safety ..................   Passed    0.24 sec
+        Start  74: unit_tdvp_adaptive_second_svd
+ 47/205 Test   #3: bell_test ................................   Passed    0.13 sec
+        Start 155: integration_control_plane_mtls
+ 48/205 Test  #74: unit_tdvp_adaptive_second_svd ............   Passed    0.40 sec
+        Start  71: unit_tdvp_adaptive_energy_conservation
+ 49/205 Test #155: integration_control_plane_mtls ...........   Passed    0.35 sec
+        Start  32: unit_extreme_diff_fuzz_v140
+ 50/205 Test  #71: unit_tdvp_adaptive_energy_conservation ...   Passed    0.25 sec
+        Start 198: example_quantum_spin_chain_small
+ 51/205 Test  #32: unit_extreme_diff_fuzz_v140 ..............   Passed    0.36 sec
+        Start 108: unit_chern_kpm
+ 52/205 Test #198: example_quantum_spin_chain_small .........   Passed    0.23 sec
+        Start  79: unit_ca_mps_imag_time
+ 53/205 Test #108: unit_chern_kpm ...........................   Passed    0.30 sec
+        Start 158: integration_control_plane_qrng
+ 54/205 Test  #79: unit_ca_mps_imag_time ....................   Passed    0.34 sec
+        Start 151: integration_control_plane_shutdown
+ 55/205 Test #158: integration_control_plane_qrng ...........   Passed    0.22 sec
+        Start 178: unit_qrng_bell_certified_output
+ 56/205 Test #151: integration_control_plane_shutdown .......   Passed    0.26 sec
+        Start 110: gpu_backend_discovery
+ 57/205 Test #178: unit_qrng_bell_certified_output ..........   Passed    0.16 sec
+        Start 154: integration_control_plane_tls
+ 58/205 Test #110: gpu_backend_discovery ....................   Passed    0.16 sec
+        Start  38: dmrg
+ 59/205 Test #154: integration_control_plane_tls ............   Passed    0.29 sec
+        Start  70: unit_tdvp_adaptive_pid
+ 60/205 Test  #38: dmrg .....................................   Passed    0.26 sec
+        Start 189: oracle_edge_matrix
+ 61/205 Test  #70: unit_tdvp_adaptive_pid ...................   Passed    0.23 sec
+        Start  28: unit_wave2_qldpc_compiler
+ 62/205 Test #189: oracle_edge_matrix .......................   Passed    0.24 sec
+        Start 172: unit_entropy_sources
+ 63/205 Test  #28: unit_wave2_qldpc_compiler ................   Passed    0.22 sec
+        Start   2: health_tests
+ 64/205 Test #172: unit_entropy_sources .....................   Passed    0.14 sec
+        Start 156: integration_control_plane_health_rate
+ 65/205 Test   #2: health_tests .............................   Passed    0.14 sec
+        Start 101: unit_clifford
+ 66/205 Test #156: integration_control_plane_health_rate ....   Passed    0.29 sec
+        Start  75: unit_tdvp_validation
+ 67/205 Test #101: unit_clifford ............................   Passed    0.24 sec
+        Start  62: unit_qgt_kane_mele_rashba
+ 68/205 Test  #75: unit_tdvp_validation .....................   Passed    0.15 sec
+        Start 173: unit_entropy_jitter
+ 69/205 Test  #62: unit_qgt_kane_mele_rashba ................   Passed    0.21 sec
+        Start  59: unit_ca_mps_vs_sv
+ 70/205 Test #173: unit_entropy_jitter ......................   Passed    0.19 sec
+        Start  19: unit_k6_pqc_suite
+ 71/205 Test  #59: unit_ca_mps_vs_sv ........................   Passed    0.22 sec
+        Start  12: unit_nondense_backends
+ 72/205 Test  #19: unit_k6_pqc_suite ........................   Passed    0.29 sec
+        Start 133: unit_mbl
+ 73/205 Test  #12: unit_nondense_backends ...................   Passed    0.19 sec
+        Start  13: unit_k1_pauli_spd_mitigation
+ 74/205 Test #133: unit_mbl .................................   Passed    0.15 sec
+        Start  83: unit_ca_mps_var_d_composite
+ 75/205 Test  #13: unit_k1_pauli_spd_mitigation .............   Passed    0.23 sec
+        Start  48: unit_vqe_gradient_contract
+ 76/205 Test  #83: unit_ca_mps_var_d_composite ..............   Passed    0.24 sec
+        Start   6: unit_quantum_state
+ 77/205 Test  #48: unit_vqe_gradient_contract ...............   Passed    0.29 sec
+        Start  24: unit_wave1_abi_bindings
+ 78/205 Test   #6: unit_quantum_state .......................   Passed    0.21 sec
+        Start  16: unit_k4_qldpc_cultivation
+ 79/205 Test  #24: unit_wave1_abi_bindings ..................   Passed    0.15 sec
+        Start   7: unit_constants
+ 80/205 Test  #16: unit_k4_qldpc_cultivation ................   Passed    0.23 sec
+        Start  99: unit_mbl_smoke
+ 81/205 Test   #7: unit_constants ...........................   Passed    0.22 sec
+        Start  37: comprehensive
+ 82/205 Test  #99: unit_mbl_smoke ...........................   Passed    0.21 sec
+        Start   9: unit_audit_buffer
+ 83/205 Test  #37: comprehensive ............................   Passed    0.24 sec
+        Start   5: correlation_test
+ 84/205 Test   #9: unit_audit_buffer ........................   Passed    0.29 sec
+        Start 171: unit_entropy_pool
+ 85/205 Test   #5: correlation_test .........................   Passed    0.21 sec
+        Start  92: unit_mpdo_smoke
+ 86/205 Test #171: unit_entropy_pool ........................   Passed    0.15 sec
+        Start  89: unit_qgt_kitaev_chain
+ 87/205 Test  #92: unit_mpdo_smoke ..........................   Passed    0.23 sec
+        Start  36: unit_tensor_network
+ 88/205 Test  #89: unit_qgt_kitaev_chain ....................   Passed    0.23 sec
+        Start  88: unit_qgt_bhz
+ 89/205 Test  #36: unit_tensor_network ......................   Passed    0.23 sec
+        Start  90: unit_qgt_hofstadter
+ 90/205 Test  #88: unit_qgt_bhz .............................   Passed    0.23 sec
+        Start 107: unit_matrix_math
+ 91/205 Test  #90: unit_qgt_hofstadter ......................   Passed    0.22 sec
+        Start 124: unit_mlkem_acvp
+ 92/205 Test #107: unit_matrix_math .........................   Passed    0.21 sec
+        Start 168: unit_skyrmion
+ 93/205 Test #124: unit_mlkem_acvp ..........................   Passed    0.24 sec
+        Start  51: unit_qpe
+ 94/205 Test #168: unit_skyrmion ............................   Passed    0.24 sec
+        Start 169: unit_feynman
+ 95/205 Test  #51: unit_qpe .................................   Passed    0.22 sec
+        Start  81: unit_ca_mps_var_d_large
+ 96/205 Test #169: unit_feynman .............................   Passed    0.22 sec
+        Start 157: integration_control_plane_metrics
+ 97/205 Test  #81: unit_ca_mps_var_d_large ..................   Passed    0.25 sec
+        Start 203: stat_mlkem_adversarial
+ 98/205 Test #157: integration_control_plane_metrics ........   Passed    0.25 sec
+        Start 193: unit_quantum_annealing
+ 99/205 Test #203: stat_mlkem_adversarial ...................   Passed    0.24 sec
+        Start  85: unit_gauge_warmstart
+100/205 Test #193: unit_quantum_annealing ...................   Passed    0.19 sec
+        Start 136: gpu_sync_contract
+101/205 Test  #85: unit_gauge_warmstart .....................   Passed    0.15 sec
+        Start 103: unit_fusion
+102/205 Test #136: gpu_sync_contract ........................   Passed    0.21 sec
+        Start 199: example_phase3_phase4_benchmark
+103/205 Test #103: unit_fusion ..............................   Passed    0.23 sec
+        Start  23: unit_wave1_p0_bugs
+104/205 Test #199: example_phase3_phase4_benchmark ..........   Passed    0.26 sec
+        Start 163: unit_decoder_shootout_logical
+105/205 Test  #23: unit_wave1_p0_bugs .......................   Passed    0.23 sec
+        Start  20: unit_domains_fab_materials_chem
+106/205 Test #163: unit_decoder_shootout_logical ............   Passed    0.19 sec
+        Start  82: unit_ca_mps_var_d_alt
+107/205 Test  #20: unit_domains_fab_materials_chem ..........   Passed    0.25 sec
+        Start  44: unit_noise
+108/205 Test  #82: unit_ca_mps_var_d_alt ....................   Passed    0.23 sec
+        Start 138: unit_povm_cache
+109/205 Test  #44: unit_noise ...............................   Passed    0.24 sec
+        Start 160: integration_control_plane_ipv6
+110/205 Test #138: unit_povm_cache ..........................   Passed    0.20 sec
+        Start  77: unit_ca_mps_bond_advantage
+111/205 Test #160: integration_control_plane_ipv6 ...........   Passed    0.20 sec
+        Start  98: unit_tn_dead_code_smoke
+112/205 Test  #77: unit_ca_mps_bond_advantage ...............   Passed    0.28 sec
+        Start 131: unit_chemistry
+113/205 Test  #98: unit_tn_dead_code_smoke ..................   Passed    0.19 sec
+        Start 177: unit_qrng_delivery
+114/205 Test #131: unit_chemistry ...........................   Passed    0.19 sec
+        Start 188: oracle_measurement_statistics
+115/205 Test #177: unit_qrng_delivery .......................   Passed    0.25 sec
+        Start  69: unit_tdvp_adaptive_config
+116/205 Test #188: oracle_measurement_statistics ............   Passed    0.25 sec
+        Start 200: example_ca_peps_2d_tfim_smoke
+117/205 Test  #69: unit_tdvp_adaptive_config ................   Passed    0.22 sec
+        Start 121: unit_mlkem
+118/205 Test #200: example_ca_peps_2d_tfim_smoke ............   Passed    0.22 sec
+        Start 140: unit_lattice_2d
+119/205 Test #121: unit_mlkem ...............................   Passed    0.23 sec
+        Start  46: unit_grover
+120/205 Test #140: unit_lattice_2d ..........................   Passed    0.19 sec
+        Start  34: unit_simd_dispatch
+121/205 Test  #46: unit_grover ..............................   Passed    0.20 sec
+        Start 201: example_open_core_overlay_demo
+122/205 Test  #34: unit_simd_dispatch .......................   Passed    0.20 sec
+        Start 144: unit_libirrep_css
+123/205 Test #201: example_open_core_overlay_demo ...........   Passed    0.22 sec
+        Start 205: stat_entropy_health_adversarial
+124/205 Test #144: unit_libirrep_css ........................   Passed    0.23 sec
+        Start  41: fast_measurement
+125/205 Test #205: stat_entropy_health_adversarial ..........   Passed    0.22 sec
+        Start 187: oracle_gradient
+126/205 Test  #41: fast_measurement .........................   Passed    0.21 sec
+        Start 111: tensor_adversarial
+127/205 Test #187: oracle_gradient ..........................   Passed    0.27 sec
+        Start 146: unit_qgtl_backend
+128/205 Test #111: tensor_adversarial .......................   Passed    0.25 sec
+        Start  87: unit_qgt_kane_mele
+129/205 Test #146: unit_qgtl_backend ........................   Passed    0.21 sec
+        Start 148: integration_control_plane
+130/205 Test  #87: unit_qgt_kane_mele .......................   Passed    0.25 sec
+        Start 135: unit_metal_parity
+131/205 Test #148: integration_control_plane ................   Passed    0.23 sec
+        Start 137: unit_measurement_edge
+132/205 Test #135: unit_metal_parity ........................   Passed    0.26 sec
+        Start  86: unit_qgt_integrators
+133/205 Test #137: unit_measurement_edge ....................   Passed    0.20 sec
+        Start 170: unit_circuit_diagram
+134/205 Test  #86: unit_qgt_integrators .....................   Passed    0.17 sec
+        Start 164: unit_scheduler
+135/205 Test #170: unit_circuit_diagram .....................   Passed    0.22 sec
+        Start 150: integration_control_plane_shots
+136/205 Test #164: unit_scheduler ...........................   Passed    0.24 sec
+        Start  10: unit_correctness_properties
+137/205 Test #150: integration_control_plane_shots ..........   Passed    0.25 sec
+        Start 128: unit_qgt_exact_curvature
+138/205 Test  #10: unit_correctness_properties ..............   Passed    0.20 sec
+        Start 114: unit_zne
+139/205 Test #128: unit_qgt_exact_curvature .................   Passed    0.20 sec
+        Start 196: example_quantum_annealing
+140/205 Test #114: unit_zne .................................   Passed    0.23 sec
+        Start  57: unit_stim_circuit
+141/205 Test #196: example_quantum_annealing ................   Passed    0.22 sec
+        Start  58: unit_stim_dem
+142/205 Test  #57: unit_stim_circuit ........................   Passed    0.23 sec
+        Start  56: unit_uf_decoder
+143/205 Test  #58: unit_stim_dem ............................   Passed    0.23 sec
+        Start  11: unit_quantum_gates
+144/205 Test  #56: unit_uf_decoder ..........................   Passed    0.23 sec
+        Start 152: integration_control_plane_auth
+145/205 Test  #11: unit_quantum_gates .......................   Passed    0.21 sec
+        Start 134: unit_simd_parity
+146/205 Test #152: integration_control_plane_auth ...........   Passed    0.22 sec
+        Start  93: unit_imag_pauli_2q_smoke
+147/205 Test #134: unit_simd_parity .........................   Passed    0.22 sec
+        Start  78: unit_ca_mps_heisenberg
+148/205 Test  #93: unit_imag_pauli_2q_smoke .................   Passed    0.22 sec
+        Start  94: unit_tn_mps_from_statevector
+149/205 Test  #78: unit_ca_mps_heisenberg ...................   Passed    0.23 sec
+        Start  55: unit_pauli_frame
+150/205 Test  #94: unit_tn_mps_from_statevector .............   Passed    0.23 sec
+        Start  80: unit_ca_mps_var_d
+151/205 Test  #55: unit_pauli_frame .........................   Passed    0.24 sec
+        Start  33: unit_memory_align
+152/205 Test  #80: unit_ca_mps_var_d ........................   Passed    0.23 sec
+        Start  65: unit_tn_gate_order
+153/205 Test  #33: unit_memory_align ........................   Passed    0.22 sec
+        Start 120: unit_mlkem_poly
+154/205 Test  #65: unit_tn_gate_order .......................   Passed    0.21 sec
+        Start  95: unit_tn_mps_interior_gate
+155/205 Test #120: unit_mlkem_poly ..........................   Passed    0.22 sec
+        Start 125: unit_manifest
+156/205 Test  #95: unit_tn_mps_interior_gate ................   Passed    0.23 sec
+        Start 149: integration_control_plane_concurrent
+157/205 Test #125: unit_manifest ............................   Passed    0.23 sec
+        Start 118: unit_composite_noise
+158/205 Test #149: integration_control_plane_concurrent .....   Passed    0.25 sec
+        Start  18: unit_k5_ir_compiler_qre
+159/205 Test #118: unit_composite_noise .....................   Passed    0.24 sec
+        Start 129: unit_shor_ecdlp
+160/205 Test  #18: unit_k5_ir_compiler_qre ..................   Passed    0.23 sec
+        Start 194: example_vqe_h2_molecule
+161/205 Test #129: unit_shor_ecdlp ..........................   Passed    0.25 sec
+        Start  22: unit_d11_ml_substrate
+162/205 Test #194: example_vqe_h2_molecule ..................   Passed    0.27 sec
+        Start 166: integration_gpu_backend_correctness
+163/205 Test  #22: unit_d11_ml_substrate ....................   Passed    0.26 sec
+        Start 127: unit_qgt
+164/205 Test #166: integration_gpu_backend_correctness ......   Passed    0.29 sec
+        Start  54: unit_ca_peps
+165/205 Test #127: unit_qgt .................................   Passed    0.24 sec
+        Start  27: unit_mldsa_acvp_keygen
+166/205 Test  #54: unit_ca_peps .............................   Passed    0.18 sec
+        Start 214: t_svd_lapack
+167/205 Test  #27: unit_mldsa_acvp_keygen ...................   Passed    0.23 sec
+        Start  42: unit_measurement
+168/205 Test #214: t_svd_lapack .............................   Passed    0.24 sec
+        Start  97: unit_moonlab_status
+169/205 Test  #42: unit_measurement .........................   Passed    0.24 sec
+        Start  53: unit_ca_mps_limits
+170/205 Test  #97: unit_moonlab_status ......................   Passed    0.23 sec
+        Start  68: unit_qgt_phase_diagram_2d
+171/205 Test  #53: unit_ca_mps_limits .......................   Passed    0.23 sec
+        Start 105: unit_surface_code_clifford
+172/205 Test  #68: unit_qgt_phase_diagram_2d ................   Passed    0.23 sec
+        Start 117: unit_qrng_di
+173/205 Test #105: unit_surface_code_clifford ...............   Passed    0.23 sec
+        Start  66: unit_hermitian_eigen
+174/205 Test #117: unit_qrng_di .............................   Passed    0.23 sec
+        Start  64: unit_svd_noncanonical_axis
+175/205 Test  #66: unit_hermitian_eigen .....................   Passed    0.22 sec
+        Start  67: unit_qgt_phase_diagram
+176/205 Test  #64: unit_svd_noncanonical_axis ...............   Passed    0.22 sec
+        Start 123: unit_mlkem_nist_kat
+177/205 Test  #67: unit_qgt_phase_diagram ...................   Passed    0.22 sec
+        Start  52: unit_clifford_pauli_api
+178/205 Test #123: unit_mlkem_nist_kat ......................   Passed    0.22 sec
+        Start 208: t_rotations
+179/205 Test  #52: unit_clifford_pauli_api ..................   Passed    0.22 sec
+        Start 116: unit_mutual_info
+180/205 Test #208: t_rotations ..............................   Passed    0.22 sec
+        Start  63: unit_svd_compress
+181/205 Test #116: unit_mutual_info .........................   Passed    0.22 sec
+        Start 112: differentiable
+182/205 Test  #63: unit_svd_compress ........................   Passed    0.22 sec
+        Start 122: unit_aes_drbg
+183/205 Test #112: differentiable ...........................   Passed    0.23 sec
+        Start 115: unit_povm
+184/205 Test #122: unit_aes_drbg ............................   Passed    0.23 sec
+        Start  14: unit_k2_tn_frontier
+185/205 Test #115: unit_povm ................................   Passed    0.23 sec
+        Start 113: unit_bell_variants
+186/205 Test  #14: unit_k2_tn_frontier ......................   Passed    0.25 sec
+        Start  35: unit_simd_dispatch_portability
+187/205 Test #113: unit_bell_variants .......................   Passed    0.24 sec
+        Start 104: unit_quantum_volume
+188/205 Test  #35: unit_simd_dispatch_portability ...........   Passed    0.21 sec
+        Start 119: unit_sha3
+189/205 Test #104: unit_quantum_volume ......................   Passed    0.22 sec
+        Start 147: unit_qgtl_circuit_io
+190/205 Test #119: unit_sha3 ................................   Passed    0.22 sec
+        Start 206: differential_selftest
+191/205 Test #147: unit_qgtl_circuit_io .....................   Passed    0.22 sec
+        Start 153: integration_control_plane_tenant
+192/205 Test #206: differential_selftest ....................   Passed    0.22 sec
+        Start 210: t_measure
+193/205 Test #153: integration_control_plane_tenant .........   Passed    0.21 sec
+        Start 212: t_eigen_lapack
+194/205 Test #210: t_measure ................................   Passed    0.21 sec
+        Start  60: unit_ca_mps_prob
+195/205 Test #212: t_eigen_lapack ...........................   Passed    0.22 sec
+        Start 207: differential_probe_selftest
+196/205 Test  #60: unit_ca_mps_prob .........................   Passed    0.23 sec
+        Start 130: unit_gpu_eshkol
+197/205 Test #207: differential_probe_selftest ..............   Passed    0.25 sec
+        Start  43: unit_entanglement
+198/205 Test #130: unit_gpu_eshkol ..........................   Passed    0.24 sec
+        Start  84: unit_z2_lgt_pauli_sum
+199/205 Test  #43: unit_entanglement ........................   Passed    0.23 sec
+        Start 179: python_bindings_smoke
+200/205 Test  #84: unit_z2_lgt_pauli_sum ....................   Passed    0.21 sec
+        Start   4: gate_test
+201/205 Test #179: python_bindings_smoke ....................   Passed    0.15 sec
+        Start 213: t_eigen_jacobi
+202/205 Test #213: t_eigen_jacobi ...........................   Passed    0.01 sec
+        Start 215: t_svd_fallback
+203/205 Test #215: t_svd_fallback ...........................   Passed    0.01 sec
+        Start 181: bindings_version_sync
+204/205 Test #181: bindings_version_sync ....................   Passed    0.06 sec
+205/205 Test   #4: gate_test ................................   Passed    0.13 sec
+
+100% tests passed out of 205
+
+Label Time Summary:
+aarch64_flake        =   0.30 sec*proc (1 test)
+abi                  =   0.73 sec*proc (3 tests)
+acvp                 =   0.23 sec*proc (1 test)
+adversarial          =   1.81 sec*proc (3 tests)
+algorithms           =   6.35 sec*proc (13 tests)
+bell                 =   0.37 sec*proc (2 tests)
+bindings             =  33.58 sec*proc (5 tests)
+ca_mps               =   3.95 sec*proc (14 tests)
+clifford             =   5.85 sec*proc (9 tests)
+compiler             =   1.13 sec*proc (2 tests)
+control_plane        =   4.54 sec*proc (14 tests)
+core                 =   6.23 sec*proc (29 tests)
+crypto               =   6.74 sec*proc (11 tests)
+differential         =   0.46 sec*proc (2 tests)
+distributed          =   1.06 sec*proc (3 tests)
+domains              =   0.32 sec*proc (1 test)
+examples             =   3.32 sec*proc (8 tests)
+gpu                  =   2.61 sec*proc (7 tests)
+health               =   0.14 sec*proc (1 test)
+interoperability     =   0.23 sec*proc (1 test)
+libirrep             =   0.23 sec*proc (1 test)
+noise                =   0.23 sec*proc (1 test)
+nondense             =   0.19 sec*proc (1 test)
+numerical            =  32.37 sec*proc (8 tests)
+oracle               =   7.23 sec*proc (7 tests)
+perf                 =   1.41 sec*proc (1 test)
+physics              =   0.32 sec*proc (1 test)
+platform             =   0.47 sec*proc (1 test)
+pqc                  =   4.07 sec*proc (2 tests)
+qec                  =   1.11 sec*proc (3 tests)
+qgtl                 =   0.43 sec*proc (2 tests)
+qrng                 =   1.87 sec*proc (9 tests)
+quantum_annealing    =   0.19 sec*proc (1 test)
+statistical          =   1.31 sec*proc (3 tests)
+tensor_network       =   1.41 sec*proc (1 test)
+tls                  =   0.64 sec*proc (2 tests)
+tn                   =   5.23 sec*proc (13 tests)
+topology             =  15.32 sec*proc (19 tests)
+unit                 =   1.41 sec*proc (1 test)
+v140                 =   1.81 sec*proc (3 tests)
+viz                  =   0.68 sec*proc (3 tests)
+wave1                =   1.79 sec*proc (3 tests)
+wave2                =   4.38 sec*proc (3 tests)
+
+Total Test time (real) =  76.58 sec

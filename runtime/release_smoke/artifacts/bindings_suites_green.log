@@ -1,0 +1,16 @@
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-moonlab-release-smoke
+    Start 180: python_bindings_pytest
+    Start 182: rust_bindings_smoke
+1/4 Test #182: rust_bindings_smoke ..............   Passed   16.28 sec
+    Start 183: js_bindings_vitest
+2/4 Test #183: js_bindings_vitest ...............   Passed    1.55 sec
+    Start 179: python_bindings_smoke
+3/4 Test #180: python_bindings_pytest ...........   Passed   17.87 sec
+4/4 Test #179: python_bindings_smoke ............   Passed    0.11 sec
+
+100% tests passed out of 4
+
+Label Time Summary:
+bindings    =  35.81 sec*proc (4 tests)
+
+Total Test time (real) =  17.95 sec

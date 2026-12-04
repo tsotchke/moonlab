@@ -1,0 +1,154 @@
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-asan-smoke
+      Start  47: unit_vqe
+      Start  76: unit_tdvp_bulk_site
+ 1/69 Test  #47: unit_vqe .........................   Passed    7.05 sec
+      Start  61: unit_ca_mps_sample
+ 2/69 Test  #76: unit_tdvp_bulk_site ..............   Passed    7.10 sec
+      Start  39: mps_vs_exact
+ 3/69 Test  #39: mps_vs_exact .....................   Passed    2.40 sec
+      Start  96: unit_tn_mps_deep_forward
+ 4/69 Test  #61: unit_ca_mps_sample ...............   Passed    2.82 sec
+      Start  50: unit_qaoa_gradient
+ 5/69 Test  #96: unit_tn_mps_deep_forward .........   Passed    1.74 sec
+      Start 135: unit_metal_parity
+ 6/69 Test #135: unit_metal_parity ................   Passed    0.72 sec
+      Start  79: unit_ca_mps_imag_time
+ 7/69 Test  #50: unit_qaoa_gradient ...............   Passed    2.12 sec
+      Start  49: unit_qaoa
+ 8/69 Test  #49: unit_qaoa ........................   Passed    0.43 sec
+      Start  38: dmrg
+ 9/69 Test  #79: unit_ca_mps_imag_time ............   Passed    0.80 sec
+      Start  44: unit_noise
+10/69 Test  #38: dmrg .............................   Passed    0.44 sec
+      Start   4: gate_test
+11/69 Test  #44: unit_noise .......................   Passed    0.33 sec
+      Start  48: unit_vqe_gradient_contract
+12/69 Test   #4: gate_test ........................   Passed    0.26 sec
+      Start   5: correlation_test
+13/69 Test   #5: correlation_test .................   Passed    0.24 sec
+      Start  81: unit_ca_mps_var_d_large
+14/69 Test  #48: unit_vqe_gradient_contract .......   Passed    0.28 sec
+      Start  77: unit_ca_mps_bond_advantage
+15/69 Test  #81: unit_ca_mps_var_d_large ..........   Passed    0.29 sec
+      Start  23: unit_wave1_p0_bugs
+16/69 Test  #77: unit_ca_mps_bond_advantage .......   Passed    0.36 sec
+      Start 193: unit_quantum_annealing
+17/69 Test  #23: unit_wave1_p0_bugs ...............   Passed    0.23 sec
+      Start  78: unit_ca_mps_heisenberg
+18/69 Test #193: unit_quantum_annealing ...........   Passed    0.23 sec
+      Start  82: unit_ca_mps_var_d_alt
+19/69 Test  #78: unit_ca_mps_heisenberg ...........   Passed    0.15 sec
+      Start  83: unit_ca_mps_var_d_composite
+20/69 Test  #82: unit_ca_mps_var_d_alt ............   Passed    0.24 sec
+      Start  11: unit_quantum_gates
+21/69 Test  #83: unit_ca_mps_var_d_composite ......   Passed    0.24 sec
+      Start 131: unit_chemistry
+22/69 Test  #11: unit_quantum_gates ...............   Passed    0.16 sec
+      Start  80: unit_ca_mps_var_d
+23/69 Test #131: unit_chemistry ...................   Passed    0.20 sec
+      Start  51: unit_qpe
+24/69 Test  #80: unit_ca_mps_var_d ................   Passed    0.23 sec
+      Start  37: comprehensive
+25/69 Test  #51: unit_qpe .........................   Passed    0.22 sec
+      Start  12: unit_nondense_backends
+26/69 Test  #37: comprehensive ....................   Passed    0.22 sec
+      Start 129: unit_shor_ecdlp
+27/69 Test  #12: unit_nondense_backends ...........   Passed    0.23 sec
+      Start 134: unit_simd_parity
+28/69 Test #129: unit_shor_ecdlp ..................   Passed    0.21 sec
+      Start 136: gpu_sync_contract
+29/69 Test #134: unit_simd_parity .................   Passed    0.20 sec
+      Start 118: unit_composite_noise
+30/69 Test #136: gpu_sync_contract ................   Passed    0.23 sec
+      Start  10: unit_correctness_properties
+31/69 Test #118: unit_composite_noise .............   Passed    0.22 sec
+      Start  41: fast_measurement
+32/69 Test  #10: unit_correctness_properties ......   Passed    0.22 sec
+      Start 116: unit_mutual_info
+33/69 Test  #41: fast_measurement .................   Passed    0.25 sec
+      Start  36: unit_tensor_network
+34/69 Test #116: unit_mutual_info .................   Passed    0.22 sec
+      Start 138: unit_povm_cache
+35/69 Test  #36: unit_tensor_network ..............   Passed    0.19 sec
+      Start   6: unit_quantum_state
+36/69 Test #138: unit_povm_cache ..................   Passed    0.21 sec
+      Start  59: unit_ca_mps_vs_sv
+37/69 Test   #6: unit_quantum_state ...............   Passed    0.22 sec
+      Start 133: unit_mbl
+38/69 Test  #59: unit_ca_mps_vs_sv ................   Passed    0.24 sec
+      Start  54: unit_ca_peps
+39/69 Test #133: unit_mbl .........................   Passed    0.21 sec
+      Start  64: unit_svd_noncanonical_axis
+40/69 Test  #54: unit_ca_peps .....................   Passed    0.19 sec
+      Start  63: unit_svd_compress
+41/69 Test  #64: unit_svd_noncanonical_axis .......   Passed    0.21 sec
+      Start 104: unit_quantum_volume
+42/69 Test  #63: unit_svd_compress ................   Passed    0.21 sec
+      Start  46: unit_grover
+43/69 Test #104: unit_quantum_volume ..............   Passed    0.22 sec
+      Start 103: unit_fusion
+44/69 Test  #46: unit_grover ......................   Passed    0.23 sec
+      Start  75: unit_tdvp_validation
+45/69 Test #103: unit_fusion ......................   Passed    0.22 sec
+      Start  43: unit_entanglement
+46/69 Test  #75: unit_tdvp_validation .............   Passed    0.24 sec
+      Start 111: tensor_adversarial
+47/69 Test  #43: unit_entanglement ................   Passed    0.22 sec
+      Start 112: differentiable
+48/69 Test #111: tensor_adversarial ...............   Passed    0.20 sec
+      Start 115: unit_povm
+49/69 Test #112: differentiable ...................   Passed    0.21 sec
+      Start  53: unit_ca_mps_limits
+50/69 Test #115: unit_povm ........................   Passed    0.22 sec
+      Start  95: unit_tn_mps_interior_gate
+51/69 Test  #53: unit_ca_mps_limits ...............   Passed    0.22 sec
+      Start  94: unit_tn_mps_from_statevector
+52/69 Test  #95: unit_tn_mps_interior_gate ........   Passed    0.22 sec
+      Start  84: unit_z2_lgt_pauli_sum
+53/69 Test  #94: unit_tn_mps_from_statevector .....   Passed    0.21 sec
+      Start  65: unit_tn_gate_order
+54/69 Test  #84: unit_z2_lgt_pauli_sum ............   Passed    0.22 sec
+      Start  24: unit_wave1_abi_bindings
+55/69 Test  #65: unit_tn_gate_order ...............   Passed    0.22 sec
+      Start 114: unit_zne
+56/69 Test  #24: unit_wave1_abi_bindings ..........   Passed    0.22 sec
+      Start  99: unit_mbl_smoke
+57/69 Test #114: unit_zne .........................   Passed    0.23 sec
+      Start 140: unit_lattice_2d
+58/69 Test  #99: unit_mbl_smoke ...................   Passed    0.23 sec
+      Start  85: unit_gauge_warmstart
+59/69 Test #140: unit_lattice_2d ..................   Passed    0.23 sec
+      Start  66: unit_hermitian_eigen
+60/69 Test  #85: unit_gauge_warmstart .............   Passed    0.23 sec
+      Start 137: unit_measurement_edge
+61/69 Test  #66: unit_hermitian_eigen .............   Passed    0.23 sec
+      Start  42: unit_measurement
+62/69 Test #137: unit_measurement_edge ............   Passed    0.23 sec
+      Start  98: unit_tn_dead_code_smoke
+63/69 Test  #42: unit_measurement .................   Passed    0.23 sec
+      Start  60: unit_ca_mps_prob
+64/69 Test  #98: unit_tn_dead_code_smoke ..........   Passed    0.23 sec
+      Start 107: unit_matrix_math
+65/69 Test  #60: unit_ca_mps_prob .................   Passed    0.22 sec
+      Start   7: unit_constants
+66/69 Test   #7: unit_constants ...................   Passed    0.04 sec
+      Start  34: unit_simd_dispatch
+67/69 Test  #34: unit_simd_dispatch ...............   Passed    0.04 sec
+      Start  33: unit_memory_align
+68/69 Test #107: unit_matrix_math .................   Passed    0.21 sec
+69/69 Test  #33: unit_memory_align ................   Passed    0.06 sec
+
+100% tests passed out of 69
+
+Label Time Summary:
+abi                  =   0.22 sec*proc (1 test)
+algorithms           =  11.84 sec*proc (13 tests)
+ca_mps               =   6.44 sec*proc (14 tests)
+core                 =   6.53 sec*proc (29 tests)
+gpu                  =   0.95 sec*proc (2 tests)
+nondense             =   0.23 sec*proc (1 test)
+quantum_annealing    =   0.23 sec*proc (1 test)
+tn                   =  13.63 sec*proc (13 tests)
+wave1                =   0.45 sec*proc (2 tests)
+
+Total Test time (real) =  19.26 sec

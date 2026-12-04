@@ -1,0 +1,10 @@
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-moonlab-release-smoke
+    Start 178: unit_qrng_bell_certified_output
+1/1 Test #178: unit_qrng_bell_certified_output ...   Passed    0.04 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+qrng    =   0.04 sec*proc (1 test)
+
+Total Test time (real) =   0.05 sec

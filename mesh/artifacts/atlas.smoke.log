@@ -1,0 +1,1437 @@
+target=atlas
+Darwin 24.1.0 arm64
+cmake version 4.4.3
+ctest version 4.4.3
+-- The C compiler identification is AppleClang 16.0.0.16000026
+-- The CXX compiler identification is AppleClang 16.0.0.16000026
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Platform: macOS (ARM64)
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers - Failed
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable - Failed
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers - Success
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable - Success
+-- Performing Test HAVE_WNO_ERROR_format_truncation
+-- Performing Test HAVE_WNO_ERROR_format_truncation - Failed
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas - Success
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled - Failed
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing - Success
+-- Performing Test HAVE_WNO_ERROR_unused_result
+-- Performing Test HAVE_WNO_ERROR_unused_result - Success
+-- Performing Test HAVE_WNO_ERROR_overlength_strings
+-- Performing Test HAVE_WNO_ERROR_overlength_strings - Success
+-- Performing Test HAVE_WNO_ERROR_missing_braces
+-- Performing Test HAVE_WNO_ERROR_missing_braces - Success
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough - Success
+-- Performing Test HAVE_WNO_ERROR_address
+-- Performing Test HAVE_WNO_ERROR_address - Success
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation - Failed
+-- NEON: Available (ARM64 baseline)
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- OpenMP: Found via Homebrew at /opt/homebrew/opt/libomp
+-- Accelerate: Found
+-- Metal: Found
+-- Security: Found
+-- Found OpenSSL: /opt/homebrew/opt/openssl@3/lib/libcrypto.dylib (found version "3.6.4")
+-- OpenSSL: 3.6.4 at /opt/homebrew/opt/openssl@3/include
+-- LTO: Enabled
+-- Tests: Enabled
+-- tests/statistical: 4 adversarial targets registered (labels: statistical, crypto)
+-- differential: linking in-tree quantumsim target
+-- numerical: linking in-tree quantumsim target
+-- 
+-- ========================================
+-- Quantum Simulator Configuration Summary
+-- ========================================
+-- Version:      1.4.0
+-- Platform:     macOS
+-- Architecture: ARM64
+-- Build Type:   Release
+-- 
+-- SIMD Features:
+--   AVX-512:    
+--   AVX2:       
+--   NEON:       ON
+--   SVE:        
+-- 
+-- Optional Features:
+--   OpenMP:     ON
+--   Accelerate: ON
+--   Metal:      ON
+--   OpenCL:     
+--   Vulkan:     
+--   CUDA:       
+--   cuQuantum:  
+--   MPI:        
+--   TensorCore: OFF
+-- ========================================
+-- 
+-- Configuring done (5.7s)
+-- Generating done (0.8s)
+-- Build files have been written to: /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/build-mesh-release-smoke
+[  0%] Building C object CMakeFiles/test_simd_dispatch.dir/tests/unit/test_simd_dispatch.c.o
+[  0%] Building C object CMakeFiles/hw_rng_probe.dir/tools/hw_rng_probe.c.o
+[  0%] Building C object CMakeFiles/test_memory_align.dir/tests/unit/test_memory_align.c.o
+[  0%] Building C object CMakeFiles/test_constants.dir/tests/unit/test_constants.c.o
+[  0%] Linking C executable test_constants
+[  0%] Linking C executable hw_rng_probe
+[  0%] Building C object CMakeFiles/test_simd_dispatch.dir/src/optimization/simd_dispatch.c.o
+[  1%] Building C object CMakeFiles/test_memory_align.dir/src/optimization/memory_align.c.o
+[  1%] Built target test_constants
+[  1%] Built target hw_rng_probe
+[  1%] Linking C executable test_simd_dispatch
+[  1%] Building C object CMakeFiles/test_moonlab_export_abi.dir/tests/abi/test_moonlab_export_abi.c.o
+[  1%] Building C object CMakeFiles/test_clifford_rowsum.dir/tests/unit/test_clifford_rowsum.c.o
+[  1%] Linking C executable test_memory_align
+[  1%] Built target test_simd_dispatch
+[  1%] Linking C executable test_clifford_rowsum
+[  1%] Built target test_memory_align
+[  2%] Building C object tests/numerical/CMakeFiles/num_eigen_jacobi_obj.dir/__/__/src/utils/matrix_math.c.o
+[  2%] Building C object tests/numerical/CMakeFiles/num_svd_fallback_obj.dir/__/__/src/algorithms/tensor_network/tensor.c.o
+[  2%] Built target test_clifford_rowsum
+[  2%] Building C object tests/numerical/CMakeFiles/num_svd_fallback_obj.dir/gpu_stubs.c.o
+[  3%] Linking C executable test_moonlab_export_abi
+[  3%] Built target num_eigen_jacobi_obj
+[  3%] Built target test_moonlab_export_abi
+[  4%] Building C object CMakeFiles/test_hardware_entropy_probe.dir/tests/unit/test_hardware_entropy_probe.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gates.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/state.c.o
+[  4%] Building C object CMakeFiles/test_hardware_entropy_probe.dir/src/applications/hardware_entropy.c.o
+[  4%] Linking C executable test_hardware_entropy_probe
+[  4%] Building C object tests/numerical/CMakeFiles/t_eigen_jacobi.dir/t_eigen.c.o
+[  4%] Built target test_hardware_entropy_probe
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/measurement.c.o
+[  4%] Linking C executable t_eigen_jacobi
+[  4%] Built target t_eigen_jacobi
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/entanglement.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise_mpdo.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/clifford.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/pauli_frame.c.o
+[  5%] Built target num_svd_fallback_obj
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/sparse_bitstring.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/symmetry_sector.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/backends/clifford/pauli_frame.c:15:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/limdd.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/compressed_ooc.c.o
+[  5%] Building C object tests/numerical/CMakeFiles/t_svd_fallback.dir/t_svd.c.o
+4 warnings generated.
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/adaptive_router.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/uf_decoder.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_circuit.c.o
+[  6%] Linking C executable t_svd_fallback
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_dem.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/qec/uf_decoder.c:18:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+[  6%] Built target t_svd_fallback
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_decoders.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_bp_osd_lsd.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_gf2_codes.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_cultivation.c.o
+4 warnings generated.
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/dem_graph.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/sparse_blossom.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/mwpm_decoder.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/qec/mwpm_decoder.c:32:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover_optimizer.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_rng.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/grover_optimizer.c:30:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/bell_tests.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qaoa.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_annealing.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qpe.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe.c.o
+4 warnings generated.
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/h2_sto3g.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe_qng.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tensor.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_state.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_gates.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_measurement.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/contraction.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/contraction.c:23:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/svd_compress.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:828:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  828 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:866:5: warning: 'cblas_zgemv' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  866 |     cblas_zgemv(CblasRowMajor, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:402:6: note: 'cblas_zgemv' has been explicitly marked deprecated here
+  402 | void cblas_zgemv(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1071:5: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1071 |     zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1092:9: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1092 |         zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/dmrg.c.o
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1106:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1106 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1129:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1129 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1888:5: warning: 'zgeqrf_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1888 |     zgeqrf_(&M, &N, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8203:5: note: 'zgeqrf_' has been explicitly marked deprecated here
+ 8203 | int zgeqrf_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_doublecomplex *__a,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1894:5: warning: 'zgeqrf_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1894 |     zgeqrf_(&M, &N, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8203:5: note: 'zgeqrf_' has been explicitly marked deprecated here
+ 8203 | int zgeqrf_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_doublecomplex *__a,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1941:5: warning: 'zungqr_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1941 |     zungqr_(&M, &K, &K, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:10338:5: note: 'zungqr_' has been explicitly marked deprecated here
+ 10338 | int zungqr_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_integer *__k,
+       |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tensor.c:1951:5: warning: 'zungqr_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1951 |     zungqr_(&M, &K, &K, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:10338:5: note: 'zungqr_' has been explicitly marked deprecated here
+ 10338 | int zungqr_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_integer *__k,
+       |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tn_state.c:1318:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1318 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tdvp.c.o
+10 warnings generated.
+1 warning generated.
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/mpo_2d.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/lattice_2d.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/skyrmion_braiding.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:800:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  800 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:825:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  825 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:851:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  851 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:877:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  877 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1491:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1491 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1523:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1523 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1556:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1556 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasConjTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1621:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1621 |     cblas_zgemm(CblasRowMajor, CblasConjTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1690:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1690 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:1724:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1724 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/dmrg.c:2212:9: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 2212 |         cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/ca_mps_var_d.c:30:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_peps.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tdvp.c:530:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  530 |     cblas_zgemm(CblasRowMajo[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_frontier.c.o
+r, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tdvp.c:551:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  551 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tdvp.c:574:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  574 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/tensor_network/tdvp.c:1006:9: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1006 |         cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry.c.o
+4 warnings generated.
+11 warnings generated.
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/topological.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/braid_compiler.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_marker.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_kpm.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_fhs.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/mpo_kpm.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_geometry/qgt.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/shor_ecdlp/shor_ecdlp.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/diff/differentiable.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/core/pauli_sparse.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/fermion_maps.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/zne.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/primitive_mitigation.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/sha3/sha3.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/poly.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/mlkem.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/aes/aes.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/drbg/ctr_drbg.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc_suite.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/mldsa_fips204.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/slhdsa_fips205.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_ntru.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_fips206.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/hqc_nist.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/mbl/mbl.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/dynamics/open_systems.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/circuit_ir.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_qasm3_qir.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_zx.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_gridsynth.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/ir/ir_internal/ir_gridsynth.c:49:25: warning: unused function 'i128_to_i64' [-Wunused-function]
+   49 | static inline int64_t   i128_to_i64(gs_i128_t a)           { return (int64_t)a; }
+      |                         ^~~~~~~~~~~
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:478:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  478 |     zheev_(&jobz, &uplo, &n_clpk, (__CLPK_doublecomplex *)dense, &lda_clpk,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:501:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  501 |     zheev_(&jobz, &uplo, &n_clpk, (__CLPK_doublecomplex *)dense, &lda_clpk,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:814:5: warning: 'dsyev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  814 |     dsyev_(&jobz, &uplo, &n, krylov_evecs, &n, krylov_evals, &work_query, &lwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4811:5: note: 'dsyev_' has been explicitly marked deprecated here
+ 4811 | int dsyev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:829:5: warning: 'dsyev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  829 |     dsyev_(&jobz, &uplo, &n, krylov_evecs, &n, krylov_evals, work, &lwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4811:5: note: 'dsyev_' has been explicitly marked deprecated here
+ 4811 | int dsyev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:1448:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1448 |     zheev_(&jobz, &uplo, &n, (__CLPK_doublecomplex *)rho_A, &n, evals,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/mbl/mbl.c:1460:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1460 |     zheev_(&jobz, &uplo, &n, (__CLPK_doublecomplex *)rho_A, &n, evals,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:50:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+   50 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:78:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+   78 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasConjTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:100:5: warning: 'cblas_zgemv' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  100 |     cblas_zgemv(CblasRowMajor, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:402:6: note: 'cblas_zgemv' has been explicitly marked deprecated here
+  402 | void cblas_zgemv(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:181:9: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  181 |         zheevd_("V", "U", &N, (__CLPK_doublecomplex*)col_a, &N, evals,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:194:17: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  194 |                 zheevd_("V", "U", &N, (__CLPK_doublecomplex*)col_a, &N, evals,
+      |                 ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:550:5: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  550 |     zgesdd_("S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:562:9: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  562 |         zgesdd_("S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:572:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  572 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/dynamics/open_systems.c:581:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  581 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_sabre_qcec.c.o
+6 warnings generated.
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/applications/chip_fab_tcad.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/materials/materials_frontier.c.o
+9 warnings generated.
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry_frontier.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/sciml/qsp_pde_verify.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/applications/network_hep_bio.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/ml/quantum_ml_substrate.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/frontier_linalg.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/tcad_2d_floquet.c.o
+1 warning generated.
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/dmft_ed_solver.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/ipeps_ctmrg_engine.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/chem_tapering_sqd.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/qsp_gst_pde_engine.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/syk_bio_lgt_engine.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/tt_lora_multicore.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:393:5: warning: 'dsyevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  393 |     dsyevd_(&jobz, &uplo, &N, col, &N, evals, &wkopt, &lwork, &iwkopt, &liwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4817:5: note: 'dsyevd_' has been explicitly marked deprecated here
+ 4817 | int dsyevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:400:13: warning: 'dsyevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  400 |             dsyevd_(&jobz, &uplo, &N, col, &N, evals, work, &lwork, iwork, &liwork, &info);
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4817:5: note: 'dsyevd_' has been explicitly marked deprecated here
+ 4817 | int dsyevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:473:5: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  473 |     zheevd_(&jobz, &uplo, &N, col, &N, evals, &wkopt, &lwork, &rwkopt, &lrwork,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:483:13: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  483 |             zheevd_(&jobz, &uplo, &N, col, &N, evals, work, &lwork, rwork, &lrwork,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:546:5: warning: 'dgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  546 |     dgesvd_(&jobu, &jobvt, &M, &N, col_a, &M, S_out, col_u, &M, col_vt, &K,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:2739:5: note: 'dgesvd_' has been explicitly marked deprecated here
+ 2739 | int dgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:552:13: warning: 'dgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  552 |             dgesvd_(&jobu, &jobvt, &M, &N, col_a, &M, S_out, col_u, &M, col_vt, &K,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:2739:5: note: 'dgesvd_' has been explicitly marked deprecated here
+ 2739 | int dgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/algorithms/frontier_internal/frontier_linalg.c:581:5: warning: 'cblas_dgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  581 |     cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:647:6: note: 'cblas_dgemm' has been explicitly marked deprecated here
+  647 | void cblas_dgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/visualization/circuit_diagram.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/visualization/feynman_diagram.c.o
+7 warnings generated.
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_dispatch.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/memory_align.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_ops.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/parallel_ops.c.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/accelerate_ops.c.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/fusion/fusion.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/optimization/parallel_ops.c:13:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu/gpu_backend.c.o
+[ 22%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu_metal.mm.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu_metal_svd.c.o
+[ 23%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_eshkol.cpp.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/entropy.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/config.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/utils/config.c:36:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/matrix_math.c.o
+4 warnings generated.
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/manifest.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/quantum_entropy.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/utils/moonlab_status.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/optimization/gpu/backends/gpu_eshkol.cpp:14:
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/optimization/gpu/backends/gpu_eshkol.h:50:16: warning: '_Complex' is a C99 extension [-Wc99-extensions]
+   50 | typedef double _Complex moonlab_cplx_t;
+      |                ^
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/utils/token_bucket.c.o
+1 warning generated.
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/utils/audit_buffer.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/integration/libirrep_bridge.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/utils/matrix_math.c:141:9: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  141 |         zheev_(&jobz, &uplo, &N,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/utils/matrix_math.c:149:9: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  149 |         zheev_(&jobz, &uplo, &N,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/integration/tensorcore_bridge.c.o
+2 warnings generated.
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/health_tests.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/bell_test.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/entropy_pool.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/hardware_entropy.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng_di.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qrng_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_export_lean.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_tdvp_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_vqe_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_anneal_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qgtl_backend.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/decoder_bench.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/mwpm_exact.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/vendor_noise_backend.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/distributed/scheduler.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/nist_sp800_22.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/applications/quantum_volume.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/applications/hep/lattice_z2_1d.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/src/distributed/scheduler.c:33:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/control/control_plane.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/tools/profiler/profiler.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/utils/performance_monitor.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gpu_route_cpu_unavailable.c.o
+[ 29%] Linking CXX shared library libquantumsim.dylib
+[ 29%] Built target quantumsim
+[ 29%] Building C object CMakeFiles/health_tests_test.dir/tests/health_tests_test.c.o
+[ 29%] Building C object CMakeFiles/bell_test_demo.dir/tests/bell_test_demo.c.o
+[ 29%] Building C object CMakeFiles/moonlab-control-server.dir/tools/moonlab-control-server.c.o
+[ 29%] Building C object CMakeFiles/qsim_test.dir/tests/quantum_sim_test.c.o
+[ 29%] Linking C executable bell_test_demo
+[ 29%] Linking C executable moonlab-control-server
+[ 29%] Linking C executable qsim_test
+[ 30%] Linking C executable health_tests_test
+[ 30%] Built target bell_test_demo
+[ 30%] Built target moonlab-control-server
+[ 30%] Built target qsim_test
+[ 30%] Building C object CMakeFiles/gate_test.dir/tests/gate_test.c.o
+[ 30%] Building C object CMakeFiles/correlation_test.dir/tests/correlation_test.c.o
+[ 30%] Built target health_tests_test
+[ 30%] Building C object CMakeFiles/test_quantum_state.dir/tests/unit/test_quantum_state.c.o
+[ 30%] Building C object CMakeFiles/test_token_bucket.dir/tests/unit/test_token_bucket.c.o
+[ 30%] Linking C executable gate_test
+[ 30%] Linking C executable correlation_test
+[ 30%] Linking C executable test_token_bucket
+[ 30%] Linking C executable test_quantum_state
+[ 30%] Built target correlation_test
+[ 30%] Built target gate_test
+[ 31%] Building C object CMakeFiles/test_audit_buffer.dir/tests/unit/test_audit_buffer.c.o
+[ 31%] Building C object CMakeFiles/test_correctness_properties.dir/tests/unit/test_correctness_properties.c.o
+[ 31%] Built target test_token_bucket
+[ 31%] Built target test_quantum_state
+[ 31%] Building C object CMakeFiles/test_quantum_gates.dir/tests/unit/test_quantum_gates.c.o
+[ 31%] Building C object CMakeFiles/test_nondense_backends.dir/tests/unit/test_nondense_backends.c.o
+[ 32%] Linking C executable test_correctness_properties
+[ 32%] Linking C executable test_audit_buffer
+[ 32%] Linking C executable test_quantum_gates
+[ 32%] Linking C executable test_nondense_backends
+[ 32%] Built target test_audit_buffer
+[ 32%] Built target test_correctness_properties
+[ 32%] Built target test_quantum_gates
+[ 32%] Built target test_nondense_backends
+[ 33%] Building C object CMakeFiles/test_k2_tn_frontier.dir/tests/unit/test_k2_tn_frontier.c.o
+[ 33%] Building C object CMakeFiles/test_k1_pauli_spd_mitigation.dir/tests/unit/test_k1_pauli_spd_mitigation.c.o
+[ 33%] Building C object CMakeFiles/test_k3_dynamics_control_metrology.dir/tests/unit/test_k3_dynamics_control_metrology.c.o
+[ 33%] Building C object CMakeFiles/test_k4_qldpc_cultivation.dir/tests/unit/test_k4_qldpc_cultivation.c.o
+[ 33%] Linking C executable test_k2_tn_frontier
+[ 33%] Linking C executable test_k3_dynamics_control_metrology
+[ 33%] Linking C executable test_k1_pauli_spd_mitigation
+[ 33%] Linking C executable test_k4_qldpc_cultivation
+[ 33%] Built target test_k2_tn_frontier
+[ 33%] Built target test_k3_dynamics_control_metrology
+[ 33%] Built target test_k1_pauli_spd_mitigation
+[ 33%] Built target test_k4_qldpc_cultivation
+[ 34%] Building C object CMakeFiles/test_mwpm_decoder.dir/tests/unit/test_mwpm_decoder.c.o
+[ 35%] Building C object CMakeFiles/test_k5_ir_compiler_qre.dir/tests/unit/test_k5_ir_compiler_qre.c.o
+[ 35%] Building C object CMakeFiles/test_k6_pqc_suite.dir/tests/unit/test_k6_pqc_suite.c.o
+[ 35%] Building C object CMakeFiles/test_domains_fab_materials_chem.dir/tests/unit/test_domains_fab_materials_chem.c.o
+[ 35%] Linking C executable test_k5_ir_compiler_qre
+[ 35%] Linking C executable test_k6_pqc_suite
+[ 36%] Linking C executable test_domains_fab_materials_chem
+[ 36%] Built target test_k6_pqc_suite
+[ 36%] Built target test_k5_ir_compiler_qre
+[ 36%] Built target test_domains_fab_materials_chem
+[ 36%] Building C object CMakeFiles/test_domains_qsp_net_hep_bio.dir/tests/unit/test_domains_qsp_net_hep_bio.c.o
+[ 36%] Building C object CMakeFiles/test_d11_ml_substrate.dir/tests/unit/test_d11_ml_substrate.c.o
+[ 37%] Building C object CMakeFiles/test_wave1_p0_bugs.dir/tests/unit/test_wave1_p0_bugs.c.o
+[ 37%] Linking C executable test_domains_qsp_net_hep_bio
+[ 37%] Linking C executable test_d11_ml_substrate
+[ 37%] Built target test_domains_qsp_net_hep_bio
+[ 37%] Linking C executable test_wave1_p0_bugs
+[ 37%] Building C object CMakeFiles/test_wave1_abi_bindings.dir/tests/unit/test_wave1_abi_bindings.c.o
+[ 37%] Built target test_d11_ml_substrate
+[ 37%] Built target test_wave1_p0_bugs
+[ 37%] Building C object CMakeFiles/test_wave1_perf_tn.dir/tests/unit/test_wave1_perf_tn.c.o
+[ 37%] Linking C executable test_wave1_abi_bindings
+[ 37%] Building C object CMakeFiles/test_wave2_pqc_fips.dir/tests/unit/test_wave2_pqc_fips.c.o
+[ 37%] Built target test_wave1_abi_bindings
+[ 38%] Building C object CMakeFiles/test_mldsa_acvp_keygen.dir/tests/unit/test_mldsa_acvp_keygen.c.o
+[ 38%] Linking C executable test_mldsa_acvp_keygen
+[ 38%] Linking C executable test_wave2_pqc_fips
+[ 38%] Built target test_mldsa_acvp_keygen
+[ 38%] Built target test_wave2_pqc_fips
+[ 38%] Building C object CMakeFiles/test_wave1_perf_tn.dir/src/optimization/simd_avx512.c.o
+[ 39%] Building C object CMakeFiles/test_wave2_domains_physics.dir/tests/unit/test_wave2_domains_physics.c.o
+[ 39%] Building C object CMakeFiles/test_wave2_qldpc_compiler.dir/tests/unit/test_wave2_qldpc_compiler.c.o
+[ 39%] Linking C executable test_wave1_perf_tn
+[ 39%] Built target test_wave1_perf_tn
+[ 39%] Linking C executable test_wave2_qldpc_compiler
+[ 39%] Building C object CMakeFiles/test_adversarial_v140_limits.dir/tests/unit/test_adversarial_v140_limits.c.o
+[ 39%] Built target test_wave2_qldpc_compiler
+[ 40%] Building C object CMakeFiles/test_mangle_compiler_torture.dir/tests/unit/test_mangle_compiler_torture.c.o
+[ 40%] Linking C executable test_mwpm_decoder
+[ 40%] Linking C executable test_wave2_domains_physics
+[ 40%] Linking C executable test_mangle_compiler_torture
+[ 40%] Built target test_mwpm_decoder
+[ 40%] Built target test_wave2_domains_physics
+[ 40%] Building C object CMakeFiles/test_simd_dispatch_portability.dir/tests/unit/test_simd_dispatch_portability.c.o
+[ 40%] Building C object CMakeFiles/test_extreme_diff_fuzz_v140.dir/tests/unit/test_extreme_diff_fuzz_v140.c.o
+[ 40%] Built target test_mangle_compiler_torture
+[ 41%] Linking C executable test_adversarial_v140_limits
+[ 42%] Building C object CMakeFiles/test_tensor_network.dir/tests/unit/test_tensor_network.c.o
+[ 43%] Linking C executable test_simd_dispatch_portability
+[ 43%] Built target test_adversarial_v140_limits
+[ 43%] Built target test_simd_dispatch_portability
+[ 44%] Building C object CMakeFiles/test_comprehensive.dir/tests/test_comprehensive.c.o
+[ 44%] Building C object CMakeFiles/test_dmrg.dir/tests/test_dmrg.c.o
+[ 44%] Linking C executable test_tensor_network
+[ 44%] Linking C executable test_comprehensive
+[ 44%] Linking C executable test_dmrg
+[ 44%] Built target test_tensor_network
+[ 44%] Linking C executable test_extreme_diff_fuzz_v140
+[ 44%] Building C object CMakeFiles/test_mps_vs_exact.dir/tests/test_mps_vs_exact.c.o
+[ 44%] Built target test_comprehensive
+[ 44%] Built target test_dmrg
+[ 44%] Built target test_extreme_diff_fuzz_v140
+[ 44%] Building C object CMakeFiles/test_fast_measurement.dir/tests/test_fast_measurement.c.o
+[ 44%] Building C object CMakeFiles/test_long_evolution.dir/tests/test_long_evolution.c.o
+[ 44%] Building C object CMakeFiles/test_measurement.dir/tests/unit/test_measurement.c.o
+[ 44%] Linking C executable test_mps_vs_exact
+[ 45%] Linking C executable test_fast_measurement
+[ 45%] Linking C executable test_long_evolution
+[ 45%] Built target test_mps_vs_exact
+[ 46%] Linking C executable test_measurement
+[ 47%] Building C object CMakeFiles/test_entanglement.dir/tests/unit/test_entanglement.c.o
+[ 47%] Built target test_long_evolution
+[ 47%] Built target test_fast_measurement
+[ 47%] Built target test_measurement
+[ 47%] Building C object CMakeFiles/test_noise.dir/tests/unit/test_noise.c.o
+[ 47%] Building C object CMakeFiles/test_noise_marginals.dir/tests/unit/test_noise_marginals.c.o
+[ 48%] Building C object CMakeFiles/test_grover.dir/tests/unit/test_grover.c.o
+[ 48%] Linking C executable test_entanglement
+[ 48%] Linking C executable test_noise
+[ 48%] Linking C executable test_grover
+[ 48%] Built target test_entanglement
+[ 49%] Linking C executable test_noise_marginals
+[ 50%] Building C object CMakeFiles/test_vqe.dir/tests/unit/test_vqe.c.o
+[ 50%] Built target test_noise
+[ 50%] Built target test_grover
+[ 50%] Built target test_noise_marginals
+[ 50%] Building C object CMakeFiles/test_vqe_gradient_contract.dir/tests/unit/test_vqe_gradient_contract.c.o
+[ 50%] Building C object CMakeFiles/test_qaoa.dir/tests/unit/test_qaoa.c.o
+[ 50%] Building C object CMakeFiles/test_qaoa_gradient.dir/tests/unit/test_qaoa_gradient.c.o
+[ 50%] Linking C executable test_qaoa
+[ 50%] Linking C executable test_vqe_gradient_contract
+[ 50%] Linking C executable test_qaoa_gradient
+[ 50%] Linking C executable test_vqe
+[ 50%] Built target test_qaoa
+[ 50%] Built target test_qaoa_gradient
+[ 50%] Built target test_vqe_gradient_contract
+[ 50%] Building C object CMakeFiles/test_clifford_pauli_api.dir/tests/unit/test_clifford_pauli_api.c.o
+[ 50%] Building C object CMakeFiles/test_qpe.dir/tests/unit/test_qpe.c.o
+[ 50%] Building C object CMakeFiles/test_ca_mps_limits.dir/tests/unit/test_ca_mps_limits.c.o
+[ 50%] Built target test_vqe
+[ 50%] Building C object CMakeFiles/test_ca_peps.dir/tests/unit/test_ca_peps.c.o
+[ 50%] Linking C executable test_qpe
+[ 50%] Linking C executable test_ca_mps_limits
+[ 51%] Linking C executable test_clifford_pauli_api
+[ 51%] Linking C executable test_ca_peps
+[ 51%] Built target test_qpe
+[ 51%] Built target test_ca_mps_limits
+[ 51%] Built target test_clifford_pauli_api
+[ 51%] Building C object CMakeFiles/test_pauli_frame.dir/tests/unit/test_pauli_frame.c.o
+[ 51%] Building C object CMakeFiles/test_uf_decoder.dir/tests/unit/test_uf_decoder.c.o
+[ 52%] Building C object CMakeFiles/test_stim_circuit.dir/tests/unit/test_stim_circuit.c.o
+[ 52%] Built target test_ca_peps
+[ 52%] Building C object CMakeFiles/test_stim_dem.dir/tests/unit/test_stim_dem.c.o
+[ 52%] Linking C executable test_uf_decoder
+[ 52%] Linking C executable test_pauli_frame
+[ 52%] Built target test_uf_decoder
+[ 52%] Built target test_pauli_frame
+[ 52%] Linking C executable test_stim_circuit
+[ 53%] Building C object CMakeFiles/test_ca_mps_vs_sv.dir/tests/unit/test_ca_mps_vs_sv.c.o
+[ 53%] Linking C executable test_stim_dem
+[ 53%] Building C object CMakeFiles/test_ca_mps_prob.dir/tests/unit/test_ca_mps_prob.c.o
+[ 53%] Built target test_stim_circuit
+[ 53%] Built target test_stim_dem
+[ 53%] Linking C executable test_ca_mps_vs_sv
+[ 53%] Building C object CMakeFiles/test_ca_mps_sample.dir/tests/unit/test_ca_mps_sample.c.o
+[ 54%] Linking C executable test_ca_mps_prob
+[ 54%] Building C object CMakeFiles/test_qgt_kane_mele_rashba.dir/tests/unit/test_qgt_kane_mele_rashba.c.o
+[ 54%] Built target test_ca_mps_vs_sv
+[ 54%] Built target test_ca_mps_prob
+[ 54%] Linking C executable test_ca_mps_sample
+[ 55%] Building C object CMakeFiles/test_svd_compress.dir/tests/unit/test_svd_compress.c.o
+[ 55%] Linking C executable test_qgt_kane_mele_rashba
+[ 55%] Building C object CMakeFiles/test_svd_noncanonical_axis.dir/tests/unit/test_svd_noncanonical_axis.c.o
+[ 55%] Built target test_ca_mps_sample
+[ 55%] Built target test_qgt_kane_mele_rashba
+[ 55%] Linking C executable test_svd_compress
+[ 55%] Linking C executable test_svd_noncanonical_axis
+[ 56%] Building C object CMakeFiles/test_tn_gate_order.dir/tests/unit/test_tn_gate_order.c.o
+[ 56%] Building C object CMakeFiles/test_hermitian_eigen.dir/tests/unit/test_hermitian_eigen.c.o
+[ 56%] Built target test_svd_noncanonical_axis
+[ 56%] Built target test_svd_compress
+[ 56%] Linking C executable test_tn_gate_order
+[ 57%] Linking C executable test_hermitian_eigen
+[ 57%] Building C object CMakeFiles/test_qgt_phase_diagram.dir/tests/unit/test_qgt_phase_diagram.c.o
+[ 57%] Building C object CMakeFiles/test_qgt_phase_diagram_2d.dir/tests/unit/test_qgt_phase_diagram_2d.c.o
+[ 57%] Built target test_tn_gate_order
+[ 57%] Built target test_hermitian_eigen
+[ 58%] Linking C executable test_qgt_phase_diagram
+[ 58%] Linking C executable test_qgt_phase_diagram_2d
+[ 58%] Building C object CMakeFiles/test_tdvp_adaptive_config.dir/tests/unit/test_tdvp_adaptive_config.c.o
+[ 58%] Building C object CMakeFiles/test_tdvp_adaptive_pid.dir/tests/unit/test_tdvp_adaptive_pid.c.o
+[ 58%] Built target test_qgt_phase_diagram_2d
+[ 58%] Built target test_qgt_phase_diagram
+[ 59%] Linking C executable test_tdvp_adaptive_config
+[ 59%] Linking C executable test_tdvp_adaptive_pid
+[ 59%] Building C object CMakeFiles/test_tdvp_adaptive_energy_conservation.dir/tests/unit/test_tdvp_adaptive_energy_conservation.c.o
+[ 59%] Building C object CMakeFiles/test_tdvp_adaptive_tfim_ground.dir/tests/unit/test_tdvp_adaptive_tfim_ground.c.o
+[ 59%] Built target test_tdvp_adaptive_config
+[ 59%] Built target test_tdvp_adaptive_pid
+[ 59%] Building C object CMakeFiles/test_tdvp_adaptive_pid_stability.dir/tests/unit/test_tdvp_adaptive_pid_stability.c.o
+[ 59%] Linking C executable test_tdvp_adaptive_tfim_ground
+[ 59%] Linking C executable test_tdvp_adaptive_energy_conservation
+[ 59%] Building C object CMakeFiles/test_tdvp_adaptive_second_svd.dir/tests/unit/test_tdvp_adaptive_second_svd.c.o
+[ 60%] Linking C executable test_tdvp_adaptive_pid_stability
+[ 60%] Built target test_tdvp_adaptive_tfim_ground
+[ 60%] Built target test_tdvp_adaptive_energy_conservation
+[ 60%] Linking C executable test_tdvp_adaptive_second_svd
+[ 61%] Building C object CMakeFiles/test_tdvp_bulk_site.dir/tests/unit/test_tdvp_bulk_site.c.o
+[ 61%] Building C object CMakeFiles/test_tdvp_validation.dir/tests/unit/test_tdvp_validation.c.o
+[ 61%] Built target test_tdvp_adaptive_pid_stability
+[ 61%] Built target test_tdvp_adaptive_second_svd
+[ 62%] Building C object CMakeFiles/test_ca_mps_bond_advantage.dir/tests/unit/test_ca_mps_bond_advantage.c.o
+[ 62%] Building C object CMakeFiles/test_ca_mps_heisenberg.dir/tests/unit/test_ca_mps_heisenberg.c.o
+[ 62%] Linking C executable test_tdvp_bulk_site
+[ 62%] Linking C executable test_tdvp_validation
+[ 62%] Linking C executable test_ca_mps_bond_advantage
+[ 62%] Built target test_tdvp_bulk_site
+[ 62%] Linking C executable test_ca_mps_heisenberg
+[ 62%] Built target test_tdvp_validation
+[ 62%] Building C object CMakeFiles/test_ca_mps_imag_time.dir/tests/unit/test_ca_mps_imag_time.c.o
+[ 62%] Building C object CMakeFiles/test_ca_mps_var_d.dir/tests/unit/test_ca_mps_var_d.c.o
+[ 62%] Built target test_ca_mps_bond_advantage
+[ 62%] Built target test_ca_mps_heisenberg
+[ 62%] Building C object CMakeFiles/test_ca_mps_var_d_large.dir/tests/unit/test_ca_mps_var_d_large.c.o
+[ 62%] Linking C executable test_ca_mps_var_d
+[ 63%] Building C object CMakeFiles/test_ca_mps_var_d_alt.dir/tests/unit/test_ca_mps_var_d_alt.c.o
+[ 63%] Linking C executable test_ca_mps_var_d_large
+[ 63%] Linking C executable test_ca_mps_var_d_alt
+[ 63%] Built target test_ca_mps_var_d
+[ 63%] Building C object CMakeFiles/test_ca_mps_var_d_composite.dir/tests/unit/test_ca_mps_var_d_composite.c.o
+[ 63%] Built target test_ca_mps_var_d_large
+[ 63%] Built target test_ca_mps_var_d_alt
+[ 63%] Building C object CMakeFiles/test_z2_lgt_pauli_sum.dir/tests/unit/test_z2_lgt_pauli_sum.c.o
+[ 63%] Linking C executable test_ca_mps_var_d_composite
+[ 63%] Building C object CMakeFiles/test_gauge_warmstart.dir/tests/unit/test_gauge_warmstart.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_ca_mps_imag_time.c:65:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+   65 |     zheev_(&jobz, &uplo, &nn, (__CLPK_doublecomplex*)H, &lda, w, &wq, &lwork_q, rwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_ca_mps_imag_time.c:69:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+   69 |     zheev_(&jobz, &uplo, &nn, (__CLPK_doublecomplex*)H, &lda, w,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+[ 63%] Linking C executable test_z2_lgt_pauli_sum
+2 warnings generated.
+[ 63%] Built target test_ca_mps_var_d_composite
+[ 64%] Linking C executable test_ca_mps_imag_time
+[ 65%] Linking C executable test_gauge_warmstart
+[ 65%] Building C object CMakeFiles/test_qgt_integrators.dir/tests/unit/test_qgt_integrators.c.o
+[ 65%] Built target test_z2_lgt_pauli_sum
+[ 65%] Building C object CMakeFiles/test_qgt_kane_mele.dir/tests/unit/test_qgt_kane_mele.c.o
+[ 65%] Built target test_ca_mps_imag_time
+[ 65%] Built target test_gauge_warmstart
+[ 65%] Linking C executable test_qgt_integrators
+[ 65%] Building C object CMakeFiles/test_qgt_bhz.dir/tests/unit/test_qgt_bhz.c.o
+[ 65%] Building C object CMakeFiles/test_qgt_kitaev_chain.dir/tests/unit/test_qgt_kitaev_chain.c.o
+[ 66%] Linking C executable test_qgt_kane_mele
+[ 66%] Built target test_qgt_integrators
+[ 66%] Linking C executable test_qgt_bhz
+[ 66%] Linking C executable test_qgt_kitaev_chain
+[ 66%] Built target test_qgt_kane_mele
+[ 67%] Building C object CMakeFiles/test_qgt_hofstadter.dir/tests/unit/test_qgt_hofstadter.c.o
+[ 67%] Building C object CMakeFiles/test_qgt_vs_chern_marker.dir/tests/unit/test_qgt_vs_chern_marker.c.o
+[ 67%] Built target test_qgt_bhz
+[ 67%] Built target test_qgt_kitaev_chain
+[ 67%] Linking C executable test_qgt_hofstadter
+[ 67%] Building C object CMakeFiles/test_mpdo_smoke.dir/tests/unit/test_mpdo_smoke.c.o
+[ 67%] Building C object CMakeFiles/test_imag_pauli_2q_smoke.dir/tests/unit/test_imag_pauli_2q_smoke.c.o
+[ 67%] Linking C executable test_qgt_vs_chern_marker
+[ 67%] Built target test_qgt_hofstadter
+[ 67%] Linking C executable test_mpdo_smoke
+[ 67%] Built target test_qgt_vs_chern_marker
+[ 67%] Linking C executable test_imag_pauli_2q_smoke
+[ 67%] Building C object CMakeFiles/test_tn_mps_from_statevector.dir/tests/unit/test_tn_mps_from_statevector.c.o
+[ 67%] Building C object CMakeFiles/test_tn_mps_interior_gate.dir/tests/unit/test_tn_mps_interior_gate.c.o
+[ 67%] Built target test_mpdo_smoke
+[ 67%] Linking C executable test_tn_mps_interior_gate
+[ 67%] Building C object CMakeFiles/test_tn_mps_deep_forward.dir/tests/unit/test_tn_mps_deep_forward.c.o
+[ 68%] Linking C executable test_tn_mps_from_statevector
+[ 68%] Built target test_tn_mps_interior_gate
+[ 68%] Built target test_imag_pauli_2q_smoke
+[ 68%] Building C object CMakeFiles/test_moonlab_status.dir/tests/unit/test_moonlab_status.c.o
+[ 68%] Built target test_tn_mps_from_statevector
+[ 68%] Linking C executable test_moonlab_status
+[ 68%] Building C object CMakeFiles/test_tn_dead_code_smoke.dir/tests/unit/test_tn_dead_code_smoke.c.o
+[ 68%] Linking C executable test_tn_mps_deep_forward
+[ 68%] Building C object CMakeFiles/test_mbl_smoke.dir/tests/unit/test_mbl_smoke.c.o
+[ 68%] Built target test_moonlab_status
+[ 68%] Linking C executable test_tn_dead_code_smoke
+[ 68%] Building C object CMakeFiles/test_ca_mps_kagome12.dir/tests/unit/test_ca_mps_kagome12.c.o
+[ 68%] Built target test_tn_mps_deep_forward
+[ 68%] Linking C executable test_mbl_smoke
+[ 68%] Built target test_tn_dead_code_smoke
+[ 68%] Building C object CMakeFiles/test_clifford.dir/tests/unit/test_clifford.c.o
+[ 68%] Linking C executable test_ca_mps_kagome12
+[ 68%] Building C object CMakeFiles/test_fusion.dir/tests/unit/test_fusion.c.o
+[ 68%] Built target test_mbl_smoke
+[ 68%] Linking C executable test_clifford
+[ 68%] Built target test_ca_mps_kagome12
+[ 68%] Building C object CMakeFiles/test_quantum_volume.dir/tests/unit/test_quantum_volume.c.o
+[ 68%] Linking C executable test_fusion
+[ 68%] Built target test_clifford
+[ 68%] Building C object CMakeFiles/test_surface_code_clifford.dir/tests/unit/test_surface_code_clifford.c.o
+[ 69%] Linking C executable test_quantum_volume
+[ 69%] Building C object CMakeFiles/test_chern_marker.dir/tests/unit/test_chern_marker.c.o
+[ 69%] Built target test_fusion
+[ 69%] Linking C executable test_surface_code_clifford
+[ 69%] Built target test_quantum_volume
+[ 69%] Building C object CMakeFiles/test_matrix_math.dir/tests/unit/test_matrix_math.c.o
+[ 70%] Linking C executable test_chern_marker
+[ 70%] Building C object CMakeFiles/test_chern_kpm.dir/tests/unit/test_chern_kpm.c.o
+[ 70%] Linking C executable test_matrix_math
+[ 70%] Built target test_surface_code_clifford
+[ 70%] Built target test_chern_marker
+[ 70%] Building C object CMakeFiles/test_chern_fhs.dir/tests/unit/test_chern_fhs.c.o
+[ 71%] Building C object CMakeFiles/test_mpo_kpm.dir/tests/unit/test_mpo_kpm.c.o
+[ 71%] Linking C executable test_chern_kpm
+[ 71%] Built target test_matrix_math
+[ 71%] Building C object CMakeFiles/test_gpu_backend_discovery.dir/tests/unit/test_gpu_backend_discovery.c.o
+[ 71%] Built target test_chern_kpm
+[ 71%] Linking C executable test_chern_fhs
+[ 71%] Building C object CMakeFiles/test_tensor_adversarial.dir/tests/unit/test_tensor_adversarial.c.o
+[ 71%] Linking C executable test_gpu_backend_discovery
+[ 71%] Built target test_chern_fhs
+[ 71%] Building C object CMakeFiles/test_differentiable.dir/tests/unit/test_differentiable.c.o
+[ 71%] Built target test_gpu_backend_discovery
+[ 71%] Building C object CMakeFiles/test_bell_variants.dir/tests/unit/test_bell_variants.c.o
+[ 71%] Linking C executable test_tensor_adversarial
+[ 71%] Linking C executable test_differentiable
+[ 71%] Linking C executable test_bell_variants
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_mpo_kpm.c:180:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  180 |     zheev_(&jobz, &uplo, &n_c, (__CLPK_doublecomplex*)A, &lda_c,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_mpo_kpm.c:194:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  194 |     zheev_(&jobz, &uplo, &n_c, (__CLPK_doublecomplex*)A, &lda_c,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+[ 71%] Built target test_tensor_adversarial
+[ 71%] Built target test_differentiable
+[ 71%] Built target test_bell_variants
+[ 71%] Building C object CMakeFiles/test_zne.dir/tests/unit/test_zne.c.o
+[ 71%] Building C object CMakeFiles/test_povm.dir/tests/unit/test_povm.c.o
+[ 71%] Building C object CMakeFiles/test_mutual_info.dir/tests/unit/test_mutual_info.c.o
+[ 72%] Linking C executable test_zne
+[ 72%] Linking C executable test_povm
+[ 72%] Linking C executable test_mutual_info
+[ 72%] Built target test_povm
+[ 72%] Built target test_zne
+[ 72%] Built target test_mutual_info
+[ 72%] Building C object CMakeFiles/test_qrng_di.dir/tests/unit/test_qrng_di.c.o
+[ 72%] Building C object CMakeFiles/test_composite_noise.dir/tests/unit/test_composite_noise.c.o
+2 warnings generated.
+[ 72%] Building C object CMakeFiles/test_sha3.dir/tests/unit/test_sha3.c.o
+[ 72%] Linking C executable test_mpo_kpm
+[ 72%] Linking C executable test_composite_noise
+[ 73%] Linking C executable test_qrng_di
+[ 73%] Linking C executable test_sha3
+[ 73%] Built target test_mpo_kpm
+[ 73%] Built target test_composite_noise
+[ 73%] Built target test_qrng_di
+[ 73%] Building C object CMakeFiles/test_mlkem_poly.dir/tests/unit/test_mlkem_poly.c.o
+[ 73%] Built target test_sha3
+[ 73%] Building C object CMakeFiles/test_mlkem.dir/tests/unit/test_mlkem.c.o
+[ 73%] Building C object CMakeFiles/test_aes_drbg.dir/tests/unit/test_aes_drbg.c.o
+[ 73%] Building C object CMakeFiles/test_mlkem_nist_kat.dir/tests/unit/test_mlkem_nist_kat.c.o
+[ 73%] Linking C executable test_aes_drbg
+[ 73%] Linking C executable test_mlkem_poly
+[ 73%] Linking C executable test_mlkem_nist_kat
+[ 73%] Linking C executable test_mlkem
+[ 73%] Built target test_aes_drbg
+[ 73%] Built target test_mlkem_poly
+[ 73%] Built target test_mlkem_nist_kat
+[ 73%] Built target test_mlkem
+[ 73%] Building C object CMakeFiles/test_mlkem_acvp.dir/tests/unit/test_mlkem_acvp.c.o
+[ 74%] Building C object CMakeFiles/test_qgt.dir/tests/unit/test_qgt.c.o
+[ 74%] Building C object CMakeFiles/test_manifest.dir/tests/unit/test_manifest.c.o
+[ 74%] Building C object CMakeFiles/test_qgt_exact_curvature.dir/tests/unit/test_qgt_exact_curvature.c.o
+[ 74%] Linking C executable test_qgt
+[ 74%] Linking C executable test_manifest
+[ 74%] Linking C executable test_qgt_exact_curvature
+[ 74%] Built target test_manifest
+[ 74%] Built target test_qgt
+[ 74%] Built target test_qgt_exact_curvature
+[ 75%] Building CXX object CMakeFiles/test_gpu_eshkol.dir/tests/unit/test_gpu_eshkol.cpp.o
+[ 76%] Building C object CMakeFiles/test_shor_ecdlp.dir/tests/unit/test_shor_ecdlp.c.o
+[ 76%] Building C object CMakeFiles/test_chemistry.dir/tests/unit/test_chemistry.c.o
+[ 77%] Linking C executable test_mlkem_acvp
+[ 77%] Linking C executable test_shor_ecdlp
+[ 78%] Linking C executable test_chemistry
+[ 78%] Built target test_mlkem_acvp
+[ 78%] Built target test_shor_ecdlp
+[ 78%] Building C object CMakeFiles/test_topological.dir/tests/unit/test_topological.c.o
+[ 78%] Built target test_chemistry
+[ 79%] Building C object CMakeFiles/test_mbl.dir/tests/unit/test_mbl.c.o
+[ 79%] Building C object CMakeFiles/test_simd_parity.dir/tests/unit/test_simd_parity.c.o
+[ 79%] Linking C executable test_mbl
+[ 79%] Built target test_mbl
+[ 79%] Building C object CMakeFiles/test_metal_parity.dir/tests/unit/test_metal_parity.c.o
+[ 80%] Linking C executable test_topological
+[ 80%] Linking C executable test_metal_parity
+[ 80%] Built target test_topological
+[ 80%] Built target test_metal_parity
+[ 80%] Building C object CMakeFiles/test_gpu_sync_contract.dir/tests/unit/test_gpu_sync_contract.c.o
+[ 80%] Building C object CMakeFiles/test_measurement_edge.dir/tests/unit/test_measurement_edge.c.o
+[ 80%] Linking C executable test_simd_parity
+[ 80%] Linking C executable test_gpu_sync_contract
+[ 80%] Linking C executable test_measurement_edge
+[ 80%] Built target test_simd_parity
+[ 80%] Built target test_gpu_sync_contract
+[ 80%] Built target test_measurement_edge
+[ 80%] Building C object CMakeFiles/test_povm_cache.dir/tests/unit/test_povm_cache.c.o
+[ 80%] Building C object CMakeFiles/test_metal_mps_parity.dir/tests/unit/test_metal_mps_parity.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_gpu_eshkol.cpp:72:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+   72 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+[ 80%] Building C object CMakeFiles/test_lattice_2d.dir/tests/unit/test_lattice_2d.c.o
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+[ 80%] Linking C executable test_povm_cache
+[ 80%] Linking C executable test_metal_mps_parity
+1 warning generated.
+[ 80%] Linking CXX executable test_gpu_eshkol
+[ 80%] Linking C executable test_lattice_2d
+[ 80%] Built target test_povm_cache
+[ 80%] Built target test_metal_mps_parity
+[ 80%] Building C object CMakeFiles/test_kagome_ed.dir/tests/unit/test_kagome_ed.c.o
+[ 80%] Built target test_lattice_2d
+[ 80%] Built target test_gpu_eshkol
+[ 80%] Building C object CMakeFiles/test_kagome_ed_large.dir/tests/unit/test_kagome_ed_large.c.o
+[ 80%] Building C object CMakeFiles/test_libirrep_sector_ed.dir/tests/unit/test_libirrep_sector_ed.c.o
+[ 80%] Building C object CMakeFiles/test_libirrep_css.dir/tests/unit/test_libirrep_css.c.o
+[ 80%] Linking C executable test_libirrep_sector_ed
+[ 81%] Linking C executable test_libirrep_css
+[ 81%] Built target test_libirrep_sector_ed
+[ 81%] Built target test_libirrep_css
+[ 81%] Building C object CMakeFiles/test_tensorcore_bridge.dir/tests/unit/test_tensorcore_bridge.c.o
+[ 82%] Building C object CMakeFiles/test_qgtl_backend.dir/tests/unit/test_qgtl_backend.c.o
+[ 82%] Linking C executable test_tensorcore_bridge
+[ 82%] Linking C executable test_qgtl_backend
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_kagome_ed.c:122:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  122 |     zheev_(&jobz, &uplo, &n_c, (__CLPK_doublecomplex *)H, &lda_c,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_kagome_ed.c:136:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  136 |     zheev_(&jobz, &uplo, &n_c, (__CLPK_doublecomplex *)H, &lda_c,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/tests/unit/test_kagome_ed_large.c:123:5: warning: 'dstev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  123 |     dstev_(&jobz, &nn, d, e, NULL, &ldz, &work_dummy, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4763:5: note: 'dstev_' has been explicitly marked deprecated here
+ 4763 | int dstev_(char *__jobz, __CLPK_integer *__n, __CLPK_doublereal *__d__,
+      |     ^
+2 warnings generated.
+[ 82%] Built target test_tensorcore_bridge
+[ 83%] Linking C executable test_kagome_ed
+[ 83%] Built target test_qgtl_backend
+1 warning generated.
+[ 83%] Building C object CMakeFiles/test_qgtl_circuit_io.dir/tests/unit/test_qgtl_circuit_io.c.o
+[ 83%] Linking C executable test_kagome_ed_large
+[ 83%] Building C object CMakeFiles/test_control_plane.dir/tests/integration/test_control_plane.c.o
+[ 83%] Built target test_kagome_ed
+[ 83%] Linking C executable test_qgtl_circuit_io
+[ 83%] Linking C executable test_control_plane
+[ 83%] Built target test_kagome_ed_large
+[ 83%] Building C object CMakeFiles/test_control_plane_concurrent.dir/tests/integration/test_control_plane_concurrent.c.o
+[ 84%] Building C object CMakeFiles/test_control_plane_shots.dir/tests/integration/test_control_plane_shots.c.o
+[ 84%] Built target test_qgtl_circuit_io
+[ 84%] Built target test_control_plane
+[ 84%] Linking C executable test_control_plane_concurrent
+[ 84%] Building C object CMakeFiles/test_control_plane_shutdown.dir/tests/integration/test_control_plane_shutdown.c.o
+[ 85%] Building C object CMakeFiles/test_control_plane_auth.dir/tests/integration/test_control_plane_auth.c.o
+[ 85%] Linking C executable test_control_plane_shots
+[ 85%] Built target test_control_plane_concurrent
+[ 85%] Building C object CMakeFiles/test_control_plane_tenant.dir/tests/integration/test_control_plane_tenant.c.o
+[ 85%] Linking C executable test_control_plane_shutdown
+[ 85%] Linking C executable test_control_plane_auth
+[ 85%] Built target test_control_plane_shots
+[ 85%] Building C object CMakeFiles/test_control_plane_tls.dir/tests/integration/test_control_plane_tls.c.o
+[ 85%] Built target test_control_plane_shutdown
+[ 85%] Built target test_control_plane_auth
+[ 85%] Linking C executable test_control_plane_tenant
+[ 85%] Building C object CMakeFiles/test_control_plane_mtls.dir/tests/integration/test_control_plane_mtls.c.o
+[ 85%] Building C object CMakeFiles/test_control_plane_health_rate.dir/tests/integration/test_control_plane_health_rate.c.o
+[ 85%] Built target test_control_plane_tenant
+[ 85%] Linking C executable test_control_plane_tls
+[ 85%] Building C object CMakeFiles/test_control_plane_metrics.dir/tests/integration/test_control_plane_metrics.c.o
+[ 85%] Linking C executable test_control_plane_health_rate
+[ 85%] Built target test_control_plane_tls
+[ 85%] Linking C executable test_control_plane_mtls
+[ 86%] Building C object CMakeFiles/test_control_plane_qrng.dir/tests/integration/test_control_plane_qrng.c.o
+[ 86%] Built target test_control_plane_health_rate
+[ 86%] Linking C executable test_control_plane_metrics
+[ 86%] Built target test_control_plane_mtls
+[ 87%] Building C object CMakeFiles/test_control_plane_timeout.dir/tests/integration/test_control_plane_timeout.c.o
+[ 87%] Built target test_control_plane_metrics
+[ 87%] Building C object CMakeFiles/test_control_plane_ipv6.dir/tests/integration/test_control_plane_ipv6.c.o
+[ 87%] Linking C executable test_control_plane_qrng
+[ 87%] Building C object CMakeFiles/test_control_plane_hardening.dir/tests/integration/test_control_plane_hardening.c.o
+[ 87%] Linking C executable test_control_plane_timeout
+[ 87%] Linking C executable test_control_plane_ipv6
+[ 87%] Built target test_control_plane_qrng
+[ 87%] Built target test_control_plane_timeout
+[ 87%] Building C object CMakeFiles/test_decoder_bench.dir/tests/unit/test_decoder_bench.c.o
+[ 87%] Built target test_control_plane_ipv6
+[ 88%] Linking C executable test_control_plane_hardening
+[ 88%] Building C object CMakeFiles/test_decoder_shootout_logical.dir/tests/unit/test_decoder_shootout_logical.c.o
+[ 88%] Building C object CMakeFiles/test_scheduler.dir/tests/unit/test_scheduler.c.o
+[ 88%] Built target test_control_plane_hardening
+[ 88%] Linking C executable test_decoder_bench
+[ 88%] Building C object CMakeFiles/test_vendor_noise_backend.dir/tests/unit/test_vendor_noise_backend.c.o
+[ 88%] Linking C executable test_scheduler
+[ 88%] Built target test_decoder_bench
+[ 88%] Linking C executable test_vendor_noise_backend
+[ 89%] Linking C executable test_decoder_shootout_logical
+[ 89%] Building C object CMakeFiles/test_gpu_backend_correctness.dir/tests/integration/test_gpu_backend_correctness.c.o
+[ 89%] Built target test_scheduler
+[ 89%] Building C object CMakeFiles/test_platform_integration.dir/tests/integration/test_platform_integration.c.o
+[ 89%] Built target test_decoder_shootout_logical
+[ 89%] Built target test_vendor_noise_backend
+[ 89%] Linking C executable test_gpu_backend_correctness
+[ 89%] Building C object CMakeFiles/test_feynman.dir/tests/unit/test_feynman.c.o
+[ 89%] Building C object CMakeFiles/test_skyrmion.dir/tests/unit/test_skyrmion.c.o
+[ 89%] Built target test_gpu_backend_correctness
+[ 90%] Linking C executable test_platform_integration
+[ 90%] Linking C executable test_skyrmion
+[ 90%] Linking C executable test_feynman
+[ 90%] Building C object CMakeFiles/test_circuit_diagram.dir/tests/unit/test_circuit_diagram.c.o
+[ 90%] Built target test_platform_integration
+[ 90%] Linking C executable test_circuit_diagram
+[ 90%] Built target test_feynman
+[ 90%] Built target test_skyrmion
+[ 90%] Building C object CMakeFiles/test_entropy_pool.dir/tests/unit/test_entropy_pool.c.o
+[ 90%] Building C object CMakeFiles/test_entropy_jitter.dir/tests/unit/test_entropy_jitter.c.o
+[ 91%] Building C object CMakeFiles/test_entropy_sources.dir/tests/unit/test_entropy_sources.c.o
+[ 91%] Built target test_circuit_diagram
+[ 91%] Linking C executable test_entropy_pool
+[ 91%] Building C object CMakeFiles/test_qrng_statistics.dir/tests/unit/test_qrng_statistics.c.o
+[ 91%] Linking C executable test_entropy_sources
+[ 91%] Linking C executable test_entropy_jitter
+[ 91%] Built target test_entropy_pool
+[ 91%] Building C object CMakeFiles/test_qrng_thread_safety.dir/tests/unit/test_qrng_thread_safety.c.o
+[ 91%] Built target test_entropy_jitter
+[ 91%] Built target test_entropy_sources
+[ 91%] Linking C executable test_qrng_statistics
+[ 91%] Building C object CMakeFiles/test_qrng_delivery.dir/tests/unit/test_qrng_delivery.c.o
+[ 92%] Building C object CMakeFiles/test_qrng_bell_certified_output.dir/tests/unit/test_qrng_bell_certified_output.c.o
+[ 92%] Linking C executable test_qrng_thread_safety
+[ 92%] Built target test_qrng_statistics
+[ 92%] Building C object CMakeFiles/test_backend_differential.dir/tests/oracle/test_backend_differential.c.o
+[ 92%] Linking C executable test_qrng_bell_certified_output
+[ 92%] Linking C executable test_qrng_delivery
+[ 92%] Built target test_qrng_thread_safety
+[ 92%] Building C object CMakeFiles/test_gradient_oracle.dir/tests/oracle/test_gradient_oracle.c.o
+[ 92%] Built target test_qrng_bell_certified_output
+[ 92%] Built target test_qrng_delivery
+[ 92%] Building C object CMakeFiles/test_measurement_oracle.dir/tests/oracle/test_measurement_oracle.c.o
+[ 92%] Building C object CMakeFiles/test_edge_matrix.dir/tests/oracle/test_edge_matrix.c.o
+[ 92%] Linking C executable test_gradient_oracle
+[ 92%] Linking C executable test_backend_differential
+[ 92%] Built target test_gradient_oracle
+[ 92%] Built target test_backend_differential
+[ 93%] Building C object CMakeFiles/test_property_invariants.dir/tests/oracle/test_property_invariants.c.o
+[ 93%] Linking C executable test_measurement_oracle
+[ 93%] Building C object CMakeFiles/test_analyticity_oracle.dir/tests/oracle/test_analyticity_oracle.c.o
+[ 93%] Linking C executable test_edge_matrix
+[ 93%] Built target test_measurement_oracle
+[ 93%] Built target test_edge_matrix
+[ 94%] Building C object CMakeFiles/test_wick_rotation_oracle.dir/tests/oracle/test_wick_rotation_oracle.c.o
+[ 94%] Building C object CMakeFiles/test_quantum_annealing.dir/tests/unit/test_quantum_annealing.c.o
+[ 94%] Linking C executable test_property_invariants
+[ 94%] Linking C executable test_analyticity_oracle
+[ 94%] Built target test_property_invariants
+[ 95%] Linking C executable test_quantum_annealing
+[ 95%] Building C object CMakeFiles/seeded_shots_replay_probe.dir/tools/seeded_shots_replay_probe.c.o
+[ 95%] Built target test_analyticity_oracle
+[ 95%] Built target test_quantum_annealing
+[ 95%] Building C object tests/statistical/CMakeFiles/stat_qrng_battery.dir/test_qrng_battery.c.o
+[ 95%] Linking C executable test_wick_rotation_oracle
+[ 96%] Building C object tests/statistical/CMakeFiles/stat_mlkem_adversarial.dir/test_mlkem_adversarial.c.o
+[ 96%] Linking C executable seeded_shots_replay_probe
+[ 96%] Built target test_wick_rotation_oracle
+[ 96%] Built target seeded_shots_replay_probe
+[ 96%] Building C object tests/statistical/CMakeFiles/stat_mlkem_timing.dir/test_mlkem_timing.c.o
+[ 96%] Linking C executable stat_mlkem_adversarial
+[ 96%] Building C object tests/statistical/CMakeFiles/stat_entropy_health_adversarial.dir/test_entropy_health_adversarial.c.o
+[ 96%] Linking C executable stat_qrng_battery
+[ 96%] Linking C executable stat_mlkem_timing
+[ 96%] Built target stat_mlkem_adversarial
+[ 96%] Linking C executable stat_entropy_health_adversarial
+[ 96%] Built target stat_qrng_battery
+[ 96%] Building C object tests/differential/CMakeFiles/diff_backends.dir/diff_backends.c.o
+[ 96%] Built target stat_mlkem_timing
+[ 96%] Built target stat_entropy_health_adversarial
+[ 96%] Building C object tests/differential/CMakeFiles/diff_oracle_probe.dir/diff_oracle_probe.c.o
+[ 96%] Building C object tests/numerical/CMakeFiles/t_rotations.dir/t_rotations.c.o
+[ 96%] Building C object tests/numerical/CMakeFiles/t_qft.dir/t_qft.c.o
+[ 96%] Linking C executable t_qft
+[ 97%] Linking C executable t_rotations
+[ 98%] Linking C executable diff_backends
+[ 98%] Built target t_qft
+[ 98%] Built target t_rotations
+[ 98%] Built target diff_backends
+[ 98%] Building C object tests/numerical/CMakeFiles/t_measure.dir/t_measure.c.o
+[ 99%] Building C object tests/numerical/CMakeFiles/t_dmrg.dir/t_dmrg.c.o
+[ 99%] Building C object tests/numerical/CMakeFiles/t_eigen_lapack.dir/t_eigen.c.o
+[ 99%] Linking C executable t_measure
+[ 99%] Linking C executable t_dmrg
+[100%] Linking C executable t_eigen_lapack
+[100%] Built target t_measure
+[100%] Built target t_dmrg
+[100%] Linking C executable diff_oracle_probe
+[100%] Built target t_eigen_lapack
+[100%] Building C object tests/numerical/CMakeFiles/t_svd_lapack.dir/t_svd.c.o
+[100%] Built target diff_oracle_probe
+[100%] Linking C executable t_svd_lapack
+[100%] Built target t_svd_lapack
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/mesh-release-smoke/20261203-190052/atlas-src/build-mesh-release-smoke
+      Start   4: gate_test
+      Start   5: correlation_test
+      Start   6: unit_quantum_state
+      Start   7: unit_constants
+ 1/36 Test   #7: unit_constants ........................   Passed    0.48 sec
+      Start  10: unit_correctness_properties
+ 2/36 Test   #4: gate_test .............................   Passed    0.62 sec
+ 3/36 Test   #5: correlation_test ......................   Passed    0.61 sec
+      Start  11: unit_quantum_gates
+      Start  12: unit_nondense_backends
+ 4/36 Test   #6: unit_quantum_state ....................   Passed    0.62 sec
+      Start  23: unit_wave1_p0_bugs
+ 5/36 Test  #10: unit_correctness_properties ...........   Passed    0.24 sec
+      Start  24: unit_wave1_abi_bindings
+ 6/36 Test  #11: unit_quantum_gates ....................   Passed    0.21 sec
+      Start  27: unit_mldsa_acvp_keygen
+ 7/36 Test  #12: unit_nondense_backends ................   Passed    0.32 sec
+      Start  33: unit_memory_align
+ 8/36 Test  #23: unit_wave1_p0_bugs ....................   Passed    0.43 sec
+      Start  34: unit_simd_dispatch
+ 9/36 Test  #24: unit_wave1_abi_bindings ...............   Passed    0.42 sec
+      Start  37: comprehensive
+10/36 Test  #27: unit_mldsa_acvp_keygen ................   Passed    0.42 sec
+      Start  41: fast_measurement
+11/36 Test  #33: unit_memory_align .....................   Passed    0.42 sec
+      Start  42: unit_measurement
+12/36 Test  #34: unit_simd_dispatch ....................   Passed    0.39 sec
+      Start  43: unit_entanglement
+13/36 Test  #37: comprehensive .........................   Passed    0.41 sec
+      Start  44: unit_noise
+14/36 Test  #41: fast_measurement ......................   Passed    0.41 sec
+      Start  63: unit_svd_compress
+15/36 Test  #42: unit_measurement ......................   Passed    0.40 sec
+      Start  66: unit_hermitian_eigen
+16/36 Test  #43: unit_entanglement .....................   Passed    0.41 sec
+      Start  97: unit_moonlab_status
+17/36 Test  #44: unit_noise ............................   Passed    0.47 sec
+      Start 103: unit_fusion
+18/36 Test  #63: unit_svd_compress .....................   Passed    0.41 sec
+      Start 107: unit_matrix_math
+19/36 Test  #66: unit_hermitian_eigen ..................   Passed    0.42 sec
+      Start 110: gpu_backend_discovery
+20/36 Test  #97: unit_moonlab_status ...................   Passed    0.43 sec
+      Start 114: unit_zne
+21/36 Test #103: unit_fusion ...........................   Passed    0.37 sec
+      Start 115: unit_povm
+22/36 Test #107: unit_matrix_math ......................   Passed    0.46 sec
+      Start 116: unit_mutual_info
+23/36 Test #110: gpu_backend_discovery .................   Passed    0.49 sec
+      Start 118: unit_composite_noise
+24/36 Test #114: unit_zne ..............................   Passed    0.44 sec
+      Start 130: unit_gpu_eshkol
+25/36 Test #115: unit_povm .............................   Passed    0.44 sec
+      Start 134: unit_simd_parity
+26/36 Test #116: unit_mutual_info ......................   Passed    0.42 sec
+      Start 135: unit_metal_parity
+27/36 Test #118: unit_composite_noise ..................   Passed    0.39 sec
+      Start 136: gpu_sync_contract
+28/36 Test #130: unit_gpu_eshkol .......................   Passed    0.44 sec
+      Start 137: unit_measurement_edge
+29/36 Test #134: unit_simd_parity ......................   Passed    0.43 sec
+      Start 138: unit_povm_cache
+30/36 Test #135: unit_metal_parity .....................   Passed    0.46 sec
+      Start 139: gpu_metal_mps_parity
+31/36 Test #136: gpu_sync_contract .....................   Passed    0.43 sec
+      Start 166: integration_gpu_backend_correctness
+32/36 Test #137: unit_measurement_edge .................   Passed    0.43 sec
+      Start 183: abi_moonlab_export
+33/36 Test #138: unit_povm_cache .......................   Passed    0.43 sec
+34/36 Test #166: integration_gpu_backend_correctness ...   Passed    0.49 sec
+35/36 Test #183: abi_moonlab_export ....................   Passed    0.65 sec
+36/36 Test #139: gpu_metal_mps_parity ..................   Passed    0.93 sec
+
+100% tests passed out of 36
+
+Label Time Summary:
+abi                 =   1.50 sec*proc (3 tests)
+acvp                =   0.42 sec*proc (1 test)
+core                =  12.40 sec*proc (29 tests)
+crypto              =   0.42 sec*proc (1 test)
+gpu                 =   3.23 sec*proc (6 tests)
+interoperability    =   0.42 sec*proc (1 test)
+nondense            =   0.32 sec*proc (1 test)
+pqc                 =   0.42 sec*proc (1 test)
+wave1               =   0.85 sec*proc (2 tests)
+
+Total Test time (real) =   4.34 sec

@@ -1,0 +1,11 @@
+Test project /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build-moonlab-release-smoke
+    Start 136: gpu_sync_contract
+1/1 Test #136: gpu_sync_contract ................   Passed    0.01 sec
+
+100% tests passed out of 1
+
+Label Time Summary:
+core    =   0.01 sec*proc (1 test)
+gpu     =   0.01 sec*proc (1 test)
+
+Total Test time (real) =   0.01 sec

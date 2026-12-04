@@ -1,0 +1,307 @@
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Platform: Linux (x86_64)
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers - Success
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable - Success
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers - Success
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable - Success
+-- Performing Test HAVE_WNO_ERROR_format_truncation
+-- Performing Test HAVE_WNO_ERROR_format_truncation - Success
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas - Success
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled - Failed
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing - Success
+-- Performing Test HAVE_WNO_ERROR_unused_result
+-- Performing Test HAVE_WNO_ERROR_unused_result - Success
+-- Performing Test HAVE_WNO_ERROR_overlength_strings
+-- Performing Test HAVE_WNO_ERROR_overlength_strings - Success
+-- Performing Test HAVE_WNO_ERROR_missing_braces
+-- Performing Test HAVE_WNO_ERROR_missing_braces - Success
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough - Success
+-- Performing Test HAVE_WNO_ERROR_address
+-- Performing Test HAVE_WNO_ERROR_address - Success
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation - Success
+-- Performing Test QSIM_HAS_AVX512F_FLAG
+-- Performing Test QSIM_HAS_AVX512F_FLAG - Success
+-- Performing Test QSIM_HAS_AVX512
+-- Performing Test QSIM_HAS_AVX512 - Failed
+-- AVX-512: Not supported by CPU
+-- Performing Test QSIM_HAS_AVX2_FLAG
+-- Performing Test QSIM_HAS_AVX2_FLAG - Success
+-- Performing Test QSIM_HAS_AVX2
+-- Performing Test QSIM_HAS_AVX2 - Success
+-- AVX2: Available
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenMP_C: -fopenmp (found version "4.5")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- OpenMP: Found (version 4.5)
+-- CUDA: arch normalized -> 86-real
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 12.4.131 with host compiler GNU 13.4.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /usr/include (found version "12.4.131")
+-- CUDA: Found (version 12.4.131)
+-- cuQuantum: not found (OK -- only QSIM_ENABLE_CUDA was set; moonlab CUDA backend works without it)
+-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.5.5")
+-- OpenSSL: 3.5.5 at /usr/include
+-- Performing Test QSIM_LINKER_SUPPORTS_NODELETE
+-- Performing Test QSIM_LINKER_SUPPORTS_NODELETE - Success
+-- LAPACK: LAPACKE=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so LAPACK=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so BLAS=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so
+-- LTO: Enabled
+-- Tests: Enabled
+-- tests/statistical: 4 adversarial targets registered (labels: statistical, crypto)
+-- differential: linking in-tree quantumsim target
+-- numerical: linking in-tree quantumsim target
+-- 
+-- ========================================
+-- Quantum Simulator Configuration Summary
+-- ========================================
+-- Version:      1.4.0
+-- Platform:     Linux
+-- Architecture: x86_64
+-- Build Type:   Release
+-- 
+-- SIMD Features:
+--   AVX-512:    
+--   AVX2:       ON
+--   NEON:       
+--   SVE:        
+-- 
+-- Optional Features:
+--   OpenMP:     ON
+--   Accelerate: 
+--   Metal:      
+--   OpenCL:     
+--   Vulkan:     
+--   CUDA:       ON
+--   cuQuantum:  
+--   MPI:        
+--   TensorCore: OFF
+-- ========================================
+-- 
+-- Configuring done (10.2s)
+-- Generating done (0.4s)
+-- Build files have been written to: /home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/build
+[  0%] Building C object CMakeFiles/hw_rng_probe.dir/tools/hw_rng_probe.c.o
+[  0%] Linking C executable hw_rng_probe
+[  0%] Built target hw_rng_probe
+[  0%] Building C object CMakeFiles/quantumsim.dir/src/quantum/state.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gates.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/measurement.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/entanglement.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise_mpdo.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/clifford.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/pauli_frame.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/sparse_bitstring.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/symmetry_sector.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/limdd.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/compressed_ooc.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/adaptive_router.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/uf_decoder.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_circuit.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_dem.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_decoders.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_gf2_codes.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_bp_osd_lsd.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_cultivation.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/dem_graph.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/sparse_blossom.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/mwpm_decoder.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover_optimizer.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_rng.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/bell_tests.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qaoa.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_annealing.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qpe.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/h2_sto3g.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe_qng.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tensor.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_state.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_gates.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_measurement.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/tensor_network/tn_measurement.c: In function ‘tn_expectation_z’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/tensor_network/tn_measurement.c:762:19: warning: unused variable ‘backend’ [-Wunused-variable]
+  762 |         const int backend = tensor_gpu_backend_code_measure();
+      |                   ^~~~~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/tensor_network/tn_measurement.c: At top level:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/tensor_network/tn_measurement.c:72:15: warning: ‘quiet_nan_value’ defined but not used [-Wunused-function]
+   72 | static double quiet_nan_value(void) {
+      |               ^~~~~~~~~~~~~~~
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/contraction.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/svd_compress.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/dmrg.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tdvp.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/mpo_2d.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/lattice_2d.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/skyrmion_braiding.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_peps.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_frontier.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/topological.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/braid_compiler.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_marker.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_kpm.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_fhs.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/mpo_kpm.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_geometry/qgt.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/shor_ecdlp/shor_ecdlp.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/diff/differentiable.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/core/pauli_sparse.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/fermion_maps.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/zne.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/primitive_mitigation.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/sha3/sha3.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/poly.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/mlkem.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/aes/aes.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/drbg/ctr_drbg.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc_suite.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/mldsa_fips204.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_fips204_sign’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c:801:35: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  801 |         mldsa_compute_w_w1(&p, A, yhat, w, w1, w1_packed);
+      |                                   ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_struct_keygen’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c:1029:44: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+ 1029 |     mldsa_struct_compute_tr(&p, pk->rho, pk->t, sk->tr);
+      |                                          ~~^~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_struct_sign’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/crypto/pqc/mldsa_fips204.c:1082:35: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+ 1082 |         mldsa_compute_w_w1(&p, A, yhat, w, w1, w1_packed);
+      |                                   ^~~~
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/slhdsa_fips205.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_ntru.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_fips206.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/hqc_nist.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/mbl/mbl.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/dynamics/open_systems.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/circuit_ir.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_qasm3_qir.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_zx.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_gridsynth.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_sabre_qcec.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c: In function ‘ir_route_sabre_impl’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c:392:28: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  392 |     sabre_run_pass(c, map, dist, false, id_layout, fwd1_layout, NULL);
+      |                            ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c:393:28: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  393 |     sabre_run_pass(c, map, dist, true, fwd1_layout, opt_init_layout, NULL);
+      |                            ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c:398:45: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  398 |     size_t swaps_A = sabre_run_pass(c, map, dist, false, id_layout, final_A, circ_A);
+      |                                             ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c:405:54: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  405 |         size_t prep_sw = emit_layout_prep_swaps(map, dist, opt_init_layout, circ_B);
+      |                                                      ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/ir/ir_internal/ir_sabre_qcec.c:406:49: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  406 |         size_t body_sw = sabre_run_pass(c, map, dist, false, opt_init_layout, final_B, circ_B);
+      |                                                 ^~~~
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/applications/chip_fab_tcad.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/materials/materials_frontier.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry_frontier.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/sciml/qsp_pde_verify.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/applications/network_hep_bio.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/ml/quantum_ml_substrate.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/frontier_linalg.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/tcad_2d_floquet.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/dmft_ed_solver.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/ipeps_ctmrg_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/chem_tapering_sqd.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/frontier_internal/chem_tapering_sqd.c: In function ‘moonlab_chem_taper_z2_gf2_clifford’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/algorithms/frontier_internal/chem_tapering_sqd.c:176:24: warning: variable ‘target_op’ set but not used [-Wunused-but-set-variable]
+  176 |     moonlab_pauli_op_t target_op[64];
+      |                        ^~~~~~~~~
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/qsp_gst_pde_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/syk_bio_lgt_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/tt_lora_multicore.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/visualization/circuit_diagram.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/visualization/feynman_diagram.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/memory_align.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_dispatch.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_ops.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/parallel_ops.c.o
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/accelerate_ops.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/optimization/accelerate_ops.c: In function ‘accelerate_complex_scale’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/optimization/accelerate_ops.c:313:12: warning: unused variable ‘scalar_real’ [-Wunused-variable]
+  313 |     double scalar_real = creal(scalar);
+      |            ^~~~~~~~~~~
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/fusion/fusion.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/optimization/fusion/fusion.c: In function ‘fuse_execute’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3/moonlab-seeded-shots-20261204T001112Z-2a9233f22231-2a9233f22231-dadbox/src/optimization/fusion/fusion.c:324:62: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  324 |                 rc = apply_single_qubit_gate(state, g->q[0], m);
+      |                                                              ^
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu/gpu_backend.c.o
+[ 73%] Building CUDA object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_cuda.cu.o
+[ 73%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_eshkol.cpp.o
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/utils/entropy.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/config.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/matrix_math.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/manifest.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/quantum_entropy.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/moonlab_status.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/utils/token_bucket.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/utils/audit_buffer.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/integration/libirrep_bridge.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/integration/tensorcore_bridge.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/applications/health_tests.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/applications/bell_test.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/entropy_pool.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/hardware_entropy.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng_di.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qrng_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_export_lean.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_tdvp_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_vqe_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_anneal_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qgtl_backend.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/decoder_bench.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/mwpm_exact.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/vendor_noise_backend.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/distributed/scheduler.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/nist_sp800_22.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/quantum_volume.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/applications/hep/lattice_z2_1d.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/control/control_plane.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/tools/profiler/profiler.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/utils/performance_monitor.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/backends/cuda_tegra_probe.c.o
+[ 96%] Building CUDA object CMakeFiles/quantumsim.dir/src/backends/cuda_statevec.cu.o
+[100%] Building CUDA object CMakeFiles/quantumsim.dir/src/quantum/state_gpu.cu.o
+[100%] Linking CXX shared library libquantumsim.so
+[100%] Built target quantumsim
+[100%] Building C object CMakeFiles/seeded_shots_replay_probe.dir/tools/seeded_shots_replay_probe.c.o
+[100%] Linking C executable seeded_shots_replay_probe
+[100%] Built target seeded_shots_replay_probe

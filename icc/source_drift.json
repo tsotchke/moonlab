@@ -1,0 +1,54 @@
+{
+  "added": [],
+  "changed_paths": [],
+  "changed_paths_truncated": 0,
+  "deleted": [],
+  "exclude_path_prefixes": [],
+  "index": "scripts/icc_traces/release-certificate/icc/codebase_index.json",
+  "limit": 80,
+  "modified": [],
+  "ok": true,
+  "path_prefixes": [],
+  "refresh_commands": [
+    "python3 scripts/codebase_tool.py index --repo moonlab-v140-rc1-56f6c8ac --base-sha 5e98cb10b7d3971bbebb512ba6cd6a993914bcc4",
+    "python3 scripts/codebase_tool.py build-memory --repo moonlab-v140-rc1-56f6c8ac",
+    "python3 scripts/codebase_tool.py build-git-history --repo moonlab-v140-rc1-56f6c8ac"
+  ],
+  "repo": "moonlab",
+  "runtime_evidence": {
+    "affects_source_freshness": false,
+    "changed_paths": [],
+    "changed_paths_truncated": 0,
+    "current_paths": [],
+    "indexed_paths": [],
+    "path_prefixes": [
+      "scripts/icc_traces"
+    ],
+    "temporal_class": "runtime_evidence"
+  },
+  "stale": false,
+  "staleness": {
+    "current_git_sha": "5e98cb10b7d3971bbebb512ba6cd6a993914bcc4",
+    "current_source_fingerprint": "286c9304ff3023b08a3b37eaad8f31f1444e8efc0ce42feb14368811816f21e3",
+    "freshness_verdict": "FRESH",
+    "git_sha_stale": false,
+    "index_git_sha": "5e98cb10b7d3971bbebb512ba6cd6a993914bcc4",
+    "index_source_fingerprint": "286c9304ff3023b08a3b37eaad8f31f1444e8efc0ce42feb14368811816f21e3",
+    "input_content_changed": false,
+    "input_scope_changed": false,
+    "is_stale": false,
+    "source_equivalent_moved": false,
+    "source_fingerprint_stale": false
+  },
+  "summary": {
+    "added_file_count": 0,
+    "changed_file_count": 0,
+    "current_file_count": 1706,
+    "deleted_file_count": 0,
+    "indexed_file_count": 1728,
+    "modified_file_count": 0,
+    "runtime_evidence_changed_file_count": 0,
+    "runtime_evidence_current_file_count": 0,
+    "runtime_evidence_indexed_file_count": 0
+  }
+}

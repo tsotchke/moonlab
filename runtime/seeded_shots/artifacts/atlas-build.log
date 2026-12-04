@@ -1,0 +1,591 @@
+[  0%] Building C object CMakeFiles/hw_rng_probe.dir/tools/hw_rng_probe.c.o
+[  0%] Linking C executable hw_rng_probe
+[  0%] Built target hw_rng_probe
+[  0%] Building C object CMakeFiles/quantumsim.dir/src/quantum/state.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gates.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/measurement.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/entanglement.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise.c.o
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise_mpdo.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/clifford.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/pauli_frame.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/backends/clifford/pauli_frame.c:15:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/sparse_bitstring.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/symmetry_sector.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/limdd.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/compressed_ooc.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/adaptive_router.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/uf_decoder.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/qec/uf_decoder.c:18:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_circuit.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_dem.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_decoders.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_gf2_codes.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_bp_osd_lsd.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_cultivation.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/dem_graph.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/sparse_blossom.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/qec/mwpm_decoder.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/qec/mwpm_decoder.c:32:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover_optimizer.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/grover_optimizer.c:30:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_rng.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/bell_tests.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qaoa.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_annealing.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qpe.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/h2_sto3g.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe_qng.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tensor.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:828:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  828 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:866:5: warning: 'cblas_zgemv' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  866 |     cblas_zgemv(CblasRowMajor, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:402:6: note: 'cblas_zgemv' has been explicitly marked deprecated here
+  402 | void cblas_zgemv(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1071:5: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1071 |     zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1092:9: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1092 |         zgesdd_("S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1106:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1106 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1129:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1129 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex *)a_copy, &lda, s,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1888:5: warning: 'zgeqrf_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1888 |     zgeqrf_(&M, &N, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8203:5: note: 'zgeqrf_' has been explicitly marked deprecated here
+ 8203 | int zgeqrf_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_doublecomplex *__a,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1894:5: warning: 'zgeqrf_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1894 |     zgeqrf_(&M, &N, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8203:5: note: 'zgeqrf_' has been explicitly marked deprecated here
+ 8203 | int zgeqrf_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_doublecomplex *__a,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1941:5: warning: 'zungqr_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1941 |     zungqr_(&M, &K, &K, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:10338:5: note: 'zungqr_' has been explicitly marked deprecated here
+ 10338 | int zungqr_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_integer *__k,
+       |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tensor.c:1951:5: warning: 'zungqr_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1951 |     zungqr_(&M, &K, &K, (__CLPK_doublecomplex *)a_data, &M,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:10338:5: note: 'zungqr_' has been explicitly marked deprecated here
+ 10338 | int zungqr_(__CLPK_integer *__m, __CLPK_integer *__n, __CLPK_integer *__k,
+       |     ^
+10 warnings generated.
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_state.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tn_state.c:1318:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1318 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+1 warning generated.
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_gates.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_measurement.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/contraction.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/contraction.c:23:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/svd_compress.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/dmrg.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:800:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  800 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:825:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  825 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:851:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  851 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:877:13: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  877 |             cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1491:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1491 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1523:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1523 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1556:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1556 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasConjTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1621:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1621 |     cblas_zgemm(CblasRowMajor, CblasConjTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1690:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1690 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:1724:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1724 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/dmrg.c:2212:9: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 2212 |         cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+11 warnings generated.
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tdvp.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tdvp.c:530:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  530 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tdvp.c:551:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  551 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tdvp.c:574:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  574 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/tdvp.c:1006:9: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+ 1006 |         cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+4 warnings generated.
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/mpo_2d.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/lattice_2d.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/skyrmion_braiding.c.o
+[ 30%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/tensor_network/ca_mps_var_d.c:30:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_peps.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_frontier.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry.c.o
+[ 34%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/topological.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/braid_compiler.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_marker.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_kpm.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_fhs.c.o
+[ 38%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/mpo_kpm.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_geometry/qgt.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/shor_ecdlp/shor_ecdlp.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/diff/differentiable.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/core/pauli_sparse.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/fermion_maps.c.o
+[ 42%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/zne.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/primitive_mitigation.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/sha3/sha3.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/poly.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/mlkem.c.o
+[ 46%] Building C object CMakeFiles/quantumsim.dir/src/crypto/aes/aes.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/drbg/ctr_drbg.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc_suite.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/mldsa_fips204.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/slhdsa_fips205.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_ntru.c.o
+[ 50%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_fips206.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/hqc_nist.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/mbl/mbl.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:478:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  478 |     zheev_(&jobz, &uplo, &n_clpk, (__CLPK_doublecomplex *)dense, &lda_clpk,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:501:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  501 |     zheev_(&jobz, &uplo, &n_clpk, (__CLPK_doublecomplex *)dense, &lda_clpk,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:814:5: warning: 'dsyev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  814 |     dsyev_(&jobz, &uplo, &n, krylov_evecs, &n, krylov_evals, &work_query, &lwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4811:5: note: 'dsyev_' has been explicitly marked deprecated here
+ 4811 | int dsyev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:829:5: warning: 'dsyev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  829 |     dsyev_(&jobz, &uplo, &n, krylov_evecs, &n, krylov_evals, work, &lwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4811:5: note: 'dsyev_' has been explicitly marked deprecated here
+ 4811 | int dsyev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:1448:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1448 |     zheev_(&jobz, &uplo, &n, (__CLPK_doublecomplex *)rho_A, &n, evals,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/mbl/mbl.c:1460:5: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+ 1460 |     zheev_(&jobz, &uplo, &n, (__CLPK_doublecomplex *)rho_A, &n, evals,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+6 warnings generated.
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/dynamics/open_systems.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:50:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+   50 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:78:5: warning: 'cblas_zgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+   78 |     cblas_zgemm(CblasRowMajor, CblasNoTrans, CblasConjTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:719:6: note: 'cblas_zgemm' has been explicitly marked deprecated here
+  719 | void cblas_zgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:100:5: warning: 'cblas_zgemv' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  100 |     cblas_zgemv(CblasRowMajor, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:402:6: note: 'cblas_zgemv' has been explicitly marked deprecated here
+  402 | void cblas_zgemv(const enum CBLAS_ORDER __Order,
+      |      ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:181:9: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  181 |         zheevd_("V", "U", &N, (__CLPK_doublecomplex*)col_a, &N, evals,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:194:17: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  194 |                 zheevd_("V", "U", &N, (__CLPK_doublecomplex*)col_a, &N, evals,
+      |                 ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:550:5: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  550 |     zgesdd_("S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:562:9: warning: 'zgesdd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  562 |         zgesdd_("S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8237:5: note: 'zgesdd_' has been explicitly marked deprecated here
+ 8237 | int zgesdd_(char *__jobz, __CLPK_integer *__m, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:572:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  572 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/dynamics/open_systems.c:581:9: warning: 'zgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  581 |         zgesvd_("S", "S", &M, &N, (__CLPK_doublecomplex*)a_col, &lda, S_out,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8254:5: note: 'zgesvd_' has been explicitly marked deprecated here
+ 8254 | int zgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+9 warnings generated.
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/circuit_ir.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_qasm3_qir.c.o
+[ 53%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_zx.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_gridsynth.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/ir/ir_internal/ir_gridsynth.c:49:25: warning: unused function 'i128_to_i64' [-Wunused-function]
+   49 | static inline int64_t   i128_to_i64(gs_i128_t a)           { return (int64_t)a; }
+      |                         ^~~~~~~~~~~
+1 warning generated.
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_sabre_qcec.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/applications/chip_fab_tcad.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/materials/materials_frontier.c.o
+[ 57%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry_frontier.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/sciml/qsp_pde_verify.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/applications/network_hep_bio.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/ml/quantum_ml_substrate.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/frontier_linalg.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:393:5: warning: 'dsyevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  393 |     dsyevd_(&jobz, &uplo, &N, col, &N, evals, &wkopt, &lwork, &iwkopt, &liwork, &info);
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4817:5: note: 'dsyevd_' has been explicitly marked deprecated here
+ 4817 | int dsyevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:400:13: warning: 'dsyevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  400 |             dsyevd_(&jobz, &uplo, &N, col, &N, evals, work, &lwork, iwork, &liwork, &info);
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:4817:5: note: 'dsyevd_' has been explicitly marked deprecated here
+ 4817 | int dsyevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:473:5: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  473 |     zheevd_(&jobz, &uplo, &N, col, &N, evals, &wkopt, &lwork, &rwkopt, &lrwork,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:483:13: warning: 'zheevd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  483 |             zheevd_(&jobz, &uplo, &N, col, &N, evals, work, &lwork, rwork, &lrwork,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8602:5: note: 'zheevd_' has been explicitly marked deprecated here
+ 8602 | int zheevd_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:546:5: warning: 'dgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  546 |     dgesvd_(&jobu, &jobvt, &M, &N, col_a, &M, S_out, col_u, &M, col_vt, &K,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:2739:5: note: 'dgesvd_' has been explicitly marked deprecated here
+ 2739 | int dgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:552:13: warning: 'dgesvd_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  552 |             dgesvd_(&jobu, &jobvt, &M, &N, col_a, &M, S_out, col_u, &M, col_vt, &K,
+      |             ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:2739:5: note: 'dgesvd_' has been explicitly marked deprecated here
+ 2739 | int dgesvd_(char *__jobu, char *__jobvt, __CLPK_integer *__m,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/algorithms/frontier_internal/frontier_linalg.c:581:5: warning: 'cblas_dgemm' is deprecated: first deprecated in macOS 13.3 - An updated CBLAS interface supporting ILP64 is available.  Please compile with -DACCELERATE_NEW_LAPACK to access the new headers and -DACCELERATE_LAPACK_ILP64 for ILP64 support. [-Wdeprecated-declarations]
+  581 |     cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
+      |     ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/cblas.h:647:6: note: 'cblas_dgemm' has been explicitly marked deprecated here
+  647 | void cblas_dgemm(const enum CBLAS_ORDER __Order,
+      |      ^
+7 warnings generated.
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/tcad_2d_floquet.c.o
+[ 61%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/dmft_ed_solver.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/ipeps_ctmrg_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/chem_tapering_sqd.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/qsp_gst_pde_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/syk_bio_lgt_engine.c.o
+[ 65%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/tt_lora_multicore.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/visualization/circuit_diagram.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/visualization/feynman_diagram.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/memory_align.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_dispatch.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_ops.c.o
+[ 69%] Building C object CMakeFiles/quantumsim.dir/src/optimization/parallel_ops.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/optimization/parallel_ops.c:13:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/accelerate_ops.c.o
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/fusion/fusion.c.o
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu/gpu_backend.c.o
+[ 73%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu_metal.mm.o
+[ 73%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu_metal_svd.c.o
+[ 76%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_eshkol.cpp.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/optimization/gpu/backends/gpu_eshkol.cpp:14:
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/optimization/gpu/backends/gpu_eshkol.h:50:16: warning: '_Complex' is a C99 extension [-Wc99-extensions]
+   50 | typedef double _Complex moonlab_cplx_t;
+      |                ^
+1 warning generated.
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/entropy.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/config.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/utils/config.c:36:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/matrix_math.c.o
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/utils/matrix_math.c:141:9: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  141 |         zheev_(&jobz, &uplo, &N,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+/Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/utils/matrix_math.c:149:9: warning: 'zheev_' is deprecated: first deprecated in macOS 13.3 - The CLAPACK interface is deprecated.  Please compile with -DACCELERATE_NEW_LAPACK to access the new lapack headers. [-Wdeprecated-declarations]
+  149 |         zheev_(&jobz, &uplo, &N,
+      |         ^
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/vecLib.framework/Headers/clapack.h:8595:5: note: 'zheev_' has been explicitly marked deprecated here
+ 8595 | int zheev_(char *__jobz, char *__uplo, __CLPK_integer *__n,
+      |     ^
+2 warnings generated.
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/manifest.c.o
+[ 76%] Building C object CMakeFiles/quantumsim.dir/src/utils/quantum_entropy.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/utils/moonlab_status.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/utils/token_bucket.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/utils/audit_buffer.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/integration/libirrep_bridge.c.o
+[ 80%] Building C object CMakeFiles/quantumsim.dir/src/integration/tensorcore_bridge.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/health_tests.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/bell_test.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/entropy_pool.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/hardware_entropy.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng.c.o
+[ 84%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng_di.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qrng_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_export_lean.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_tdvp_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_vqe_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_anneal_export.c.o
+[ 88%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qgtl_backend.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/decoder_bench.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/mwpm_exact.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/vendor_noise_backend.c.o
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/distributed/scheduler.c.o
+In file included from /Users/tyr/Desktop/quantum_simulator/.worktrees/moonlab-v140-release-completion-01a22281/build/seeded-shots-mesh/20261204T001112Z-2a9233f22231/stage-atlas/src/distributed/scheduler.c:33:
+/opt/homebrew/opt/libomp/include/omp.h:60:9: warning: ISO C restricts enumerator values to range of 'int' (2147483648 is too large) [-Wpedantic]
+   60 |         omp_sched_monotonic = 0x80000000
+      |         ^                     ~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:434:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  434 |       KMP_ALLOCATOR_MAX_HANDLE = UINTPTR_MAX
+      |       ^                          ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:452:7: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  452 |       KMP_MEMSPACE_MAX_HANDLE = UINTPTR_MAX
+      |       ^                         ~~~~~~~~~~~
+/opt/homebrew/opt/libomp/include/omp.h:520:39: warning: ISO C restricts enumerator values to range of 'int' (18446744073709551615 is too large) [-Wpedantic]
+  520 |     typedef enum omp_event_handle_t { KMP_EVENT_MAX_HANDLE = UINTPTR_MAX } omp_event_handle_t;
+      |                                       ^                      ~~~~~~~~~~~
+4 warnings generated.
+[ 92%] Building C object CMakeFiles/quantumsim.dir/src/applications/nist_sp800_22.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/applications/quantum_volume.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/applications/hep/lattice_z2_1d.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/control/control_plane.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/tools/profiler/profiler.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/utils/performance_monitor.c.o
+[ 96%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gpu_route_cpu_unavailable.c.o
+[100%] Linking CXX shared library libquantumsim.dylib
+[100%] Built target quantumsim
+[100%] Building C object CMakeFiles/seeded_shots_replay_probe.dir/tools/seeded_shots_replay_probe.c.o
+[100%] Linking C executable seeded_shots_replay_probe
+[100%] Built target seeded_shots_replay_probe

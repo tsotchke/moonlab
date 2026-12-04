@@ -1,0 +1,1014 @@
+target=dadbox
+Linux 7.0.0-38-generic x86_64 GNU/Linux
+cmake version 4.2.3
+ctest version 4.2.3
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Platform: Linux (x86_64)
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers
+-- Performing Test HAVE_WNO_ERROR_discarded_qualifiers - Success
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable
+-- Performing Test HAVE_WNO_ERROR_switch_unreachable - Success
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers
+-- Performing Test HAVE_WNO_ERROR_ignored_qualifiers - Success
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable
+-- Performing Test HAVE_WNO_ERROR_unused_but_set_variable - Success
+-- Performing Test HAVE_WNO_ERROR_format_truncation
+-- Performing Test HAVE_WNO_ERROR_format_truncation - Success
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas
+-- Performing Test HAVE_WNO_ERROR_unknown_pragmas - Success
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled
+-- Performing Test HAVE_WNO_ERROR_nan_infinity_disabled - Failed
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing
+-- Performing Test HAVE_WNO_ERROR_strict_aliasing - Success
+-- Performing Test HAVE_WNO_ERROR_unused_result
+-- Performing Test HAVE_WNO_ERROR_unused_result - Success
+-- Performing Test HAVE_WNO_ERROR_overlength_strings
+-- Performing Test HAVE_WNO_ERROR_overlength_strings - Success
+-- Performing Test HAVE_WNO_ERROR_missing_braces
+-- Performing Test HAVE_WNO_ERROR_missing_braces - Success
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough
+-- Performing Test HAVE_WNO_ERROR_implicit_fallthrough - Success
+-- Performing Test HAVE_WNO_ERROR_address
+-- Performing Test HAVE_WNO_ERROR_address - Success
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation
+-- Performing Test HAVE_WNO_ERROR_stringop_truncation - Success
+-- Performing Test QSIM_HAS_AVX512F_FLAG
+-- Performing Test QSIM_HAS_AVX512F_FLAG - Success
+-- Performing Test QSIM_HAS_AVX512
+-- Performing Test QSIM_HAS_AVX512 - Failed
+-- AVX-512: Not supported by CPU
+-- Performing Test QSIM_HAS_AVX2_FLAG
+-- Performing Test QSIM_HAS_AVX2_FLAG - Success
+-- Performing Test QSIM_HAS_AVX2
+-- Performing Test QSIM_HAS_AVX2 - Success
+-- AVX2: Available
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found OpenMP_C: -fopenmp (found version "4.5")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- OpenMP: Found (version 4.5)
+-- CUDA: arch normalized -> 86-real
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 12.4.131 with host compiler GNU 13.4.0
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /usr/include (found version "12.4.131")
+-- CUDA: Found (version 12.4.131)
+-- cuQuantum: not found (OK -- only QSIM_ENABLE_CUDA was set; moonlab CUDA backend works without it)
+-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.5.5")
+-- OpenSSL: 3.5.5 at /usr/include
+-- Performing Test QSIM_LINKER_SUPPORTS_NODELETE
+-- Performing Test QSIM_LINKER_SUPPORTS_NODELETE - Success
+-- LAPACK: LAPACKE=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so LAPACK=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so BLAS=/home/tyr/qgtl-mesh-20261113/openblas-prefix/lib/libopenblas.so
+-- LTO: Enabled
+-- Tests: Enabled
+-- tests/statistical: 4 adversarial targets registered (labels: statistical, crypto)
+-- differential: linking in-tree quantumsim target
+-- numerical: linking in-tree quantumsim target
+-- 
+-- ========================================
+-- Quantum Simulator Configuration Summary
+-- ========================================
+-- Version:      1.4.0
+-- Platform:     Linux
+-- Architecture: x86_64
+-- Build Type:   Release
+-- 
+-- SIMD Features:
+--   AVX-512:    
+--   AVX2:       ON
+--   NEON:       
+--   SVE:        
+-- 
+-- Optional Features:
+--   OpenMP:     ON
+--   Accelerate: 
+--   Metal:      
+--   OpenCL:     
+--   Vulkan:     
+--   CUDA:       ON
+--   cuQuantum:  
+--   MPI:        
+--   TensorCore: OFF
+-- ========================================
+-- 
+-- Configuring done (10.1s)
+-- Generating done (0.4s)
+-- Build files have been written to: /home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/build-mesh-release-smoke
+[  0%] Building C object CMakeFiles/test_memory_align.dir/tests/unit/test_memory_align.c.o
+[  0%] Building C object CMakeFiles/hw_rng_probe.dir/tools/hw_rng_probe.c.o
+[  0%] Building C object CMakeFiles/test_simd_dispatch.dir/tests/unit/test_simd_dispatch.c.o
+[  0%] Building C object CMakeFiles/test_constants.dir/tests/unit/test_constants.c.o
+[  0%] Linking C executable hw_rng_probe
+[  0%] Linking C executable test_constants
+[  0%] Built target hw_rng_probe
+[  0%] Built target test_constants
+[  0%] Building C object CMakeFiles/test_clifford_rowsum.dir/tests/unit/test_clifford_rowsum.c.o
+[  0%] Building C object CMakeFiles/test_hardware_entropy_probe.dir/tests/unit/test_hardware_entropy_probe.c.o
+[  0%] Building C object CMakeFiles/test_simd_dispatch.dir/src/optimization/simd_dispatch.c.o
+[  0%] Building C object CMakeFiles/test_hardware_entropy_probe.dir/src/applications/hardware_entropy.c.o
+[  1%] Building C object CMakeFiles/test_memory_align.dir/src/optimization/memory_align.c.o
+[  1%] Linking C executable test_clifford_rowsum
+[  1%] Built target test_clifford_rowsum
+[  2%] Building C object CMakeFiles/test_moonlab_export_abi.dir/tests/abi/test_moonlab_export_abi.c.o
+[  2%] Linking C executable test_memory_align
+[  2%] Built target test_memory_align
+[  3%] Building C object tests/numerical/CMakeFiles/num_eigen_jacobi_obj.dir/__/__/src/utils/matrix_math.c.o
+[  3%] Linking C executable test_hardware_entropy_probe
+[  3%] Built target test_hardware_entropy_probe
+[  3%] Building C object tests/numerical/CMakeFiles/num_svd_fallback_obj.dir/__/__/src/algorithms/tensor_network/tensor.c.o
+[  3%] Built target num_eigen_jacobi_obj
+[  3%] Building C object CMakeFiles/quantumsim.dir/src/quantum/state.c.o
+[  3%] Linking C executable test_simd_dispatch
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/gates.c.o
+[  4%] Built target test_simd_dispatch
+[  4%] Building C object tests/numerical/CMakeFiles/t_eigen_jacobi.dir/t_eigen.c.o
+[  4%] Linking C executable test_moonlab_export_abi
+[  4%] Built target test_moonlab_export_abi
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/measurement.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/entanglement.c.o
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise.c.o
+[  4%] Linking C executable t_eigen_jacobi
+[  4%] Built target t_eigen_jacobi
+[  4%] Building C object CMakeFiles/quantumsim.dir/src/quantum/noise_mpdo.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/clifford.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/clifford/pauli_frame.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/sparse_bitstring.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/symmetry_sector.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/limdd.c.o
+[  5%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/compressed_ooc.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/backends/nondense/adaptive_router.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/uf_decoder.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_circuit.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/stim_dem.c.o
+[  6%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_decoders.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_gf2_codes.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_bp_osd_lsd.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/qldpc_internal/qldpc_cultivation.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/dem_graph.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/sparse_blossom.c.o
+[  7%] Building C object CMakeFiles/quantumsim.dir/src/qec/mwpm_decoder.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/grover_optimizer.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_rng.c.o
+[  8%] Building C object tests/numerical/CMakeFiles/num_svd_fallback_obj.dir/gpu_stubs.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/bell_tests.c.o
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qaoa.c.o
+[  8%] Built target num_svd_fallback_obj
+[  8%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_annealing.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/qpe.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/h2_sto3g.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/vqe_qng.c.o
+[  9%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tensor.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_state.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_gates.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_measurement.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/contraction.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/tensor_network/tn_measurement.c: In function ‘tn_expectation_z’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/tensor_network/tn_measurement.c:762:19: warning: unused variable ‘backend’ [-Wunused-variable]
+  762 |         const int backend = tensor_gpu_backend_code_measure();
+      |                   ^~~~~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/tensor_network/tn_measurement.c: At top level:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/tensor_network/tn_measurement.c:72:15: warning: ‘quiet_nan_value’ defined but not used [-Wunused-function]
+   72 | static double quiet_nan_value(void) {
+      |               ^~~~~~~~~~~~~~~
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/svd_compress.c.o
+[ 10%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/dmrg.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tdvp.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/mpo_2d.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/lattice_2d.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/skyrmion_braiding.c.o
+[ 11%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_mps_var_d_stab_warmstart.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/tn_frontier.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/tensor_network/ca_peps.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry.c.o
+[ 12%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/topological.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topological/braid_compiler.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_marker.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_kpm.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/chern_fhs.c.o
+[ 13%] Building C object tests/numerical/CMakeFiles/t_svd_fallback.dir/t_svd.c.o
+[ 13%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/topology_realspace/mpo_kpm.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/quantum_geometry/qgt.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/shor_ecdlp/shor_ecdlp.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/diff/differentiable.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/core/pauli_sparse.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/fermion_maps.c.o
+[ 14%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/zne.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/mitigation/primitive_mitigation.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/sha3/sha3.c.o
+[ 15%] Linking C executable t_svd_fallback
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/mlkem.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/mlkem/poly.c.o
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/aes/aes.c.o
+[ 15%] Built target t_svd_fallback
+[ 15%] Building C object CMakeFiles/quantumsim.dir/src/crypto/drbg/ctr_drbg.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc_suite.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/mldsa_fips204.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/slhdsa_fips205.c.o
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_ntru.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_fips204_sign’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c:801:35: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  801 |         mldsa_compute_w_w1(&p, A, yhat, w, w1, w1_packed);
+      |                                   ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_struct_keygen’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c:1029:44: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+ 1029 |     mldsa_struct_compute_tr(&p, pk->rho, pk->t, sk->tr);
+      |                                          ~~^~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c: In function ‘pqc_mldsa_struct_sign’:
+[ 16%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/fndsa_fips206.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/crypto/pqc/hqc_nist.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/crypto/pqc/mldsa_fips204.c:1082:35: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+ 1082 |         mldsa_compute_w_w1(&p, A, yhat, w, w1, w1_packed);
+      |                                   ^~~~
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/mbl/mbl.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/dynamics/open_systems.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/circuit_ir.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_qasm3_qir.c.o
+[ 17%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_zx.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_gridsynth.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/ir/ir_internal/ir_sabre_qcec.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c: In function ‘ir_route_sabre_impl’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c:392:28: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  392 |     sabre_run_pass(c, map, dist, false, id_layout, fwd1_layout, NULL);
+      |                            ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c:393:28: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  393 |     sabre_run_pass(c, map, dist, true, fwd1_layout, opt_init_layout, NULL);
+      |                            ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c:398:45: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  398 |     size_t swaps_A = sabre_run_pass(c, map, dist, false, id_layout, final_A, circ_A);
+      |                                             ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c:405:54: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  405 |         size_t prep_sw = emit_layout_prep_swaps(map, dist, opt_init_layout, circ_B);
+      |                                                      ^~~~
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/ir/ir_internal/ir_sabre_qcec.c:406:49: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  406 |         size_t body_sw = sabre_run_pass(c, map, dist, false, opt_init_layout, final_B, circ_B);
+      |                                                 ^~~~
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/applications/chip_fab_tcad.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/materials/materials_frontier.c.o
+[ 18%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/chemistry/chemistry_frontier.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/sciml/qsp_pde_verify.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/applications/network_hep_bio.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/ml/quantum_ml_substrate.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/frontier_linalg.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/tcad_2d_floquet.c.o
+[ 19%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/dmft_ed_solver.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/ipeps_ctmrg_engine.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/chem_tapering_sqd.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/qsp_gst_pde_engine.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/frontier_internal/chem_tapering_sqd.c: In function ‘moonlab_chem_taper_z2_gf2_clifford’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/algorithms/frontier_internal/chem_tapering_sqd.c:176:24: warning: variable ‘target_op’ set but not used [-Wunused-but-set-variable]
+  176 |     moonlab_pauli_op_t target_op[64];
+      |                        ^~~~~~~~~
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/applications/frontier_internal/syk_bio_lgt_engine.c.o
+[ 20%] Building C object CMakeFiles/quantumsim.dir/src/algorithms/frontier_internal/tt_lora_multicore.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/visualization/circuit_diagram.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/visualization/feynman_diagram.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/memory_align.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_dispatch.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/simd_ops.c.o
+[ 21%] Building C object CMakeFiles/quantumsim.dir/src/optimization/parallel_ops.c.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/accelerate_ops.c.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/fusion/fusion.c.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/optimization/accelerate_ops.c: In function ‘accelerate_complex_scale’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/optimization/accelerate_ops.c:313:12: warning: unused variable ‘scalar_real’ [-Wunused-variable]
+  313 |     double scalar_real = creal(scalar);
+      |            ^~~~~~~~~~~
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/optimization/gpu/gpu_backend.c.o
+[ 22%] Building CUDA object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_cuda.cu.o
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/optimization/fusion/fusion.c: In function ‘fuse_execute’:
+/home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/src/optimization/fusion/fusion.c:324:62: warning: invalid use of pointers to arrays with different qualifiers in ISO C before C23 [-Wpedantic]
+  324 |                 rc = apply_single_qubit_gate(state, g->q[0], m);
+      |                                                              ^
+[ 22%] Building CXX object CMakeFiles/quantumsim.dir/src/optimization/gpu/backends/gpu_eshkol.cpp.o
+[ 22%] Building C object CMakeFiles/quantumsim.dir/src/utils/entropy.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/config.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/matrix_math.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/manifest.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/quantum_entropy.c.o
+[ 23%] Building C object CMakeFiles/quantumsim.dir/src/utils/moonlab_status.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/utils/token_bucket.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/utils/audit_buffer.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/integration/libirrep_bridge.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/integration/tensorcore_bridge.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/applications/bell_test.c.o
+[ 24%] Building C object CMakeFiles/quantumsim.dir/src/applications/health_tests.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/entropy_pool.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/hardware_entropy.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/qrng_di.c.o
+[ 25%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qrng_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_export_lean.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_tdvp_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_vqe_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_anneal_export.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/moonlab_qgtl_backend.c.o
+[ 26%] Building C object CMakeFiles/quantumsim.dir/src/applications/decoder_bench.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/mwpm_exact.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/vendor_noise_backend.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/distributed/scheduler.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/nist_sp800_22.c.o
+[ 27%] Building C object CMakeFiles/quantumsim.dir/src/applications/quantum_volume.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/applications/hep/lattice_z2_1d.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/control/control_plane.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/tools/profiler/profiler.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/utils/performance_monitor.c.o
+[ 28%] Building C object CMakeFiles/quantumsim.dir/src/backends/cuda_tegra_probe.c.o
+[ 28%] Building CUDA object CMakeFiles/quantumsim.dir/src/backends/cuda_statevec.cu.o
+[ 29%] Building CUDA object CMakeFiles/quantumsim.dir/src/quantum/state_gpu.cu.o
+[ 29%] Linking CXX shared library libquantumsim.so
+[ 29%] Built target quantumsim
+[ 29%] Building C object CMakeFiles/health_tests_test.dir/tests/health_tests_test.c.o
+[ 29%] Building C object CMakeFiles/moonlab-control-server.dir/tools/moonlab-control-server.c.o
+[ 29%] Building C object CMakeFiles/bell_test_demo.dir/tests/bell_test_demo.c.o
+[ 29%] Building C object CMakeFiles/qsim_test.dir/tests/quantum_sim_test.c.o
+[ 29%] Linking C executable bell_test_demo
+[ 29%] Linking C executable moonlab-control-server
+[ 29%] Built target bell_test_demo
+[ 29%] Built target moonlab-control-server
+[ 29%] Linking C executable qsim_test
+[ 29%] Building C object CMakeFiles/gate_test.dir/tests/gate_test.c.o
+[ 29%] Building C object CMakeFiles/correlation_test.dir/tests/correlation_test.c.o
+[ 29%] Linking C executable gate_test
+[ 29%] Built target qsim_test
+[ 29%] Building C object CMakeFiles/test_quantum_state.dir/tests/unit/test_quantum_state.c.o
+[ 29%] Linking C executable correlation_test
+[ 30%] Linking C executable health_tests_test
+[ 30%] Built target gate_test
+[ 30%] Building C object CMakeFiles/test_token_bucket.dir/tests/unit/test_token_bucket.c.o
+[ 30%] Built target correlation_test
+[ 30%] Building C object CMakeFiles/test_audit_buffer.dir/tests/unit/test_audit_buffer.c.o
+[ 30%] Built target health_tests_test
+[ 30%] Building C object CMakeFiles/test_correctness_properties.dir/tests/unit/test_correctness_properties.c.o
+[ 30%] Linking C executable test_token_bucket
+[ 30%] Built target test_token_bucket
+[ 30%] Linking C executable test_quantum_state
+[ 30%] Building C object CMakeFiles/test_quantum_gates.dir/tests/unit/test_quantum_gates.c.o
+[ 30%] Linking C executable test_audit_buffer
+[ 31%] Linking C executable test_correctness_properties
+[ 31%] Built target test_quantum_state
+[ 31%] Building C object CMakeFiles/test_nondense_backends.dir/tests/unit/test_nondense_backends.c.o
+[ 31%] Built target test_audit_buffer
+[ 31%] Built target test_correctness_properties
+[ 31%] Building C object CMakeFiles/test_k1_pauli_spd_mitigation.dir/tests/unit/test_k1_pauli_spd_mitigation.c.o
+[ 32%] Building C object CMakeFiles/test_k2_tn_frontier.dir/tests/unit/test_k2_tn_frontier.c.o
+[ 32%] Linking C executable test_quantum_gates
+[ 32%] Linking C executable test_nondense_backends
+[ 32%] Linking C executable test_k2_tn_frontier
+[ 32%] Built target test_quantum_gates
+[ 32%] Building C object CMakeFiles/test_k3_dynamics_control_metrology.dir/tests/unit/test_k3_dynamics_control_metrology.c.o
+[ 32%] Linking C executable test_k1_pauli_spd_mitigation
+[ 32%] Built target test_nondense_backends
+[ 32%] Built target test_k2_tn_frontier
+[ 32%] Building C object CMakeFiles/test_k4_qldpc_cultivation.dir/tests/unit/test_k4_qldpc_cultivation.c.o
+[ 33%] Building C object CMakeFiles/test_mwpm_decoder.dir/tests/unit/test_mwpm_decoder.c.o
+[ 33%] Built target test_k1_pauli_spd_mitigation
+[ 33%] Building C object CMakeFiles/test_k5_ir_compiler_qre.dir/tests/unit/test_k5_ir_compiler_qre.c.o
+[ 33%] Linking C executable test_k3_dynamics_control_metrology
+[ 34%] Linking C executable test_k4_qldpc_cultivation
+[ 34%] Built target test_k3_dynamics_control_metrology
+[ 34%] Building C object CMakeFiles/test_k6_pqc_suite.dir/tests/unit/test_k6_pqc_suite.c.o
+[ 34%] Built target test_k4_qldpc_cultivation
+[ 34%] Linking C executable test_k5_ir_compiler_qre
+[ 35%] Building C object CMakeFiles/test_domains_fab_materials_chem.dir/tests/unit/test_domains_fab_materials_chem.c.o
+[ 35%] Built target test_k5_ir_compiler_qre
+[ 35%] Building C object CMakeFiles/test_domains_qsp_net_hep_bio.dir/tests/unit/test_domains_qsp_net_hep_bio.c.o
+[ 35%] Linking C executable test_k6_pqc_suite
+[ 35%] Linking C executable test_domains_fab_materials_chem
+[ 35%] Built target test_k6_pqc_suite
+[ 35%] Linking C executable test_domains_qsp_net_hep_bio
+[ 35%] Building C object CMakeFiles/test_d11_ml_substrate.dir/tests/unit/test_d11_ml_substrate.c.o
+[ 35%] Built target test_domains_fab_materials_chem
+[ 36%] Building C object CMakeFiles/test_wave1_p0_bugs.dir/tests/unit/test_wave1_p0_bugs.c.o
+[ 36%] Built target test_domains_qsp_net_hep_bio
+[ 36%] Building C object CMakeFiles/test_wave1_abi_bindings.dir/tests/unit/test_wave1_abi_bindings.c.o
+[ 36%] Linking C executable test_wave1_abi_bindings
+[ 36%] Built target test_wave1_abi_bindings
+[ 36%] Building C object CMakeFiles/test_wave1_perf_tn.dir/tests/unit/test_wave1_perf_tn.c.o
+[ 36%] Linking C executable test_d11_ml_substrate
+[ 36%] Built target test_d11_ml_substrate
+[ 36%] Building C object CMakeFiles/test_wave2_pqc_fips.dir/tests/unit/test_wave2_pqc_fips.c.o
+[ 36%] Linking C executable test_wave1_p0_bugs
+[ 36%] Built target test_wave1_p0_bugs
+[ 36%] Building C object CMakeFiles/test_mldsa_acvp_keygen.dir/tests/unit/test_mldsa_acvp_keygen.c.o
+[ 36%] Linking C executable test_mldsa_acvp_keygen
+[ 36%] Linking C executable test_wave2_pqc_fips
+[ 36%] Built target test_mldsa_acvp_keygen
+[ 36%] Building C object CMakeFiles/test_wave2_qldpc_compiler.dir/tests/unit/test_wave2_qldpc_compiler.c.o
+[ 36%] Built target test_wave2_pqc_fips
+[ 37%] Building C object CMakeFiles/test_wave2_domains_physics.dir/tests/unit/test_wave2_domains_physics.c.o
+[ 37%] Linking C executable test_wave2_qldpc_compiler
+[ 37%] Built target test_wave2_qldpc_compiler
+[ 38%] Building C object CMakeFiles/test_adversarial_v140_limits.dir/tests/unit/test_adversarial_v140_limits.c.o
+[ 38%] Linking C executable test_wave2_domains_physics
+[ 38%] Built target test_wave2_domains_physics
+[ 38%] Building C object CMakeFiles/test_wave1_perf_tn.dir/src/optimization/simd_avx512.c.o
+[ 39%] Building C object CMakeFiles/test_mangle_compiler_torture.dir/tests/unit/test_mangle_compiler_torture.c.o
+[ 39%] Linking C executable test_wave1_perf_tn
+[ 39%] Linking C executable test_mangle_compiler_torture
+[ 39%] Built target test_wave1_perf_tn
+[ 39%] Built target test_mangle_compiler_torture
+[ 39%] Building C object CMakeFiles/test_simd_dispatch_portability.dir/tests/unit/test_simd_dispatch_portability.c.o
+[ 39%] Building C object CMakeFiles/test_extreme_diff_fuzz_v140.dir/tests/unit/test_extreme_diff_fuzz_v140.c.o
+[ 40%] Linking C executable test_simd_dispatch_portability
+[ 40%] Built target test_simd_dispatch_portability
+[ 41%] Building C object CMakeFiles/test_tensor_network.dir/tests/unit/test_tensor_network.c.o
+[ 41%] Linking C executable test_adversarial_v140_limits
+[ 41%] Linking C executable test_tensor_network
+[ 41%] Built target test_adversarial_v140_limits
+[ 42%] Building C object CMakeFiles/test_comprehensive.dir/tests/test_comprehensive.c.o
+[ 42%] Built target test_tensor_network
+[ 42%] Building C object CMakeFiles/test_dmrg.dir/tests/test_dmrg.c.o
+[ 42%] Linking C executable test_comprehensive
+[ 42%] Linking C executable test_dmrg
+[ 42%] Built target test_comprehensive
+[ 42%] Built target test_dmrg
+[ 42%] Building C object CMakeFiles/test_mps_vs_exact.dir/tests/test_mps_vs_exact.c.o
+[ 42%] Building C object CMakeFiles/test_long_evolution.dir/tests/test_long_evolution.c.o
+[ 42%] Linking C executable test_long_evolution
+[ 42%] Linking C executable test_mps_vs_exact
+[ 42%] Linking C executable test_extreme_diff_fuzz_v140
+[ 42%] Built target test_long_evolution
+[ 42%] Building C object CMakeFiles/test_fast_measurement.dir/tests/test_fast_measurement.c.o
+[ 42%] Built target test_mps_vs_exact
+[ 42%] Built target test_extreme_diff_fuzz_v140
+[ 42%] Building C object CMakeFiles/test_measurement.dir/tests/unit/test_measurement.c.o
+[ 43%] Building C object CMakeFiles/test_entanglement.dir/tests/unit/test_entanglement.c.o
+[ 44%] Linking C executable test_fast_measurement
+[ 44%] Built target test_fast_measurement
+[ 45%] Linking C executable test_measurement
+[ 45%] Building C object CMakeFiles/test_noise.dir/tests/unit/test_noise.c.o
+[ 45%] Linking C executable test_entanglement
+[ 45%] Built target test_measurement
+[ 45%] Building C object CMakeFiles/test_noise_marginals.dir/tests/unit/test_noise_marginals.c.o
+[ 45%] Built target test_entanglement
+[ 46%] Building C object CMakeFiles/test_grover.dir/tests/unit/test_grover.c.o
+[ 46%] Linking C executable test_noise
+[ 46%] Linking C executable test_grover
+[ 46%] Built target test_noise
+[ 46%] Built target test_grover
+[ 47%] Building C object CMakeFiles/test_vqe.dir/tests/unit/test_vqe.c.o
+[ 48%] Linking C executable test_noise_marginals
+[ 48%] Building C object CMakeFiles/test_vqe_gradient_contract.dir/tests/unit/test_vqe_gradient_contract.c.o
+[ 48%] Built target test_noise_marginals
+[ 48%] Building C object CMakeFiles/test_qaoa.dir/tests/unit/test_qaoa.c.o
+[ 48%] Linking C executable test_vqe_gradient_contract
+[ 48%] Built target test_vqe_gradient_contract
+[ 48%] Linking C executable test_qaoa
+[ 48%] Building C object CMakeFiles/test_qaoa_gradient.dir/tests/unit/test_qaoa_gradient.c.o
+[ 48%] Built target test_qaoa
+[ 48%] Building C object CMakeFiles/test_qpe.dir/tests/unit/test_qpe.c.o
+[ 48%] Linking C executable test_mwpm_decoder
+[ 48%] Linking C executable test_qaoa_gradient
+[ 48%] Built target test_mwpm_decoder
+[ 48%] Built target test_qaoa_gradient
+[ 48%] Linking C executable test_qpe
+[ 49%] Building C object CMakeFiles/test_clifford_pauli_api.dir/tests/unit/test_clifford_pauli_api.c.o
+[ 49%] Building C object CMakeFiles/test_ca_mps_limits.dir/tests/unit/test_ca_mps_limits.c.o
+[ 49%] Built target test_qpe
+[ 49%] Building C object CMakeFiles/test_ca_peps.dir/tests/unit/test_ca_peps.c.o
+[ 49%] Linking C executable test_clifford_pauli_api
+[ 49%] Linking C executable test_ca_mps_limits
+[ 49%] Built target test_clifford_pauli_api
+[ 49%] Building C object CMakeFiles/test_pauli_frame.dir/tests/unit/test_pauli_frame.c.o
+[ 49%] Built target test_ca_mps_limits
+[ 49%] Linking C executable test_ca_peps
+[ 49%] Building C object CMakeFiles/test_uf_decoder.dir/tests/unit/test_uf_decoder.c.o
+[ 49%] Linking C executable test_vqe
+[ 49%] Built target test_ca_peps
+[ 50%] Building C object CMakeFiles/test_stim_circuit.dir/tests/unit/test_stim_circuit.c.o
+[ 50%] Linking C executable test_uf_decoder
+[ 50%] Built target test_vqe
+[ 50%] Building C object CMakeFiles/test_stim_dem.dir/tests/unit/test_stim_dem.c.o
+[ 50%] Built target test_uf_decoder
+[ 50%] Linking C executable test_pauli_frame
+[ 50%] Building C object CMakeFiles/test_ca_mps_vs_sv.dir/tests/unit/test_ca_mps_vs_sv.c.o
+[ 50%] Built target test_pauli_frame
+[ 51%] Building C object CMakeFiles/test_ca_mps_prob.dir/tests/unit/test_ca_mps_prob.c.o
+[ 51%] Linking C executable test_ca_mps_vs_sv
+[ 51%] Linking C executable test_ca_mps_prob
+[ 51%] Built target test_ca_mps_vs_sv
+[ 51%] Built target test_ca_mps_prob
+[ 51%] Building C object CMakeFiles/test_ca_mps_sample.dir/tests/unit/test_ca_mps_sample.c.o
+[ 51%] Building C object CMakeFiles/test_qgt_kane_mele_rashba.dir/tests/unit/test_qgt_kane_mele_rashba.c.o
+[ 51%] Linking C executable test_stim_circuit
+[ 51%] Linking C executable test_stim_dem
+[ 51%] Linking C executable test_qgt_kane_mele_rashba
+[ 51%] Built target test_stim_circuit
+[ 51%] Built target test_stim_dem
+[ 52%] Building C object CMakeFiles/test_svd_compress.dir/tests/unit/test_svd_compress.c.o
+[ 52%] Building C object CMakeFiles/test_svd_noncanonical_axis.dir/tests/unit/test_svd_noncanonical_axis.c.o
+[ 52%] Linking C executable test_ca_mps_sample
+[ 52%] Built target test_qgt_kane_mele_rashba
+[ 53%] Building C object CMakeFiles/test_tn_gate_order.dir/tests/unit/test_tn_gate_order.c.o
+[ 53%] Built target test_ca_mps_sample
+[ 54%] Building C object CMakeFiles/test_hermitian_eigen.dir/tests/unit/test_hermitian_eigen.c.o
+[ 54%] Linking C executable test_svd_compress
+[ 54%] Linking C executable test_svd_noncanonical_axis
+[ 54%] Linking C executable test_tn_gate_order
+[ 54%] Built target test_svd_noncanonical_axis
+[ 54%] Built target test_svd_compress
+[ 54%] Building C object CMakeFiles/test_qgt_phase_diagram_2d.dir/tests/unit/test_qgt_phase_diagram_2d.c.o
+[ 54%] Building C object CMakeFiles/test_qgt_phase_diagram.dir/tests/unit/test_qgt_phase_diagram.c.o
+[ 54%] Linking C executable test_hermitian_eigen
+[ 54%] Built target test_tn_gate_order
+[ 54%] Building C object CMakeFiles/test_tdvp_adaptive_config.dir/tests/unit/test_tdvp_adaptive_config.c.o
+[ 55%] Linking C executable test_qgt_phase_diagram
+[ 55%] Linking C executable test_qgt_phase_diagram_2d
+[ 55%] Built target test_hermitian_eigen
+[ 56%] Linking C executable test_tdvp_adaptive_config
+[ 56%] Building C object CMakeFiles/test_tdvp_adaptive_pid.dir/tests/unit/test_tdvp_adaptive_pid.c.o
+[ 56%] Built target test_tdvp_adaptive_config
+[ 56%] Built target test_qgt_phase_diagram
+[ 56%] Built target test_qgt_phase_diagram_2d
+[ 56%] Building C object CMakeFiles/test_tdvp_adaptive_energy_conservation.dir/tests/unit/test_tdvp_adaptive_energy_conservation.c.o
+[ 56%] Building C object CMakeFiles/test_tdvp_adaptive_tfim_ground.dir/tests/unit/test_tdvp_adaptive_tfim_ground.c.o
+[ 56%] Building C object CMakeFiles/test_tdvp_adaptive_pid_stability.dir/tests/unit/test_tdvp_adaptive_pid_stability.c.o
+[ 56%] Linking C executable test_tdvp_adaptive_pid
+[ 56%] Linking C executable test_tdvp_adaptive_energy_conservation
+[ 56%] Linking C executable test_tdvp_adaptive_tfim_ground
+[ 57%] Linking C executable test_tdvp_adaptive_pid_stability
+[ 57%] Built target test_tdvp_adaptive_pid
+[ 57%] Building C object CMakeFiles/test_tdvp_adaptive_second_svd.dir/tests/unit/test_tdvp_adaptive_second_svd.c.o
+[ 57%] Built target test_tdvp_adaptive_energy_conservation
+[ 57%] Built target test_tdvp_adaptive_tfim_ground
+[ 57%] Building C object CMakeFiles/test_tdvp_validation.dir/tests/unit/test_tdvp_validation.c.o
+[ 57%] Built target test_tdvp_adaptive_pid_stability
+[ 58%] Building C object CMakeFiles/test_tdvp_bulk_site.dir/tests/unit/test_tdvp_bulk_site.c.o
+[ 58%] Building C object CMakeFiles/test_ca_mps_bond_advantage.dir/tests/unit/test_ca_mps_bond_advantage.c.o
+[ 58%] Linking C executable test_tdvp_adaptive_second_svd
+[ 58%] Linking C executable test_ca_mps_bond_advantage
+[ 58%] Built target test_tdvp_adaptive_second_svd
+[ 58%] Building C object CMakeFiles/test_ca_mps_heisenberg.dir/tests/unit/test_ca_mps_heisenberg.c.o
+[ 58%] Built target test_ca_mps_bond_advantage
+[ 58%] Building C object CMakeFiles/test_ca_mps_imag_time.dir/tests/unit/test_ca_mps_imag_time.c.o
+[ 58%] Linking C executable test_tdvp_bulk_site
+[ 58%] Linking C executable test_tdvp_validation
+[ 58%] Built target test_tdvp_bulk_site
+[ 58%] Building C object CMakeFiles/test_ca_mps_var_d.dir/tests/unit/test_ca_mps_var_d.c.o
+[ 58%] Linking C executable test_ca_mps_heisenberg
+[ 59%] Linking C executable test_ca_mps_imag_time
+[ 59%] Built target test_tdvp_validation
+[ 59%] Building C object CMakeFiles/test_ca_mps_var_d_large.dir/tests/unit/test_ca_mps_var_d_large.c.o
+[ 59%] Built target test_ca_mps_heisenberg
+[ 59%] Linking C executable test_ca_mps_var_d
+[ 60%] Building C object CMakeFiles/test_ca_mps_var_d_alt.dir/tests/unit/test_ca_mps_var_d_alt.c.o
+[ 60%] Built target test_ca_mps_imag_time
+[ 60%] Building C object CMakeFiles/test_ca_mps_var_d_composite.dir/tests/unit/test_ca_mps_var_d_composite.c.o
+[ 61%] Linking C executable test_ca_mps_var_d_large
+[ 61%] Built target test_ca_mps_var_d
+[ 61%] Linking C executable test_ca_mps_var_d_composite
+[ 61%] Linking C executable test_ca_mps_var_d_alt
+[ 61%] Building C object CMakeFiles/test_z2_lgt_pauli_sum.dir/tests/unit/test_z2_lgt_pauli_sum.c.o
+[ 61%] Built target test_ca_mps_var_d_large
+[ 62%] Building C object CMakeFiles/test_gauge_warmstart.dir/tests/unit/test_gauge_warmstart.c.o
+[ 62%] Built target test_ca_mps_var_d_composite
+[ 62%] Linking C executable test_z2_lgt_pauli_sum
+[ 62%] Built target test_ca_mps_var_d_alt
+[ 62%] Building C object CMakeFiles/test_qgt_integrators.dir/tests/unit/test_qgt_integrators.c.o
+[ 62%] Building C object CMakeFiles/test_qgt_kane_mele.dir/tests/unit/test_qgt_kane_mele.c.o
+[ 62%] Built target test_z2_lgt_pauli_sum
+[ 62%] Building C object CMakeFiles/test_qgt_bhz.dir/tests/unit/test_qgt_bhz.c.o
+[ 63%] Linking C executable test_qgt_integrators
+[ 63%] Linking C executable test_qgt_kane_mele
+[ 63%] Built target test_qgt_kane_mele
+[ 63%] Built target test_qgt_integrators
+[ 63%] Linking C executable test_qgt_bhz
+[ 63%] Building C object CMakeFiles/test_qgt_kitaev_chain.dir/tests/unit/test_qgt_kitaev_chain.c.o
+[ 63%] Building C object CMakeFiles/test_qgt_hofstadter.dir/tests/unit/test_qgt_hofstadter.c.o
+[ 63%] Linking C executable test_gauge_warmstart
+[ 63%] Built target test_qgt_bhz
+[ 63%] Linking C executable test_qgt_hofstadter
+[ 63%] Building C object CMakeFiles/test_qgt_vs_chern_marker.dir/tests/unit/test_qgt_vs_chern_marker.c.o
+[ 63%] Linking C executable test_qgt_kitaev_chain
+[ 63%] Built target test_gauge_warmstart
+[ 63%] Building C object CMakeFiles/test_mpdo_smoke.dir/tests/unit/test_mpdo_smoke.c.o
+[ 63%] Built target test_qgt_kitaev_chain
+[ 63%] Built target test_qgt_hofstadter
+[ 63%] Linking C executable test_qgt_vs_chern_marker
+[ 63%] Building C object CMakeFiles/test_tn_mps_from_statevector.dir/tests/unit/test_tn_mps_from_statevector.c.o
+[ 63%] Building C object CMakeFiles/test_imag_pauli_2q_smoke.dir/tests/unit/test_imag_pauli_2q_smoke.c.o
+[ 63%] Built target test_qgt_vs_chern_marker
+[ 63%] Linking C executable test_imag_pauli_2q_smoke
+[ 63%] Building C object CMakeFiles/test_tn_mps_interior_gate.dir/tests/unit/test_tn_mps_interior_gate.c.o
+[ 63%] Linking C executable test_mpdo_smoke
+[ 64%] Linking C executable test_tn_mps_from_statevector
+[ 64%] Built target test_mpdo_smoke
+[ 64%] Built target test_imag_pauli_2q_smoke
+[ 64%] Building C object CMakeFiles/test_moonlab_status.dir/tests/unit/test_moonlab_status.c.o
+[ 64%] Linking C executable test_tn_mps_interior_gate
+[ 64%] Built target test_tn_mps_from_statevector
+[ 64%] Building C object CMakeFiles/test_tn_mps_deep_forward.dir/tests/unit/test_tn_mps_deep_forward.c.o
+[ 64%] Building C object CMakeFiles/test_tn_dead_code_smoke.dir/tests/unit/test_tn_dead_code_smoke.c.o
+[ 64%] Linking C executable test_moonlab_status
+[ 64%] Built target test_tn_mps_interior_gate
+[ 64%] Building C object CMakeFiles/test_mbl_smoke.dir/tests/unit/test_mbl_smoke.c.o
+[ 64%] Built target test_moonlab_status
+[ 64%] Building C object CMakeFiles/test_ca_mps_kagome12.dir/tests/unit/test_ca_mps_kagome12.c.o
+[ 64%] Linking C executable test_tn_dead_code_smoke
+[ 64%] Linking C executable test_tn_mps_deep_forward
+[ 64%] Linking C executable test_mbl_smoke
+[ 64%] Built target test_tn_dead_code_smoke
+[ 64%] Built target test_tn_mps_deep_forward
+[ 64%] Built target test_mbl_smoke
+[ 64%] Linking C executable test_ca_mps_kagome12
+[ 64%] Building C object CMakeFiles/test_clifford.dir/tests/unit/test_clifford.c.o
+[ 64%] Building C object CMakeFiles/test_fusion.dir/tests/unit/test_fusion.c.o
+[ 65%] Building C object CMakeFiles/test_quantum_volume.dir/tests/unit/test_quantum_volume.c.o
+[ 65%] Linking C executable test_quantum_volume
+[ 65%] Built target test_ca_mps_kagome12
+[ 65%] Building C object CMakeFiles/test_surface_code_clifford.dir/tests/unit/test_surface_code_clifford.c.o
+[ 65%] Built target test_quantum_volume
+[ 65%] Linking C executable test_clifford
+[ 66%] Building C object CMakeFiles/test_chern_marker.dir/tests/unit/test_chern_marker.c.o
+[ 66%] Linking C executable test_fusion
+[ 66%] Built target test_clifford
+[ 66%] Linking C executable test_chern_marker
+[ 66%] Building C object CMakeFiles/test_matrix_math.dir/tests/unit/test_matrix_math.c.o
+[ 66%] Built target test_fusion
+[ 66%] Linking C executable test_surface_code_clifford
+[ 66%] Building C object CMakeFiles/test_chern_kpm.dir/tests/unit/test_chern_kpm.c.o
+[ 66%] Built target test_chern_marker
+[ 66%] Building C object CMakeFiles/test_chern_fhs.dir/tests/unit/test_chern_fhs.c.o
+[ 66%] Built target test_surface_code_clifford
+[ 67%] Building C object CMakeFiles/test_mpo_kpm.dir/tests/unit/test_mpo_kpm.c.o
+[ 67%] Linking C executable test_chern_kpm
+[ 67%] Linking C executable test_matrix_math
+[ 67%] Linking C executable test_chern_fhs
+[ 67%] Built target test_chern_kpm
+[ 67%] Building C object CMakeFiles/test_gpu_backend_discovery.dir/tests/unit/test_gpu_backend_discovery.c.o
+[ 67%] Built target test_matrix_math
+[ 67%] Building C object CMakeFiles/test_tensor_adversarial.dir/tests/unit/test_tensor_adversarial.c.o
+[ 67%] Linking C executable test_gpu_backend_discovery
+[ 67%] Built target test_chern_fhs
+[ 67%] Building C object CMakeFiles/test_differentiable.dir/tests/unit/test_differentiable.c.o
+[ 67%] Built target test_gpu_backend_discovery
+[ 67%] Building C object CMakeFiles/test_bell_variants.dir/tests/unit/test_bell_variants.c.o
+[ 68%] Linking C executable test_bell_variants
+[ 68%] Linking C executable test_differentiable
+[ 68%] Built target test_differentiable
+[ 68%] Built target test_bell_variants
+[ 68%] Building C object CMakeFiles/test_povm.dir/tests/unit/test_povm.c.o
+[ 68%] Building C object CMakeFiles/test_zne.dir/tests/unit/test_zne.c.o
+[ 68%] Linking C executable test_tensor_adversarial
+[ 69%] Linking C executable test_zne
+[ 69%] Linking C executable test_povm
+[ 69%] Built target test_tensor_adversarial
+[ 69%] Built target test_zne
+[ 69%] Building C object CMakeFiles/test_mutual_info.dir/tests/unit/test_mutual_info.c.o
+[ 69%] Building C object CMakeFiles/test_qrng_di.dir/tests/unit/test_qrng_di.c.o
+[ 69%] Built target test_povm
+[ 69%] Building C object CMakeFiles/test_composite_noise.dir/tests/unit/test_composite_noise.c.o
+[ 69%] Linking C executable test_mutual_info
+[ 70%] Linking C executable test_qrng_di
+[ 70%] Linking C executable test_composite_noise
+[ 70%] Built target test_mutual_info
+[ 70%] Building C object CMakeFiles/test_sha3.dir/tests/unit/test_sha3.c.o
+[ 70%] Built target test_qrng_di
+[ 70%] Building C object CMakeFiles/test_mlkem_poly.dir/tests/unit/test_mlkem_poly.c.o
+[ 70%] Built target test_composite_noise
+[ 70%] Linking C executable test_sha3
+[ 70%] Building C object CMakeFiles/test_mlkem.dir/tests/unit/test_mlkem.c.o
+[ 70%] Built target test_sha3
+[ 70%] Building C object CMakeFiles/test_aes_drbg.dir/tests/unit/test_aes_drbg.c.o
+[ 70%] Linking C executable test_mlkem
+[ 70%] Linking C executable test_mlkem_poly
+[ 70%] Linking C executable test_aes_drbg
+[ 70%] Built target test_mlkem_poly
+[ 70%] Built target test_mlkem
+[ 70%] Built target test_aes_drbg
+[ 70%] Building C object CMakeFiles/test_mlkem_nist_kat.dir/tests/unit/test_mlkem_nist_kat.c.o
+[ 70%] Building C object CMakeFiles/test_mlkem_acvp.dir/tests/unit/test_mlkem_acvp.c.o
+[ 70%] Building C object CMakeFiles/test_manifest.dir/tests/unit/test_manifest.c.o
+[ 70%] Linking C executable test_mlkem_nist_kat
+[ 70%] Linking C executable test_mpo_kpm
+[ 70%] Linking C executable test_manifest
+[ 70%] Built target test_mlkem_nist_kat
+[ 71%] Building C object CMakeFiles/test_qgt.dir/tests/unit/test_qgt.c.o
+[ 71%] Built target test_mpo_kpm
+[ 71%] Built target test_manifest
+[ 72%] Building C object CMakeFiles/test_qgt_exact_curvature.dir/tests/unit/test_qgt_exact_curvature.c.o
+[ 72%] Building C object CMakeFiles/test_shor_ecdlp.dir/tests/unit/test_shor_ecdlp.c.o
+[ 72%] Linking C executable test_qgt
+[ 73%] Linking C executable test_mlkem_acvp
+[ 73%] Linking C executable test_shor_ecdlp
+[ 73%] Built target test_qgt
+[ 73%] Built target test_mlkem_acvp
+[ 74%] Building C object CMakeFiles/test_chemistry.dir/tests/unit/test_chemistry.c.o
+[ 74%] Building CXX object CMakeFiles/test_gpu_eshkol.dir/tests/unit/test_gpu_eshkol.cpp.o
+[ 74%] Built target test_shor_ecdlp
+[ 74%] Building C object CMakeFiles/test_topological.dir/tests/unit/test_topological.c.o
+[ 75%] Linking C executable test_chemistry
+[ 76%] Linking C executable test_qgt_exact_curvature
+[ 76%] Built target test_chemistry
+[ 77%] Building C object CMakeFiles/test_mbl.dir/tests/unit/test_mbl.c.o
+[ 77%] Built target test_qgt_exact_curvature
+[ 77%] Building C object CMakeFiles/test_simd_parity.dir/tests/unit/test_simd_parity.c.o
+[ 77%] Linking C executable test_mbl
+[ 77%] Built target test_mbl
+[ 77%] Linking C executable test_simd_parity
+[ 77%] Building C object CMakeFiles/test_metal_parity.dir/tests/unit/test_metal_parity.c.o
+[ 77%] Linking CXX executable test_gpu_eshkol
+[ 78%] Linking C executable test_metal_parity
+[ 78%] Built target test_simd_parity
+[ 78%] Built target test_gpu_eshkol
+[ 78%] Building C object CMakeFiles/test_gpu_sync_contract.dir/tests/unit/test_gpu_sync_contract.c.o
+[ 78%] Building C object CMakeFiles/test_measurement_edge.dir/tests/unit/test_measurement_edge.c.o
+[ 78%] Built target test_metal_parity
+[ 78%] Building C object CMakeFiles/test_povm_cache.dir/tests/unit/test_povm_cache.c.o
+[ 78%] Linking C executable test_gpu_sync_contract
+[ 78%] Linking C executable test_measurement_edge
+[ 78%] Linking C executable test_povm_cache
+[ 78%] Built target test_gpu_sync_contract
+[ 78%] Built target test_measurement_edge
+[ 78%] Building C object CMakeFiles/test_metal_mps_parity.dir/tests/unit/test_metal_mps_parity.c.o
+[ 78%] Built target test_povm_cache
+[ 78%] Building C object CMakeFiles/test_lattice_2d.dir/tests/unit/test_lattice_2d.c.o
+[ 78%] Building C object CMakeFiles/test_kagome_ed.dir/tests/unit/test_kagome_ed.c.o
+[ 78%] Linking C executable test_metal_mps_parity
+[ 78%] Linking C executable test_lattice_2d
+[ 78%] Built target test_metal_mps_parity
+[ 78%] Building C object CMakeFiles/test_kagome_ed_large.dir/tests/unit/test_kagome_ed_large.c.o
+[ 79%] Linking C executable test_kagome_ed
+[ 79%] Built target test_lattice_2d
+[ 79%] Building C object CMakeFiles/test_libirrep_sector_ed.dir/tests/unit/test_libirrep_sector_ed.c.o
+[ 79%] Built target test_kagome_ed
+[ 80%] Building C object CMakeFiles/test_libirrep_css.dir/tests/unit/test_libirrep_css.c.o
+[ 80%] Linking C executable test_libirrep_sector_ed
+[ 80%] Linking C executable test_kagome_ed_large
+[ 80%] Built target test_libirrep_sector_ed
+[ 80%] Building C object CMakeFiles/test_tensorcore_bridge.dir/tests/unit/test_tensorcore_bridge.c.o
+[ 80%] Linking C executable test_libirrep_css
+[ 80%] Built target test_kagome_ed_large
+[ 81%] Building C object CMakeFiles/test_qgtl_backend.dir/tests/unit/test_qgtl_backend.c.o
+[ 81%] Built target test_libirrep_css
+[ 81%] Building C object CMakeFiles/test_qgtl_circuit_io.dir/tests/unit/test_qgtl_circuit_io.c.o
+[ 81%] Linking C executable test_tensorcore_bridge
+[ 81%] Linking C executable test_qgtl_backend
+[ 81%] Built target test_tensorcore_bridge
+[ 81%] Building C object CMakeFiles/test_control_plane.dir/tests/integration/test_control_plane.c.o
+[ 81%] Linking C executable test_qgtl_circuit_io
+[ 81%] Built target test_qgtl_backend
+[ 82%] Linking C executable test_topological
+[ 82%] Building C object CMakeFiles/test_control_plane_concurrent.dir/tests/integration/test_control_plane_concurrent.c.o
+[ 82%] Built target test_qgtl_circuit_io
+[ 83%] Linking C executable test_control_plane
+[ 84%] Building C object CMakeFiles/test_control_plane_shots.dir/tests/integration/test_control_plane_shots.c.o
+[ 84%] Built target test_topological
+[ 84%] Building C object CMakeFiles/test_control_plane_shutdown.dir/tests/integration/test_control_plane_shutdown.c.o
+[ 84%] Linking C executable test_control_plane_concurrent
+[ 84%] Built target test_control_plane
+[ 84%] Building C object CMakeFiles/test_control_plane_auth.dir/tests/integration/test_control_plane_auth.c.o
+[ 84%] Linking C executable test_control_plane_shots
+[ 84%] Built target test_control_plane_concurrent
+[ 84%] Linking C executable test_control_plane_shutdown
+[ 84%] Building C object CMakeFiles/test_control_plane_tenant.dir/tests/integration/test_control_plane_tenant.c.o
+[ 84%] Linking C executable test_control_plane_auth
+[ 84%] Built target test_control_plane_shots
+[ 84%] Built target test_control_plane_shutdown
+[ 84%] Building C object CMakeFiles/test_control_plane_tls.dir/tests/integration/test_control_plane_tls.c.o
+[ 84%] Building C object CMakeFiles/test_control_plane_mtls.dir/tests/integration/test_control_plane_mtls.c.o
+[ 85%] Linking C executable test_control_plane_tenant
+[ 85%] Built target test_control_plane_auth
+[ 85%] Building C object CMakeFiles/test_control_plane_health_rate.dir/tests/integration/test_control_plane_health_rate.c.o
+[ 85%] Built target test_control_plane_tenant
+[ 86%] Building C object CMakeFiles/test_control_plane_metrics.dir/tests/integration/test_control_plane_metrics.c.o
+[ 86%] Linking C executable test_control_plane_health_rate
+[ 86%] Linking C executable test_control_plane_tls
+[ 86%] Linking C executable test_control_plane_mtls
+[ 86%] Linking C executable test_control_plane_metrics
+[ 86%] Built target test_control_plane_health_rate
+[ 86%] Building C object CMakeFiles/test_control_plane_qrng.dir/tests/integration/test_control_plane_qrng.c.o
+[ 86%] Built target test_control_plane_tls
+[ 86%] Building C object CMakeFiles/test_control_plane_timeout.dir/tests/integration/test_control_plane_timeout.c.o
+[ 86%] Built target test_control_plane_mtls
+[ 86%] Built target test_control_plane_metrics
+[ 86%] Building C object CMakeFiles/test_control_plane_ipv6.dir/tests/integration/test_control_plane_ipv6.c.o
+[ 86%] Building C object CMakeFiles/test_control_plane_hardening.dir/tests/integration/test_control_plane_hardening.c.o
+[ 86%] Linking C executable test_control_plane_ipv6
+[ 86%] Linking C executable test_control_plane_timeout
+[ 86%] Linking C executable test_control_plane_qrng
+[ 86%] Built target test_control_plane_timeout
+[ 86%] Built target test_control_plane_ipv6
+[ 86%] Building C object CMakeFiles/test_decoder_shootout_logical.dir/tests/unit/test_decoder_shootout_logical.c.o
+[ 86%] Building C object CMakeFiles/test_decoder_bench.dir/tests/unit/test_decoder_bench.c.o
+[ 86%] Built target test_control_plane_qrng
+[ 87%] Linking C executable test_control_plane_hardening
+[ 87%] Building C object CMakeFiles/test_scheduler.dir/tests/unit/test_scheduler.c.o
+[ 87%] Built target test_control_plane_hardening
+[ 87%] Building C object CMakeFiles/test_vendor_noise_backend.dir/tests/unit/test_vendor_noise_backend.c.o
+[ 87%] Linking C executable test_decoder_bench
+[ 87%] Linking C executable test_scheduler
+[ 87%] Built target test_decoder_bench
+[ 87%] Building C object CMakeFiles/test_gpu_backend_correctness.dir/tests/integration/test_gpu_backend_correctness.c.o
+[ 87%] Linking C executable test_vendor_noise_backend
+[ 87%] Built target test_scheduler
+[ 87%] Building C object CMakeFiles/test_platform_integration.dir/tests/integration/test_platform_integration.c.o
+[ 87%] Built target test_vendor_noise_backend
+[ 87%] Building C object CMakeFiles/test_skyrmion.dir/tests/unit/test_skyrmion.c.o
+[ 87%] Linking C executable test_gpu_backend_correctness
+[ 87%] Linking C executable test_skyrmion
+[ 87%] Built target test_gpu_backend_correctness
+[ 87%] Building C object CMakeFiles/test_feynman.dir/tests/unit/test_feynman.c.o
+[ 88%] Linking C executable test_platform_integration
+[ 88%] Linking C executable test_feynman
+[ 88%] Built target test_skyrmion
+[ 88%] Building C object CMakeFiles/test_circuit_diagram.dir/tests/unit/test_circuit_diagram.c.o
+[ 88%] Built target test_platform_integration
+[ 88%] Built target test_feynman
+[ 88%] Linking C executable test_circuit_diagram
+[ 88%] Building C object CMakeFiles/test_entropy_pool.dir/tests/unit/test_entropy_pool.c.o
+[ 88%] Building C object CMakeFiles/test_entropy_sources.dir/tests/unit/test_entropy_sources.c.o
+[ 89%] Linking C executable test_decoder_shootout_logical
+[ 90%] Linking C executable test_entropy_pool
+[ 90%] Linking C executable test_entropy_sources
+[ 90%] Built target test_circuit_diagram
+[ 90%] Building C object CMakeFiles/test_entropy_jitter.dir/tests/unit/test_entropy_jitter.c.o
+[ 90%] Built target test_decoder_shootout_logical
+[ 90%] Built target test_entropy_pool
+[ 90%] Building C object CMakeFiles/test_qrng_statistics.dir/tests/unit/test_qrng_statistics.c.o
+[ 90%] Linking C executable test_entropy_jitter
+[ 90%] Built target test_entropy_sources
+[ 90%] Building C object CMakeFiles/test_qrng_thread_safety.dir/tests/unit/test_qrng_thread_safety.c.o
+[ 90%] Building C object CMakeFiles/test_qrng_delivery.dir/tests/unit/test_qrng_delivery.c.o
+[ 90%] Built target test_entropy_jitter
+[ 90%] Linking C executable test_qrng_thread_safety
+[ 91%] Building C object CMakeFiles/test_qrng_bell_certified_output.dir/tests/unit/test_qrng_bell_certified_output.c.o
+[ 91%] Linking C executable test_qrng_delivery
+[ 91%] Built target test_qrng_thread_safety
+[ 91%] Building C object CMakeFiles/test_backend_differential.dir/tests/oracle/test_backend_differential.c.o
+[ 91%] Linking C executable test_qrng_statistics
+[ 91%] Built target test_qrng_delivery
+[ 91%] Linking C executable test_qrng_bell_certified_output
+[ 91%] Building C object CMakeFiles/test_gradient_oracle.dir/tests/oracle/test_gradient_oracle.c.o
+[ 91%] Built target test_qrng_statistics
+[ 91%] Building C object CMakeFiles/test_measurement_oracle.dir/tests/oracle/test_measurement_oracle.c.o
+[ 91%] Built target test_qrng_bell_certified_output
+[ 91%] Building C object CMakeFiles/test_edge_matrix.dir/tests/oracle/test_edge_matrix.c.o
+[ 91%] Linking C executable test_gradient_oracle
+[ 91%] Linking C executable test_backend_differential
+[ 91%] Built target test_gradient_oracle
+[ 92%] Building C object CMakeFiles/test_property_invariants.dir/tests/oracle/test_property_invariants.c.o
+[ 92%] Built target test_backend_differential
+[ 92%] Linking C executable test_measurement_oracle
+[ 92%] Building C object CMakeFiles/test_analyticity_oracle.dir/tests/oracle/test_analyticity_oracle.c.o
+[ 92%] Linking C executable test_edge_matrix
+[ 92%] Built target test_measurement_oracle
+[ 93%] Building C object CMakeFiles/test_wick_rotation_oracle.dir/tests/oracle/test_wick_rotation_oracle.c.o
+[ 93%] Built target test_edge_matrix
+[ 93%] Building C object CMakeFiles/test_quantum_annealing.dir/tests/unit/test_quantum_annealing.c.o
+[ 94%] Linking C executable test_quantum_annealing
+[ 94%] Built target test_quantum_annealing
+[ 94%] Linking C executable test_property_invariants
+[ 94%] Building C object CMakeFiles/seeded_shots_replay_probe.dir/tools/seeded_shots_replay_probe.c.o
+[ 94%] Linking C executable seeded_shots_replay_probe
+[ 94%] Built target test_property_invariants
+[ 94%] Building C object tests/statistical/CMakeFiles/stat_qrng_battery.dir/test_qrng_battery.c.o
+[ 94%] Built target seeded_shots_replay_probe
+[ 95%] Building C object tests/statistical/CMakeFiles/stat_mlkem_adversarial.dir/test_mlkem_adversarial.c.o
+[ 95%] Linking C executable test_wick_rotation_oracle
+[ 95%] Linking C executable stat_mlkem_adversarial
+[ 95%] Built target test_wick_rotation_oracle
+[ 95%] Building C object tests/statistical/CMakeFiles/stat_mlkem_timing.dir/test_mlkem_timing.c.o
+[ 95%] Built target stat_mlkem_adversarial
+[ 96%] Linking C executable stat_qrng_battery
+[ 96%] Building C object tests/statistical/CMakeFiles/stat_entropy_health_adversarial.dir/test_entropy_health_adversarial.c.o
+[ 96%] Built target stat_qrng_battery
+[ 96%] Building C object tests/differential/CMakeFiles/diff_backends.dir/diff_backends.c.o
+[ 96%] Linking C executable stat_mlkem_timing
+[ 96%] Linking C executable stat_entropy_health_adversarial
+[ 97%] Linking C executable test_analyticity_oracle
+[ 97%] Built target stat_mlkem_timing
+[ 97%] Built target stat_entropy_health_adversarial
+[ 97%] Building C object tests/differential/CMakeFiles/diff_oracle_probe.dir/diff_oracle_probe.c.o
+[ 98%] Building C object tests/numerical/CMakeFiles/t_rotations.dir/t_rotations.c.o
+[ 98%] Built target test_analyticity_oracle
+[ 98%] Building C object tests/numerical/CMakeFiles/t_qft.dir/t_qft.c.o
+[ 98%] Linking C executable t_qft
+[ 98%] Linking C executable t_rotations
+[ 98%] Built target t_rotations
+[ 98%] Building C object tests/numerical/CMakeFiles/t_measure.dir/t_measure.c.o
+[ 98%] Built target t_qft
+[ 98%] Building C object tests/numerical/CMakeFiles/t_dmrg.dir/t_dmrg.c.o
+[ 99%] Linking C executable diff_backends
+[ 99%] Linking C executable t_measure
+[ 99%] Built target diff_backends
+[ 99%] Building C object tests/numerical/CMakeFiles/t_eigen_lapack.dir/t_eigen.c.o
+[ 99%] Linking C executable t_dmrg
+[ 99%] Built target t_measure
+[ 99%] Built target t_dmrg
+[ 99%] Building C object tests/numerical/CMakeFiles/t_svd_lapack.dir/t_svd.c.o
+[100%] Linking C executable t_eigen_lapack
+[100%] Built target t_eigen_lapack
+[100%] Linking C executable t_svd_lapack
+[100%] Built target t_svd_lapack
+[100%] Linking C executable diff_oracle_probe
+[100%] Built target diff_oracle_probe
+Test project /home/tyr/moonlab-mesh-smoke-5e98cb10b7d3-2a9233f22231/build-mesh-release-smoke
+      Start   4: gate_test
+      Start   5: correlation_test
+      Start   6: unit_quantum_state
+      Start   7: unit_constants
+ 1/36 Test   #4: gate_test .............................   Passed    0.01 sec
+      Start  10: unit_correctness_properties
+ 2/36 Test   #5: correlation_test ......................   Passed    0.01 sec
+ 3/36 Test   #7: unit_constants ........................   Passed    0.00 sec
+      Start  11: unit_quantum_gates
+      Start  12: unit_nondense_backends
+ 4/36 Test  #10: unit_correctness_properties ...........   Passed    0.00 sec
+      Start  23: unit_wave1_p0_bugs
+ 5/36 Test  #11: unit_quantum_gates ....................   Passed    0.00 sec
+      Start  24: unit_wave1_abi_bindings
+ 6/36 Test  #24: unit_wave1_abi_bindings ...............   Passed    0.00 sec
+      Start  27: unit_mldsa_acvp_keygen
+ 7/36 Test   #6: unit_quantum_state ....................   Passed    0.02 sec
+      Start  33: unit_memory_align
+ 8/36 Test  #27: unit_mldsa_acvp_keygen ................   Passed    0.01 sec
+      Start  34: unit_simd_dispatch
+ 9/36 Test  #34: unit_simd_dispatch ....................   Passed    0.00 sec
+      Start  37: comprehensive
+10/36 Test  #12: unit_nondense_backends ................   Passed    0.02 sec
+      Start  41: fast_measurement
+11/36 Test  #23: unit_wave1_p0_bugs ....................   Passed    0.04 sec
+      Start  42: unit_measurement
+12/36 Test  #41: fast_measurement ......................   Passed    0.03 sec
+      Start  43: unit_entanglement
+13/36 Test  #42: unit_measurement ......................   Passed    0.01 sec
+      Start  44: unit_noise
+14/36 Test  #43: unit_entanglement .....................   Passed    0.01 sec
+      Start  63: unit_svd_compress
+15/36 Test  #63: unit_svd_compress .....................   Passed    0.01 sec
+      Start  66: unit_hermitian_eigen
+16/36 Test  #44: unit_noise ............................   Passed    0.04 sec
+      Start  97: unit_moonlab_status
+17/36 Test  #97: unit_moonlab_status ...................   Passed    0.01 sec
+      Start 103: unit_fusion
+18/36 Test #103: unit_fusion ...........................   Passed    0.01 sec
+      Start 107: unit_matrix_math
+19/36 Test #107: unit_matrix_math ......................   Passed    0.00 sec
+      Start 110: gpu_backend_discovery
+20/36 Test  #66: unit_hermitian_eigen ..................   Passed    0.04 sec
+      Start 114: unit_zne
+21/36 Test #114: unit_zne ..............................   Passed    0.00 sec
+      Start 115: unit_povm
+22/36 Test  #37: comprehensive .........................   Passed    0.10 sec
+      Start 116: unit_mutual_info
+23/36 Test #115: unit_povm .............................   Passed    0.00 sec
+      Start 118: unit_composite_noise
+24/36 Test #116: unit_mutual_info ......................   Passed    0.00 sec
+      Start 130: unit_gpu_eshkol
+25/36 Test #130: unit_gpu_eshkol .......................   Passed    0.00 sec
+      Start 134: unit_simd_parity
+26/36 Test #118: unit_composite_noise ..................   Passed    0.00 sec
+      Start 135: unit_metal_parity
+27/36 Test #135: unit_metal_parity .....................   Passed    0.00 sec
+      Start 136: gpu_sync_contract
+28/36 Test #134: unit_simd_parity ......................   Passed    0.00 sec
+      Start 137: unit_measurement_edge
+29/36 Test #137: unit_measurement_edge .................   Passed    0.00 sec
+      Start 138: unit_povm_cache
+30/36 Test #138: unit_povm_cache .......................   Passed    0.00 sec
+      Start 139: gpu_metal_mps_parity
+31/36 Test #139: gpu_metal_mps_parity ..................   Passed    0.00 sec
+      Start 166: integration_gpu_backend_correctness
+32/36 Test  #33: unit_memory_align .....................   Passed    0.28 sec
+      Start 180: abi_moonlab_export
+33/36 Test #110: gpu_backend_discovery .................   Passed    0.45 sec
+34/36 Test #166: integration_gpu_backend_correctness ...   Passed    0.49 sec
+35/36 Test #136: gpu_sync_contract .....................   Passed    0.57 sec
+36/36 Test #180: abi_moonlab_export ....................   Passed    0.42 sec
+
+100% tests passed, 0 tests failed out of 36
+
+Label Time Summary:
+abi                 =   0.43 sec*proc (3 tests)
+acvp                =   0.01 sec*proc (1 test)
+core                =   1.23 sec*proc (29 tests)
+crypto              =   0.01 sec*proc (1 test)
+gpu                 =   1.51 sec*proc (6 tests)
+interoperability    =   0.01 sec*proc (1 test)
+nondense            =   0.02 sec*proc (1 test)
+pqc                 =   0.01 sec*proc (1 test)
+wave1               =   0.04 sec*proc (2 tests)
+
+Total Test time (real) =   0.73 sec

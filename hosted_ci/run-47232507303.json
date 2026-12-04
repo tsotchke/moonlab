@@ -1,0 +1,214 @@
+{
+  "conclusion": "success",
+  "databaseId": 47232507303,
+  "event": "workflow_dispatch",
+  "headSha": "5e98cb10b7d3971bbebb512ba6cd6a993914bcc4",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "debian-amd64"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-macos-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-debian-12-amd64"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-linux-x64"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "release-certificate-verify"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-debian-13-amd64"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-macos-x64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-debian-12-arm64"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publication-readiness"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-22.04-amd64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-24.04-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-debian-13-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "python-compatibility-3.10"
+    },
+    {
+      "conclusion": "success",
+      "name": "rust-crates"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-almalinux-10"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-almalinux-8"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-24.04-amd64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-22.04-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "python-compatibility-3.9"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "draft-release"
+    },
+    {
+      "conclusion": "success",
+      "name": "python-compatibility-3.12"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-26.04-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-macos-x64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-ubuntu-26.04-amd64"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publication-credentials"
+    },
+    {
+      "conclusion": "success",
+      "name": "python-compatibility-3.11"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-fedora-current"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publish-npm"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-almalinux-9"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-opensuse-current"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publish-rust"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-arch-current"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-alpine-current"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "publish-python"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "update-homebrew"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "finalize-release"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-macos-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-windows-x64"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-portability-evidence-contract"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-linux-arm64"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "promotion-verify"
+    },
+    {
+      "conclusion": "success",
+      "name": "debian-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-windows-x64"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-linux-x64"
+    },
+    {
+      "conclusion": "success",
+      "name": "npm-packages"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-linux-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "wheel-windows-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "native-windows-arm64"
+    },
+    {
+      "conclusion": "success",
+      "name": "preflight"
+    },
+    {
+      "conclusion": "success",
+      "name": "linux-compatibility / linux-portability-aggregate"
+    },
+    {
+      "conclusion": "success",
+      "name": "candidate-seal"
+    }
+  ],
+  "url": "https://github.com/tsotchke/moonlab/actions/runs/47232507303",
+  "workflowName": "Release"
+}
