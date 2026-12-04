@@ -1100,6 +1100,7 @@ jobs:
       - name: Audit and install formula from source
         run: |
           brew tap tsotchke/moonlab "$PWD/tap"
+          brew trust tsotchke/moonlab || true
           brew audit --formula --strict tsotchke/moonlab/moonlab
           brew install --build-from-source tsotchke/moonlab/moonlab
           brew test tsotchke/moonlab/moonlab
