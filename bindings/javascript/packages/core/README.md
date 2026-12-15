@@ -13,6 +13,19 @@ const result = await annealQubo([-1, 1, 1, -1], 1, {
 });
 ```
 
+### PeerCompute Worker Adapter (`@tsotchkecorp/moonlab/peercompute`)
+
+Browser-safe task-module adapter (zero `node:*` imports) for registering Moonlab with
+PeerCompute's `ComputeManager` or `registerBuiltinTaskModule` without vendoring Moonlab
+binaries into `peercompute`:
+
+```ts
+import { registerMoonlabWithPeerCompute } from '@tsotchkecorp/moonlab/peercompute';
+import { registerBuiltinTaskModule } from 'peercompute/core';
+
+registerMoonlabWithPeerCompute({ registerBuiltinTaskModule });
+```
+
 ## Build
 
 The Wasm artefact is produced by Emscripten compiling the C core under

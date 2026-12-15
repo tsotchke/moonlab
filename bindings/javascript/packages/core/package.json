@@ -15,6 +15,11 @@
       "types": "./dist/control-plane.d.ts",
       "import": "./dist/control-plane.mjs",
       "require": "./dist/control-plane.js"
+    },
+    "./peercompute": {
+      "types": "./dist/peercompute.d.ts",
+      "import": "./dist/peercompute.mjs",
+      "require": "./dist/peercompute.js"
     }
   },
   "files": [
